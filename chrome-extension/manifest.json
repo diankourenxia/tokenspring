@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "算力泉 TokenSpring · 免费模型侧边栏",
+  "short_name": "算力泉",
+  "version": "1.0.0",
+  "description": "常驻 Chrome 侧边栏：输入一次手机号后台静默填号发码、各自填验证码自动领免费 AI API Key 入池，切网页绝不跳走。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "打开算力泉免费模型侧边栏",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8789/*",
+    "http://localhost:8789/*",
+    "https://*.siliconflow.cn/*",
+    "https://modelscope.cn/*",
+    "https://*.modelscope.cn/*",
+    "https://bigmodel.cn/*",
+    "https://*.bigmodel.cn/*",
+    "https://*.aliyun.com/*",
+    "https://*.volcengine.com/*",
+    "https://console.cloud.tencent.com/*",
+    "https://platform.deepseek.com/*",
+    "https://platform.moonshot.cn/*",
+    "https://openrouter.ai/*",
+    "https://*.openrouter.ai/*",
+    "https://console.groq.com/*",
+    "https://build.nvidia.com/*",
+    "https://*.nvidia.com/*",
+    "https://aistudio.google.com/*",
+    "https://console.mistral.ai/*",
+    "https://auth.mistral.ai/*",
+    "https://cloud.cerebras.ai/*"
+  ]
+}

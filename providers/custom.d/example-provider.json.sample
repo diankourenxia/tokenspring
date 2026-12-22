@@ -1,0 +1,45 @@
+{
+  "providerId": "example-openai-channel",
+  "name": "示例自定义渠道",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "FREE",
+  "planStyle": "pro",
+  "baseUrl": "https://api.example.com/v1",
+  "portalUrl": "https://console.example.com/api-keys",
+  "defaultModel": "example-flash",
+  "freeModels": [
+    "example-flash",
+    "example-pro"
+  ],
+  "dailyLimit": 2000,
+  "rpmLimit": 60,
+  "quotaNote": "示例自由扩展渠道配置，重命名为 .json 后重启即可生效",
+  "localEnvKeys": [
+    "EXAMPLE_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding"
+  ],
+  "billing": {
+    "rechargeUrl": "https://console.example.com/billing",
+    "billingUrl": "https://console.example.com/usage",
+    "methods": [
+      "支付宝",
+      "微信支付"
+    ],
+    "cnPay": true,
+    "supportsBalanceApi": false,
+    "supportsPaidFallback": true,
+    "minTopup": "¥10 起",
+    "currency": "CNY",
+    "estCnyPer1MTokens": 1.5,
+    "paidModel": "example-pro",
+    "priceNote": "按量计费示例说明"
+  }
+}

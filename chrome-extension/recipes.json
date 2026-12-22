@@ -1,0 +1,793 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-17",
+  "providers": [
+    {
+      "providerId": "siliconflow",
+      "name": "硅基流动 SiliconFlow",
+      "badge": "国内直连 · 永久免费开源模型",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "qr"
+      ],
+      "loginUrl": "https://cloud.siliconflow.cn/login",
+      "keyUrl": "https://cloud.siliconflow.cn/me/account/ak",
+      "loggedInUrlPatterns": [
+        "/account/",
+        "/me/account",
+        "/models",
+        "/playground",
+        "/me"
+      ],
+      "loginUrlPatterns": [
+        "/login",
+        "/signin",
+        "account.siliconflow.cn"
+      ],
+      "keyRegex": "(?:sk|pk)-[A-Za-z0-9]{30,80}",
+      "keyHint": "pk- 或 sk- 开头",
+      "tips": "支持手机号+短信验证码或微信扫码登录，登录后点「一键领 Key」自动新建并入池。",
+      "selectors": {
+        "phoneInput": [
+          "input[type='tel']",
+          "input[placeholder*='手机']",
+          "input[name*='phone']",
+          "input[autocomplete='tel']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']",
+          "input[name*='code']",
+          "input[autocomplete='one-time-code']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码",
+          "重新发送",
+          "重发"
+        ],
+        "qrSwitchText": [
+          "扫码登录",
+          "微信登录",
+          "微信扫码"
+        ],
+        "submitBtnText": [
+          "登录",
+          "注册",
+          "立即登录",
+          "下一步"
+        ],
+        "createKeyBtnText": [
+          "新建 API 密钥",
+          "创建 API 密钥",
+          "新建密钥",
+          "Create"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='描述']",
+          "input[placeholder*='备注']",
+          "input[placeholder*='名称']"
+        ],
+        "confirmCreateBtnText": [
+          "新建密钥",
+          "确定",
+          "确认",
+          "创建",
+          "保存"
+        ]
+      }
+    },
+    {
+      "providerId": "modelscope",
+      "name": "阿里魔搭 ModelScope",
+      "badge": "每天 2,000 次免费 · 国内直连",
+      "cnDirect": true,
+      "preferredMode": "qr",
+      "supportedModes": [
+        "qr",
+        "sms"
+      ],
+      "loginUrl": "https://modelscope.cn/my/settings/token",
+      "keyUrl": "https://modelscope.cn/my/settings/token",
+      "loggedInUrlPatterns": [
+        "/my/settings/token",
+        "/my/myaccesstoken"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "passport",
+        "oauth",
+        "signin"
+      ],
+      "keyRegex": "ms-[A-Za-z0-9-]{20,80}",
+      "keyHint": "ms- 开头",
+      "tips": "支持手机号短信登录（自动点登录/注册→切短信登录），登录后直接读取 Access Token。",
+      "selectors": {
+        "phoneInput": [
+          "input[type='tel']",
+          "input[placeholder*='手机']",
+          "input[name*='mobile']",
+          "input[name*='phone']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']",
+          "input[name*='code']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "qrSwitchText": [
+          "扫码登录",
+          "支付宝",
+          "淘宝",
+          "二维码"
+        ],
+        "submitBtnText": [
+          "登录",
+          "确认",
+          "立即登录"
+        ],
+        "createKeyBtnText": [
+          "新建访问令牌",
+          "新建 Access Token",
+          "生成 Access Token",
+          "新建令牌",
+          "复制"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']",
+          "input[placeholder*='描述']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "生成"
+        ]
+      }
+    },
+    {
+      "providerId": "zhipu",
+      "name": "智谱 BigModel",
+      "badge": "GLM-4-Flash 永久免费 · 国内直连",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "qr"
+      ],
+      "loginUrl": "https://bigmodel.cn/login",
+      "keyUrl": "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
+      "loggedInUrlPatterns": [
+        "/usercenter/",
+        "/console",
+        "/apikeys"
+      ],
+      "loginUrlPatterns": [
+        "/login",
+        "/register"
+      ],
+      "keyRegex": "[0-9a-fA-F]{32}\\.[A-Za-z0-9_-]{10,40}",
+      "keyHint": "32位十六进制.后缀",
+      "tips": "支持手机号验证码或微信扫码登录，登录后自动创建/提取 API Key。",
+      "selectors": {
+        "phoneInput": [
+          "input[type='tel']",
+          "input[placeholder*='手机']",
+          "input[name*='phone']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']",
+          "input[name*='code']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "qrSwitchText": [
+          "扫码登录",
+          "微信登录",
+          "微信扫码"
+        ],
+        "submitBtnText": [
+          "登录",
+          "登录/注册",
+          "立即登录"
+        ],
+        "createKeyBtnText": [
+          "添加新的 API Key",
+          "添加新的",
+          "新建",
+          "创建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']",
+          "input[placeholder*='API Key']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "保存",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "dashscope",
+      "name": "阿里云百炼 DashScope",
+      "badge": "新模型各送 100 万 Token",
+      "cnDirect": true,
+      "preferredMode": "qr",
+      "supportedModes": [
+        "qr",
+        "sms"
+      ],
+      "loginUrl": "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key",
+      "keyUrl": "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key",
+      "loggedInUrlPatterns": [
+        "bailian.console.aliyun.com"
+      ],
+      "loginUrlPatterns": [
+        "account.aliyun.com",
+        "signin.aliyun.com",
+        "login"
+      ],
+      "keyRegex": "sk-(?:ws-)?[A-Za-z0-9._-]{24,180}",
+      "keyHint": "sk- 或 sk-ws- 开头",
+      "tips": "推荐支付宝/钉钉/阿里云 App 扫码登录，登录后前往 API-KEY 页面创建密钥。",
+      "selectors": {
+        "phoneInput": [
+          "input[placeholder*='手机']",
+          "input[name*='mobile']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "qrSwitchText": [
+          "扫码登录",
+          "支付宝",
+          "钉钉"
+        ],
+        "submitBtnText": [
+          "登录",
+          "下一步"
+        ],
+        "createKeyBtnText": [
+          "创建API-KEY",
+          "创建我的 API-KEY",
+          "创建 API-KEY",
+          "创建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='描述']",
+          "input[placeholder*='名称']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "volcengine-ark",
+      "name": "火山方舟 Volcengine Ark",
+      "badge": "每模型 50 万免费 Token",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "qr"
+      ],
+      "loginUrl": "https://console.volcengine.com/auth/login/",
+      "keyUrl": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+      "loggedInUrlPatterns": [
+        "console.volcengine.com/ark"
+      ],
+      "loginUrlPatterns": [
+        "/auth/login",
+        "login"
+      ],
+      "keyRegex": "(ark-[A-Za-z0-9_-]{16,64}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+      "keyHint": "UUID 或 ark- 开头",
+      "tips": "支持手机号验证码或抖音/飞书扫码登录，登录后在 API Key 管理页创建密钥。",
+      "selectors": {
+        "phoneInput": [
+          "input[placeholder*='手机']",
+          "input[type='tel']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "qrSwitchText": [
+          "扫码登录",
+          "抖音",
+          "飞书"
+        ],
+        "submitBtnText": [
+          "登录",
+          "立即登录"
+        ],
+        "createKeyBtnText": [
+          "创建 API Key",
+          "新建 API Key",
+          "创建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "openrouter",
+      "name": "OpenRouter",
+      "badge": "15+ 顶级 :free 免费模型",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://openrouter.ai/settings/keys",
+      "keyUrl": "https://openrouter.ai/settings/keys",
+      "loggedInUrlPatterns": [
+        "openrouter.ai/settings/keys"
+      ],
+      "loginUrlPatterns": [
+        "clerk",
+        "sign-in",
+        "login",
+        "accounts.google.com"
+      ],
+      "keyRegex": "sk-or-v1-[A-Za-z0-9]{40,80}",
+      "keyHint": "sk-or-v1- 开头",
+      "tips": "海外平台（自动走本地代理），支持邮箱验证码或呼出 Chrome 完成 Google/GitHub 登录。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']",
+          "input[name='identifier']",
+          "input[placeholder*='email' i]"
+        ],
+        "codeInput": [
+          "input[autocomplete='one-time-code']",
+          "input[name='code']",
+          "input[inputmode='numeric']"
+        ],
+        "submitBtnText": [
+          "Continue",
+          "Sign in",
+          "Verify",
+          "Next"
+        ],
+        "createKeyBtnText": [
+          "Create API Key",
+          "Create Key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]",
+          "input[name='name']"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Save"
+        ]
+      }
+    },
+    {
+      "providerId": "groq",
+      "name": "GroqCloud",
+      "badge": "LPU 超快免费 · 1,000次/天",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://console.groq.com/keys",
+      "keyUrl": "https://console.groq.com/keys",
+      "loggedInUrlPatterns": [
+        "console.groq.com/keys"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "auth",
+        "stytch",
+        "accounts.google.com",
+        "github.com/login"
+      ],
+      "keyRegex": "gsk_[A-Za-z0-9]{40,70}",
+      "keyHint": "gsk_ 开头",
+      "tips": "海外平台（自动走本地代理），支持邮箱登录或呼出 Chrome 用 Google/GitHub 一键登录。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']",
+          "input[placeholder*='email' i]"
+        ],
+        "codeInput": [
+          "input[autocomplete='one-time-code']",
+          "input[name*='code' i]"
+        ],
+        "submitBtnText": [
+          "Continue",
+          "Sign in",
+          "Submit"
+        ],
+        "createKeyBtnText": [
+          "Create API Key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]",
+          "input[placeholder*='Key' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Submit",
+          "Create",
+          "Done"
+        ]
+      }
+    },
+    {
+      "providerId": "nvidia-nim",
+      "name": "NVIDIA NIM",
+      "badge": "85+ 开源大模型免费 · 40 RPM",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://build.nvidia.com/settings/api-keys",
+      "keyUrl": "https://build.nvidia.com/settings/api-keys",
+      "loggedInUrlPatterns": [
+        "build.nvidia.com/settings/api-keys"
+      ],
+      "loginUrlPatterns": [
+        "login.nvidia.com",
+        "auth",
+        "signin"
+      ],
+      "keyRegex": "nvapi-[A-Za-z0-9_-]{40,90}",
+      "keyHint": "nvapi- 开头",
+      "tips": "免绑卡 85+ 开源模型，邮箱登录 NVIDIA 后在 API Keys 页面生成 nvapi- 密钥。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']",
+          "input[name='email']",
+          "input[placeholder*='email' i]"
+        ],
+        "codeInput": [
+          "input[autocomplete='one-time-code']",
+          "input[name*='code' i]"
+        ],
+        "submitBtnText": [
+          "Next",
+          "Continue",
+          "Sign In",
+          "Verify"
+        ],
+        "createKeyBtnText": [
+          "Generate API Key",
+          "Generate New Key",
+          "Create"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Generate Key",
+          "Generate",
+          "Create"
+        ]
+      }
+    },
+    {
+      "providerId": "gemini",
+      "name": "Google AI Studio",
+      "badge": "Gemini Flash 免费层 · 1M 上下文",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://aistudio.google.com/apikey",
+      "keyUrl": "https://aistudio.google.com/apikey",
+      "loggedInUrlPatterns": [
+        "aistudio.google.com/apikey",
+        "aistudio.google.com/app/apikey"
+      ],
+      "loginUrlPatterns": [
+        "accounts.google.com"
+      ],
+      "keyRegex": "AIza[A-Za-z0-9_-]{30,50}",
+      "keyHint": "AIza 开头",
+      "tips": "Google 账号登录建议点「呼出 Chrome 窗口」完成登录，登录态会自动持久保存。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']"
+        ],
+        "submitBtnText": [
+          "Next",
+          "下一步",
+          "Continue"
+        ],
+        "createKeyBtnText": [
+          "Create API key",
+          "创建 API 密钥"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Create API key",
+          "Create",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "mistral",
+      "name": "Mistral Experiment",
+      "badge": "官方免费档 · 含 Codestral",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://console.mistral.ai/api-keys",
+      "keyUrl": "https://console.mistral.ai/api-keys",
+      "loggedInUrlPatterns": [
+        "console.mistral.ai/api-keys"
+      ],
+      "loginUrlPatterns": [
+        "auth.mistral.ai",
+        "login"
+      ],
+      "keyRegex": "[A-Za-z0-9]{32}",
+      "keyHint": "32位字母数字",
+      "tips": "邮箱登录 Mistral 控制台后进入 API Keys 创建免费 Experiment 密钥。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']"
+        ],
+        "codeInput": [
+          "input[autocomplete='one-time-code']",
+          "input[name*='code' i]"
+        ],
+        "submitBtnText": [
+          "Continue",
+          "Sign in",
+          "Next"
+        ],
+        "createKeyBtnText": [
+          "Create new key",
+          "Create API key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Create new key",
+          "Create"
+        ]
+      }
+    },
+    {
+      "providerId": "cerebras",
+      "name": "Cerebras Inference",
+      "badge": "芯片级极速免费推理",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://cloud.cerebras.ai/",
+      "keyUrl": "https://cloud.cerebras.ai/platform/",
+      "loggedInUrlPatterns": [
+        "cloud.cerebras.ai/platform"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "auth",
+        "clerk",
+        "accounts.google.com"
+      ],
+      "keyRegex": "csk-[A-Za-z0-9]{24,80}",
+      "keyHint": "csk- 开头",
+      "tips": "邮箱或呼出 Chrome 用 Google/GitHub 登录 Cerebras，创建 csk- 免费 Key。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']"
+        ],
+        "codeInput": [
+          "input[autocomplete='one-time-code']"
+        ],
+        "submitBtnText": [
+          "Continue",
+          "Sign in"
+        ],
+        "createKeyBtnText": [
+          "Create API Key",
+          "Generate API Key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Generate"
+        ]
+      }
+    },
+    {
+      "providerId": "deepseek",
+      "name": "DeepSeek 开放平台",
+      "badge": "微信/支付宝 ¥10起 · 超低价主力",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "qr"
+      ],
+      "loginUrl": "https://platform.deepseek.com/sign_in",
+      "keyUrl": "https://platform.deepseek.com/api_keys",
+      "loggedInUrlPatterns": [
+        "platform.deepseek.com/api_keys",
+        "platform.deepseek.com/usage",
+        "platform.deepseek.com/top_up"
+      ],
+      "loginUrlPatterns": [
+        "/sign_in",
+        "/login"
+      ],
+      "keyRegex": "sk-[A-Za-z0-9]{24,64}",
+      "keyHint": "sk- 开头",
+      "tips": "支持手机号验证码或微信扫码登录，¥10 起充即可作为极低价兜底通道。",
+      "selectors": {
+        "phoneInput": [
+          "input[type='tel']",
+          "input[placeholder*='手机']",
+          "input[name*='phone']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']",
+          "input[name*='code']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "qrSwitchText": [
+          "微信登录",
+          "扫码登录"
+        ],
+        "submitBtnText": [
+          "登录",
+          "立即登录"
+        ],
+        "createKeyBtnText": [
+          "创建 API key",
+          "创建 API Key",
+          "新建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']"
+        ],
+        "confirmCreateBtnText": [
+          "创建",
+          "确定",
+          "确认"
+        ]
+      }
+    },
+    {
+      "providerId": "moonshot",
+      "name": "Kimi · Moonshot",
+      "badge": "微信/支付宝直充 · 长文本主力",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "qr"
+      ],
+      "loginUrl": "https://platform.moonshot.cn/console/api-keys",
+      "keyUrl": "https://platform.moonshot.cn/console/api-keys",
+      "loggedInUrlPatterns": [
+        "platform.moonshot.cn/console"
+      ],
+      "loginUrlPatterns": [
+        "/login",
+        "/signin"
+      ],
+      "keyRegex": "sk-[A-Za-z0-9]{30,80}",
+      "keyHint": "sk- 开头",
+      "tips": "支持手机号验证码登录，微信/支付宝充值后可实时查余额并作为兜底通道。",
+      "selectors": {
+        "phoneInput": [
+          "input[type='tel']",
+          "input[placeholder*='手机']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "qrSwitchText": [
+          "微信登录",
+          "扫码登录"
+        ],
+        "submitBtnText": [
+          "登录",
+          "立即登录"
+        ],
+        "createKeyBtnText": [
+          "新建 API Key",
+          "新建",
+          "创建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "tencent-tokenhub",
+      "name": "腾讯云 TokenHub",
+      "badge": "70+ 模型大额免费体验 · 600 RPM",
+      "cnDirect": true,
+      "preferredMode": "qr",
+      "supportedModes": [
+        "qr",
+        "sms"
+      ],
+      "loginUrl": "https://console.cloud.tencent.com/tokenhub/overview",
+      "keyUrl": "https://console.cloud.tencent.com/tokenhub/api-key",
+      "loggedInUrlPatterns": [
+        "console.cloud.tencent.com/tokenhub"
+      ],
+      "loginUrlPatterns": [
+        "cloud.tencent.com/login",
+        "open/authorize"
+      ],
+      "keyRegex": "sk-[A-Za-z0-9]{30,80}",
+      "keyHint": "sk- 开头",
+      "tips": "微信扫码登录腾讯云，未开通按量时只扣免费体验额度绝不花钱。",
+      "selectors": {
+        "qrSwitchText": [
+          "微信登录",
+          "扫码登录"
+        ],
+        "createKeyBtnText": [
+          "新建",
+          "创建 API Key",
+          "创建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "创建"
+        ]
+      }
+    }
+  ]
+}

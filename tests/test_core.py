@@ -1,0 +1,994 @@
+#!/usr/bin/env python3
+"""
+Core automated unit tests for standalone TokenSpring API Hub.
+Run: python3 -m unittest discover -s tests -v
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+os.environ["TOKENSPRING_DISABLE_OS_ALERTS"] = "1"
+
+import alerts
+import anthropic_adapter
+import balance_checker
+import cdp_claim_engine
+import cli_bridge
+import daily_review
+import gateway_engine
+import pool_store
+import radar_bridge
+import scheduler
+
+
+class TokenSpringCoreTests(unittest.TestCase):
+    def test_key_prefix_detection_2026_formats(self) -> None:
+        self.assertEqual(balance_checker.detect_provider_from_key("sk-or-v1-" + "abc12345678901234567890"), "openrouter")
+        self.assertEqual(balance_checker.detect_provider_from_key("sk-ws-" + "abc.def_12345678901234567890"), "dashscope")
+        self.assertEqual(balance_checker.detect_provider_from_key("pk-" + "abcdefghijklmnopqrstuvwxyz123456"), "siliconflow")
+        self.assertEqual(balance_checker.detect_provider_from_key("gsk_" + "1234567890abcdefghijklmnopqrstuv"), "groq")
+        self.assertEqual(balance_checker.detect_provider_from_key("ms-" + "17712345-abcd-ef01-2345-6789abcdef01"), "modelscope")
+        self.assertEqual(balance_checker.detect_provider_from_key("nvapi-" + "1234567890abcdef1234567890abcdef"), "nvidia-nim")
+        self.assertEqual(balance_checker.detect_provider_from_key("AIza" + "SyD1234567890abcdefghijklmnopqrstu"), "gemini")
+        self.assertEqual(balance_checker.detect_provider_from_key("ark-" + "12345678-1234-1234-1234-1234567890ab"), "volcengine-ark")
+        self.assertEqual(balance_checker.detect_provider_from_key("331a0d1234567890abcdef1234567890.AbCdEf12345"), "zhipu")
+
+    def test_secret_masking_never_exposes_plaintext(self) -> None:
+        raw = "sk-or-v1-" + "supersecretkeyvalue1234567890"
+        masked = pool_store.mask_secret(raw)
+        self.assertNotIn("supersecret", masked)
+        self.assertIn("••••", masked)
+        self.assertTrue(masked.startswith("sk-or"))
+        self.assertTrue(masked.endswith("7890"))
+
+    def test_recipes_source_of_truth_and_extension_sync(self) -> None:
+        src = json.loads((ROOT / "recipes" / "providers.json").read_text(encoding="utf-8"))
+        ext = json.loads((ROOT / "chrome-extension" / "recipes.json").read_text(encoding="utf-8"))
+        skill = json.loads((ROOT / "skill" / "tokenspring-key-claim" / "references" / "providers.json").read_text(encoding="utf-8"))
+        self.assertEqual(src, ext)
+        self.assertEqual(src, skill)
+        pids = [p["providerId"] for p in src["providers"]]
+        self.assertEqual(len(pids), len(set(pids)))
+        for req_pid in ("siliconflow", "modelscope", "dashscope", "volcengine-ark", "tencent-tokenhub", "groq", "openrouter"):
+            self.assertIn(req_pid, pids)
+
+    def test_cdp_engine_loads_standalone_recipes(self) -> None:
+        recipes = cdp_claim_engine.load_recipes()
+        self.assertGreaterEqual(len(recipes), 12)
+        self.assertTrue(any(r.get("providerId") == "tencent-tokenhub" for r in recipes))
+
+    def test_builtin_presets_and_cn_direct_hosts(self) -> None:
+        for pid in ("openrouter", "gemini", "zhipu", "siliconflow", "dashscope", "volcengine-ark", "tencent-tokenhub", "groq", "modelscope"):
+            self.assertIn(pid, pool_store.PRESET_BY_ID)
+        # Paid-only providers must explicitly mark freeTier=False so auto:free never spends paid balance
+        self.assertIs(pool_store.PRESET_BY_ID["deepseek"].get("freeTier"), False)
+        self.assertIs(pool_store.PRESET_BY_ID["moonshot"].get("freeTier"), False)
+        self.assertIn("tencentmaas.com", gateway_engine.DIRECT_CN_HOSTS)
+
+    def test_auto_free_excludes_paid_only_providers(self) -> None:
+        self.assertTrue(gateway_engine._is_paid_only_provider("deepseek"))
+        self.assertTrue(gateway_engine._is_paid_only_provider("moonshot"))
+        self.assertFalse(gateway_engine._is_paid_only_provider("tencent-tokenhub"))
+        self.assertFalse(gateway_engine._is_paid_only_provider("siliconflow"))
+        self.assertFalse(gateway_engine._is_paid_only_provider("groq"))
+
+    def test_sanitize_account_strips_api_key(self) -> None:
+        acc = pool_store._normalize_account({
+            "providerId": "groq",
+            "apiKey": "gsk_" + "supersecretvalue1234567890abcdef",
+        })
+        ui = pool_store.sanitize_account_for_ui(acc)
+        self.assertNotIn("apiKey", ui)
+        self.assertTrue(ui["hasKey"])
+        self.assertNotIn("supersecret", json.dumps(ui))
+
+    def test_custom_provider_dropin_loader(self) -> None:
+        orig_dir = pool_store.CUSTOM_PROVIDERS_DIR
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                p = Path(td)
+                (p / "test_chan.json").write_text(
+                    json.dumps({
+                        "providerId": "unit-test-channel",
+                        "name": "Unit Test Channel",
+                        "baseUrl": "https://unit.example.com/v1",
+                        "defaultModel": "unit-flash",
+                        "freeModels": ["unit-flash"],
+                        "freeTier": True,
+                    }),
+                    encoding="utf-8",
+                )
+                pool_store.CUSTOM_PROVIDERS_DIR = p
+                pool_store._load_custom_provider_presets()
+                found = [x for x in pool_store.PROVIDER_PRESETS if x["providerId"] == "unit-test-channel"]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0]["baseUrl"], "https://unit.example.com/v1")
+                # Clean up mutated list
+                pool_store.PROVIDER_PRESETS[:] = [x for x in pool_store.PROVIDER_PRESETS if x["providerId"] != "unit-test-channel"]
+        finally:
+            pool_store.CUSTOM_PROVIDERS_DIR = orig_dir
+
+    def test_classify_probe_error_and_exponential_backoff(self) -> None:
+        ms = balance_checker.classify_probe_error(
+            403,
+            "HTTP 403: For account security, please complete your profile via email verification",
+            "modelscope",
+        )
+        self.assertEqual(ms["category"], "account_verification")
+        self.assertTrue(ms["isHardFailure"])
+        self.assertIn("modelscope.cn", ms["actionUrl"])
+
+        hf = balance_checker.classify_probe_error(402, "HTTP 402: Purchase pre-paid credits", "huggingface")
+        self.assertEqual(hf["category"], "quota_exhausted")
+        self.assertTrue(hf["isHardFailure"])
+
+        rl = balance_checker.classify_probe_error(429, "HTTP 429: Free usage limit reached", "opencode-zen")
+        self.assertEqual(rl["category"], "quota_limit_429")
+        self.assertFalse(rl["isHardFailure"])
+
+        now = time.time()
+        t1 = balance_checker._compute_next_patrol_at(402, "HTTP 402", 1, "huggingface") - now
+        t2 = balance_checker._compute_next_patrol_at(402, "HTTP 402", 2, "huggingface") - now
+        t8 = balance_checker._compute_next_patrol_at(402, "HTTP 402", 8, "huggingface") - now
+        self.assertGreater(t2, t1)
+        self.assertLessEqual(t8, 86405)
+
+    def test_alerts_deduplication_and_acknowledge(self) -> None:
+        orig_data = pool_store.DATA_DIR
+        orig_settings = pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                r1 = alerts.emit_alert("test:down", level="error", title="通道异常", message="402 耗尽", cooldown_sec=3600)
+                r2 = alerts.emit_alert("test:down", level="error", title="通道异常", message="402 耗尽", cooldown_sec=3600)
+                self.assertFalse(r1["suppressed"])
+                self.assertTrue(r2["suppressed"])
+
+                unread = alerts.list_alerts(unread_only=True)
+                self.assertEqual(len(unread), 1)
+                alerts.acknowledge_alerts([unread[0]["id"]])
+                self.assertEqual(len(alerts.list_alerts(unread_only=True)), 0)
+
+                alerts.clear_alert_dedup("test:down")
+                r3 = alerts.emit_alert("test:down", level="error", title="通道再次异常", message="402", cooldown_sec=3600)
+                self.assertFalse(r3["suppressed"])
+        finally:
+            pool_store.DATA_DIR = orig_data
+            pool_store.SETTINGS_PATH = orig_settings
+
+    def test_gateway_passthrough_tools_and_response_format(self) -> None:
+        acc = {"baseUrl": "https://api.example.com/v1", "apiKey": "sk-test", "extraHeaders": {}}
+        extra = gateway_engine._extract_extra_chat_params({
+            "tools": [{"type": "function", "function": {"name": "get_weather", "parameters": {"type": "object"}}}],
+            "tool_choice": "auto",
+            "response_format": {"type": "json_object"},
+            "stop": ["END"],
+            "seed": 42,
+            "unknown_ignored": "drop_me",
+        })
+        _, req = gateway_engine._build_upstream_request(
+            acc,
+            "demo-model",
+            [{"role": "user", "content": "hi"}],
+            stream=True,
+            extra_params=extra,
+        )
+        body = json.loads(req.data.decode("utf-8"))
+        self.assertTrue(body["stream"])
+        self.assertEqual(body["tool_choice"], "auto")
+        self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertEqual(body["stop"], ["END"])
+        self.assertEqual(body["seed"], 42)
+        self.assertEqual(body["tools"][0]["function"]["name"], "get_weather")
+        self.assertNotIn("unknown_ignored", body)
+
+        txt, _, _, _ = gateway_engine._extract_reply_and_tokens({
+            "choices": [{"message": {"content": None, "tool_calls": [{"id": "c1", "function": {"name": "get_weather", "arguments": "{}"}}]}}]
+        })
+        self.assertIn("get_weather", txt)
+
+    def test_rate_limit_header_parsing_and_fast_tier_routing(self) -> None:
+        rl = gateway_engine._parse_rate_limit_headers({
+            "Retry-After": "120",
+            "X-RateLimit-Remaining-Requests": "0",
+            "X-RateLimit-Reset-Requests": "1m30s",
+        })
+        self.assertEqual(rl["retryAfterSec"], 120)
+        self.assertEqual(rl["remainingRequests"], 0)
+        self.assertIsNotNone(rl["resetAt"])
+        self.assertGreater(rl["resetAt"], time.time() + 60)
+
+        now = time.time()
+        fake_pool = {
+            "accounts": [
+                pool_store._normalize_account({
+                    "id": "acc_slow",
+                    "providerId": "volcengine-ark",
+                    "apiKey": "ark-slow-1234567890123456",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 36000,
+                    "priority": 95,
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_fast",
+                    "providerId": "siliconflow",
+                    "apiKey": "pk-fast-1234567890123456",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 280,
+                    "priority": 80,
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_exhausted_rl",
+                    "providerId": "zhipu",
+                    "apiKey": "0123456789abcdef0123456789abcdef.exhausted",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 200,
+                    "rateLimitRemainingReq": 0,
+                    "rateLimitResetAt": now + 120,
+                    "inPool": True,
+                }),
+            ]
+        }
+        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+            cands = gateway_engine._select_candidates("auto:cn-free", strategy="priority_round_robin")
+            ids = [c[0]["id"] for c in cands]
+            self.assertEqual(ids[0], "acc_fast")
+            self.assertEqual(ids[-1], "acc_exhausted_rl")
+
+    def test_paid_fallback_budget_guard_enforcement(self) -> None:
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                pool_store.upsert_account({"providerId": "siliconflow", "apiKey": "pk-free-12345678901234567890", "inPool": True})
+                pool_store.upsert_account({"providerId": "deepseek", "apiKey": "sk-paid-12345678901234567890", "inPool": True, "paidFallbackAllowed": True})
+
+                # auto:free must NEVER include paid-only deepseek
+                free_cands = gateway_engine._select_candidates("auto:free")
+                self.assertEqual([c[0]["providerId"] for c in free_cands], ["siliconflow"])
+
+                # Enable paid fallback within budget -> auto:smart includes deepseek after free
+                pool_store.update_settings({"paidFallbackEnabled": True, "dailyPaidBudgetCny": 1.0})
+                smart_cands = gateway_engine._select_candidates("auto:smart")
+                self.assertEqual([c[0]["providerId"] for c in smart_cands], ["siliconflow", "deepseek"])
+
+                # Exhaust budget -> paid fallback drops out cleanly
+                pool_store.record_paid_spend(1_000_000, 2.0)
+                guarded_cands = gateway_engine._select_candidates("auto:smart")
+                self.assertEqual([c[0]["providerId"] for c in guarded_cands], ["siliconflow"])
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+
+    def test_anthropic_messages_request_and_response_translation(self) -> None:
+        anth_req = {
+            "model": "claude-sonnet-4-20250514",
+            "max_tokens": 256,
+            "system": [{"type": "text", "text": "You are concise."}],
+            "tools": [{"name": "lookup", "description": "Look up item", "input_schema": {"type": "object", "properties": {"q": {"type": "string"}}}}],
+            "tool_choice": {"type": "auto"},
+            "messages": [
+                {"role": "user", "content": [{"type": "text", "text": "find apple"}]},
+                {"role": "assistant", "content": [{"type": "tool_use", "id": "tu_1", "name": "lookup", "input": {"q": "apple"}}]},
+                {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "tu_1", "content": "found 3"}]},
+            ],
+        }
+        oai_req = anthropic_adapter.anthropic_to_openai_request(anth_req)
+        self.assertEqual(oai_req["model"], "auto:agent")
+        self.assertEqual(oai_req["messages"][0], {"role": "system", "content": "You are concise."})
+        self.assertEqual(oai_req["messages"][2]["tool_calls"][0]["function"]["name"], "lookup")
+        self.assertEqual(oai_req["messages"][3], {"role": "tool", "tool_call_id": "tu_1", "content": "found 3"})
+        self.assertEqual(oai_req["tools"][0]["function"]["name"], "lookup")
+
+        anth_resp = anthropic_adapter.openai_to_anthropic_response(
+            {
+                "choices": [{
+                    "finish_reason": "stop",  # verify stop_reason upgrades to tool_use when tool_calls present
+                    "message": {
+                        "content": "Checking...",
+                        "tool_calls": [{"id": "call_9", "type": "function", "function": {"name": "lookup", "arguments": '{"q":"pear"}'}}],
+                    },
+                }],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 8},
+            },
+            "claude-sonnet-4-20250514",
+        )
+        self.assertEqual(anth_resp["type"], "message")
+        self.assertEqual(anth_resp["stop_reason"], "tool_use")
+        self.assertEqual(anth_resp["content"][0], {"type": "text", "text": "Checking..."})
+        self.assertEqual(anth_resp["content"][1]["type"], "tool_use")
+        self.assertEqual(anth_resp["content"][1]["input"], {"q": "pear"})
+        self.assertEqual(anth_resp["usage"], {"input_tokens": 12, "output_tokens": 8})
+
+    def test_cli_bridge_ttl_cache(self) -> None:
+        cli_bridge.invalidate_cache()
+        fake_item = {"id": "mock", "name": "Mock CLI", "kind": "consumer", "installed": True, "authenticated": True, "statusLabel": "ok"}
+        with (
+            mock.patch.object(cli_bridge, "_check_opencode", return_value=fake_item),
+            mock.patch.object(cli_bridge, "_check_claude_code", return_value=fake_item),
+            mock.patch.object(cli_bridge, "_check_codex_cli", return_value=fake_item),
+            mock.patch.object(cli_bridge, "_check_bailian_cli", return_value=fake_item),
+            mock.patch.object(cli_bridge, "_check_volc_cli", return_value=fake_item),
+            mock.patch.object(cli_bridge, "_check_thcli", return_value=fake_item),
+        ):
+            r1 = cli_bridge.get_cli_bridge_status(force=True)
+            r2 = cli_bridge.get_cli_bridge_status(force=False)
+            self.assertFalse(r1["cached"])
+            self.assertTrue(r2["cached"])
+            self.assertEqual(len(r2["items"]), 6)
+        cli_bridge.invalidate_cache()
+
+    def test_auto_agent_excludes_small_models_and_resolves_aliases(self) -> None:
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                pool_store.upsert_account({"providerId": "siliconflow", "apiKey": "pk-small-12345678901234567890", "inPool": True})
+                pool_store.upsert_account({"providerId": "zhipu", "apiKey": "0123456789abcdef0123456789abcdef.smallflash", "inPool": True})
+                pool_store.upsert_account({"providerId": "dashscope", "apiKey": "sk-strong-ds-12345678901234567890", "inPool": True})
+                pool_store.upsert_account({"providerId": "volcengine-ark", "apiKey": "ark-strong-12345678901234567890", "inPool": True})
+                pool_store.upsert_account({"providerId": "deepseek", "apiKey": "sk-paid-ds-12345678901234567890", "inPool": True, "paidFallbackAllowed": True})
+
+                # auto:agent must strictly exclude 7B siliconflow, glm-4-flash zhipu, and paid-only deepseek
+                agent_pids = {c[0]["providerId"] for c in gateway_engine._select_candidates("auto:agent")}
+                self.assertEqual(agent_pids, {"dashscope", "volcengine-ark"})
+
+                # Foreign model aliases resolve cleanly to auto:agent; owned models stay verbatim
+                self.assertEqual(gateway_engine.resolve_model_alias("claude-sonnet-4-20250514"), "auto:agent")
+                self.assertEqual(gateway_engine.resolve_model_alias("gpt-5"), "auto:agent")
+                self.assertEqual(gateway_engine.resolve_model_alias("o3-mini"), "auto:agent")
+                self.assertEqual(gateway_engine.resolve_model_alias("codex-mini-latest"), "auto:agent")
+                self.assertEqual(gateway_engine.resolve_model_alias("deepseek-v4.1-flash-1214"), "deepseek-v4.1-flash-1214")
+
+                # Selecting via alias `gpt-5` yields the exact same strong free agent pool
+                gpt5_pids = {c[0]["providerId"] for c in gateway_engine._select_candidates("gpt-5")}
+                self.assertEqual(gpt5_pids, {"dashscope", "volcengine-ark"})
+
+                # auto:agent-smart adds paid deepseek ONLY when paid fallback is enabled within budget
+                pool_store.update_settings({"paidFallbackEnabled": True, "dailyPaidBudgetCny": 5.0})
+                smart_pids = [c[0]["providerId"] for c in gateway_engine._select_candidates("auto:agent-smart")]
+                self.assertIn("deepseek", smart_pids)
+                self.assertEqual(smart_pids[-1], "deepseek")
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+
+    def test_non_invasive_cli_wrappers(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            bdir = Path(td)
+            r_claude = cli_bridge.apply_client_integration("claude-code", bin_dir=bdir)
+            r_codex = cli_bridge.apply_client_integration("codex", bin_dir=bdir)
+            self.assertTrue(r_claude["ok"] and r_claude["nonInvasive"])
+            self.assertTrue(r_codex["ok"] and r_codex["nonInvasive"])
+            cf = bdir / "claude-free"
+            xf = bdir / "codex-free"
+            self.assertTrue(cf.is_file() and os.access(cf, os.X_OK))
+            self.assertTrue(xf.is_file() and os.access(xf, os.X_OK))
+            cf_txt = cf.read_text(encoding="utf-8")
+            xf_txt = xf.read_text(encoding="utf-8")
+            self.assertIn("ANTHROPIC_BASE_URL=\"http://127.0.0.1:8789\"", cf_txt)
+            self.assertIn("auto:agent", cf_txt)
+            self.assertIn("OPENAI_BASE_URL=\"http://127.0.0.1:8789/v1\"", xf_txt)
+            self.assertIn("auto:agent", xf_txt)
+
+    def test_radar_custom_provider_draft_generation(self) -> None:
+        orig_dir = pool_store.CUSTOM_PROVIDERS_DIR
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.CUSTOM_PROVIDERS_DIR = Path(td)
+                fake_ov = {
+                    "ok": True,
+                    "providers": [{
+                        "id": "demo-radar-llm",
+                        "name": "Demo Radar LLM",
+                        "region": "海外",
+                        "kindLabel": "永久免费",
+                        "baseUrl": "https://demo-radar.example.com/v1",
+                        "portalUrl": "https://demo-radar.example.com/keys",
+                        "sampleModels": ["demo/fast-free"],
+                        "quota": "1000 req/day",
+                    }],
+                }
+                with mock.patch.object(radar_bridge, "get_radar_overview", return_value=fake_ov):
+                    res = radar_bridge.generate_custom_provider_draft("demo-radar-llm", activate=True)
+                self.assertTrue(res["ok"])
+                self.assertTrue(Path(res["filePath"]).is_file())
+                self.assertIn("demo-radar-llm", pool_store.PRESET_BY_ID)
+                pool_store.PROVIDER_PRESETS[:] = [x for x in pool_store.PROVIDER_PRESETS if x["providerId"] != "demo-radar-llm"]
+                pool_store.PRESET_BY_ID.pop("demo-radar-llm", None)
+        finally:
+            pool_store.CUSTOM_PROVIDERS_DIR = orig_dir
+
+    def test_chrome_extension_scheduled_harvest_wired(self) -> None:
+        manifest = json.loads((ROOT / "chrome-extension" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertIn("alarms", manifest.get("permissions") or [])
+        bg = (ROOT / "chrome-extension" / "background.js").read_text(encoding="utf-8")
+        self.assertIn("HARVEST_ALARM_NAME", bg)
+        self.assertIn("chrome.alarms.onAlarm", bg)
+
+    def test_keyless_anonymous_provider_omits_auth_header(self) -> None:
+        acc_anon = {
+            "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+            "apiKey": "no-key",
+            "extraHeaders": {},
+        }
+        _, req_anon = gateway_engine._build_upstream_request(
+            acc_anon, "DeepSeek-V4.1-Flash-1017", [{"role": "user", "content": "hi"}]
+        )
+        self.assertIsNone(req_anon.get_header("Authorization"))
+
+        acc_keyed = {
+            "baseUrl": "https://api.example.com/v1",
+            "apiKey": "sk-test-token",
+            "extraHeaders": {},
+        }
+        _, req_keyed = gateway_engine._build_upstream_request(
+            acc_keyed, "demo-model", [{"role": "user", "content": "hi"}]
+        )
+        self.assertEqual(req_keyed.get_header("Authorization"), "Bearer sk-test-token")
+        self.assertEqual(pool_store.mask_secret("no-key"), "免 Key 匿名")
+        self.assertEqual(pool_store.mask_secret("keyless"), "免 Key 匿名")
+
+    def test_http_410_eol_triggers_model_unavailable_and_auto_heal(self) -> None:
+        diag = balance_checker.classify_probe_error(
+            410,
+            'HTTP 410: {"status":410,"detail":"The model has reached its end of life"}',
+            "nvidia-nim",
+        )
+        self.assertEqual(diag["category"], "model_unavailable")
+        self.assertTrue(diag["isHardFailure"])
+
+        fake_acc = pool_store._normalize_account({
+            "id": "acc_eol_test",
+            "providerId": "nvidia-nim",
+            "apiKey": "nvapi-" + "fake-1234567890abcdef1234567890abcdef",
+            "defaultModel": "meta/llama-3.3-70b-instruct",
+        })
+        healed_probe = {
+            "ok": True,
+            "accountId": "acc_eol_test",
+            "model": "qwen/qwen4-35b-a3b",
+            "httpStatus": 200,
+            "latencyMs": 1200,
+            "reply": "OK",
+            "error": "",
+        }
+        with (
+            mock.patch.object(pool_store, "get_account_secret", return_value=fake_acc),
+            mock.patch.object(pool_store, "load_pool_raw", return_value={"accounts": [dict(fake_acc)]}),
+            mock.patch.object(pool_store, "save_pool_raw"),
+            mock.patch.object(gateway_engine, "probe_account", return_value={"ok": False, "httpStatus": 410, "error": "HTTP 410: Gone"}),
+            mock.patch.object(balance_checker, "_auto_heal_account_model", return_value=(healed_probe, "qwen/qwen4-35b-a3b")) as m_heal,
+            mock.patch.object(alerts, "emit_alert"),
+        ):
+            res = balance_checker.check_account_balance_and_probe("acc_eol_test", also_probe_chat=True)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["healedModel"], "qwen/qwen4-35b-a3b")
+            m_heal.assert_called_once_with("acc_eol_test")
+
+    def test_provider_and_explicit_model_routing_selection(self) -> None:
+        fake_pool = {
+            "accounts": [
+                pool_store._normalize_account({
+                    "id": "acc_nv",
+                    "providerId": "nvidia-nim",
+                    "apiKey": "nvapi-" + "fake1234567890abcdef1234567890abcdef",
+                    "defaultModel": "qwen/qwen4-35b-a3b",
+                    "models": ["qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-lightning-30b-a3b"],
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_or",
+                    "providerId": "openrouter",
+                    "apiKey": "sk-or-v1-" + "fake1234567890abcdef1234567890",
+                    "defaultModel": "nvidia/nemotron-3.5-super-vl:free",
+                    "models": ["nvidia/nemotron-3.5-super-vl:free", "openrouter/free"],
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+            ]
+        }
+        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+            c_prov = gateway_engine._select_candidates("provider:nvidia-nim")
+            self.assertEqual(len(c_prov), 1)
+            self.assertEqual(c_prov[0][0]["id"], "acc_nv")
+            self.assertEqual(c_prov[0][1], "qwen/qwen4-35b-a3b")
+
+            c_explicit = gateway_engine._select_candidates("openrouter::openrouter/free")
+            self.assertEqual(len(c_explicit), 1)
+            self.assertEqual(c_explicit[0][0]["id"], "acc_or")
+            self.assertEqual(c_explicit[0][1], "openrouter/free")
+
+            c_acc = gateway_engine._select_candidates("account:acc_nv")
+            self.assertEqual(len(c_acc), 1)
+            self.assertEqual(c_acc[0][0]["id"], "acc_nv")
+
+    def test_custom_dropins_and_nvidia_preset_modernized(self) -> None:
+        pool_store.reload_custom_provider_presets()
+        self.assertIn("kilo-code", pool_store.PRESET_BY_ID)
+        self.assertIn("ovhcloud-ai-endpoints", pool_store.PRESET_BY_ID)
+        self.assertEqual(pool_store.PRESET_BY_ID["nvidia-nim"]["defaultModel"], "qwen/qwen4-35b-a3b")
+
+    def test_streaming_emits_route_headers_openai_and_anthropic(self) -> None:
+        sse_lines = [
+            b'data: {"id":"cmpl-1","model":"qwen/qwen4-35b-a3b","choices":[{"index":0,"delta":{"content":"Hi"}}]}\n',
+            b'\n',
+            b'data: {"id":"cmpl-1","model":"qwen/qwen4-35b-a3b","choices":[{"index":0,"delta":{"content":"!"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}\n',
+            b'\n',
+            b'data: [DONE]\n',
+            b'\n',
+        ]
+
+        class _FakeResp:
+            status = 200
+            headers = {"Content-Type": "text/event-stream; charset=utf-8"}
+
+            def __init__(self) -> None:
+                self._i = 0
+
+            def readline(self) -> bytes:
+                if self._i < len(sse_lines):
+                    b = sse_lines[self._i]
+                    self._i += 1
+                    return b
+                return b""
+
+            def __enter__(self) -> "_FakeResp":
+                return self
+
+            def __exit__(self, *args: object) -> bool:
+                return False
+
+        class _FakeOpener:
+            def open(self, req: object, timeout: int = 30) -> _FakeResp:
+                return _FakeResp()
+
+        fake_acc = pool_store._normalize_account({
+            "id": "acc_stream_test",
+            "providerId": "nvidia-nim",
+            "alias": "NVIDIA Test",
+            "apiKey": "nvapi-" + "fake1234567890abcdef1234567890abcdef",
+            "defaultModel": "qwen/qwen4-35b-a3b",
+            "lastStatus": "healthy",
+            "inPool": True,
+        })
+
+        seen_hdrs: list[dict[str, str]] = []
+        chunks: list[bytes] = []
+
+        def _hdr(st: int, ctype: str, extra: dict[str, str] | None = None) -> None:
+            seen_hdrs.append({"status": str(st), "ctype": ctype, **(extra or {})})
+
+        with (
+            mock.patch.object(gateway_engine, "_select_candidates", return_value=[(fake_acc, "qwen/qwen4-35b-a3b", False)]),
+            mock.patch.object(gateway_engine, "_opener_for_url", return_value=_FakeOpener()),
+            mock.patch.object(pool_store, "record_account_call_outcome"),
+            mock.patch.object(pool_store, "append_request_log"),
+        ):
+            ok, st, info = gateway_engine.route_chat_completion_stream(
+                {"model": "auto:free", "messages": [{"role": "user", "content": "hi"}], "stream": True},
+                _hdr,
+                chunks.append,
+            )
+            self.assertTrue(ok)
+            self.assertEqual(st, 200)
+            self.assertEqual(seen_hdrs[0]["X-TokenSpring-Provider"], "nvidia-nim")
+            self.assertEqual(seen_hdrs[0]["X-TokenSpring-Model"], "qwen/qwen4-35b-a3b")
+            self.assertEqual(seen_hdrs[0]["X-TokenSpring-Billing"], "free")
+            self.assertIn(b"data: [DONE]", b"".join(chunks))
+
+            # Also verify Anthropic SSE bridge propagates X-TokenSpring-* headers and emits message_stop
+            a_hdrs: list[dict[str, str]] = []
+            a_chunks: list[bytes] = []
+
+            def _ahdr(st2: int, ctype2: str, extra2: dict[str, str] | None = None) -> None:
+                a_hdrs.append({"status": str(st2), "ctype": ctype2, **(extra2 or {})})
+
+            ok_a, st_a, _ = anthropic_adapter.route_anthropic_messages_stream(
+                {"model": "claude-sonnet-4", "max_tokens": 64, "stream": True, "messages": [{"role": "user", "content": "hi"}]},
+                _ahdr,
+                a_chunks.append,
+            )
+            self.assertTrue(ok_a)
+            self.assertEqual(st_a, 200)
+            self.assertEqual(a_hdrs[0]["X-TokenSpring-Provider"], "nvidia-nim")
+            joined_a = b"".join(a_chunks).decode("utf-8")
+            self.assertIn("event: message_start", joined_a)
+            self.assertIn("event: content_block_delta", joined_a)
+            self.assertIn("event: message_stop", joined_a)
+
+    def test_app_html_script_syntax_and_guide_hooks(self) -> None:
+        import re
+        import shutil
+        import subprocess
+
+        html = (ROOT / "app.html").read_text(encoding="utf-8")
+        self.assertIn('id="view-guide"', html)
+        self.assertIn('id="pgRouteSel"', html)
+        m = re.search(r"<script>([\s\S]*?)</script>", html)
+        self.assertIsNotNone(m)
+        if shutil.which("node"):
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                tf.write(m.group(1))
+                js_path = Path(tf.name)
+            try:
+                proc = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True, timeout=10)
+                self.assertEqual(proc.returncode, 0, f"app.html JS syntax error:\n{proc.stderr}")
+            finally:
+                js_path.unlink(missing_ok=True)
+
+    def test_per_model_402_auto_heal_and_multi_model_rotation(self) -> None:
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                acc = pool_store.upsert_account({
+                    "providerId": "tencent-tokenhub",
+                    "apiKey": "sk-fake-th-12345678901234567890",
+                    "defaultModel": "deepseek/deepseek-flash",
+                    "models": ["deepseek/deepseek-flash", "deepseek-v4.1-flash-1214", "step-5"],
+                    "inPool": False,
+                })["account"]
+
+                def _fake_chat(a, model, msgs, **kw):
+                    if model == "deepseek/deepseek-flash":
+                        return False, 402, {}, "HTTP 402: free trial quota exhausted", 80
+                    return True, 200, {"choices": [{"message": {"content": "OK"}}], "usage": {"total_tokens": 5}}, "", 120
+
+                with (
+                    mock.patch.object(gateway_engine, "_call_upstream_chat", side_effect=_fake_chat),
+                    mock.patch.object(balance_checker, "_http_get_json", return_value=(200, {"data": []}, {}, "")),
+                ):
+                    healed_probe, healed_model = balance_checker._auto_heal_account_model(
+                        acc["id"],
+                        failed_model="deepseek/deepseek-flash",
+                        failed_status=402,
+                    )
+                self.assertIsNotNone(healed_probe)
+                self.assertEqual(healed_model, "deepseek-v4.1-flash-1214")
+                updated = pool_store.get_account_secret(acc["id"])
+                self.assertTrue(updated["inPool"])
+                self.assertEqual(updated["defaultModel"], "deepseek-v4.1-flash-1214")
+                self.assertIn("deepseek/deepseek-flash", updated["exhaustedModels"])
+
+                # Multi-model rotation across live sibling models (must never pick exhausted deepseek/deepseek-flash)
+                picked = {gateway_engine._select_candidates("auto:free")[0][1] for _ in range(4)}
+                self.assertGreaterEqual(len(picked), 2)
+                self.assertIn("deepseek-v4.1-flash-1214", picked)
+                self.assertNotIn("deepseek/deepseek-flash", picked)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+
+    def test_daily_quota_first_and_context_aware_routing(self) -> None:
+        fake_pool = {
+            "accounts": [
+                pool_store._normalize_account({
+                    "id": "acc_ark",
+                    "providerId": "volcengine-ark",
+                    "apiKey": "ark-12345678901234567890",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 700,
+                    "priority": 95,
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_ms",
+                    "providerId": "modelscope",
+                    "apiKey": "ms-12345678901234567890",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 1200,
+                    "priority": 80,
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_groq",
+                    "providerId": "groq",
+                    "apiKey": "gsk_" + "12345678901234567890",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 500,
+                    "priority": 85,
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_sf",
+                    "providerId": "siliconflow",
+                    "apiKey": "pk-12345678901234567890",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 400,
+                    "priority": 90,
+                    "inPool": True,
+                }),
+            ]
+        }
+        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+            # Normal small prompt with daily_quota_first -> daily-reset (modelscope/groq) BEFORE expiring grant (ark) & permanent (sf)
+            c_small = gateway_engine._select_candidates("auto:free", strategy="daily_quota_first", estimated_tokens=200)
+            pids_small = [c[0]["providerId"] for c in c_small]
+            self.assertEqual(set(pids_small[:2]), {"modelscope", "groq"})
+            self.assertEqual(pids_small[2], "volcengine-ark")
+            self.assertEqual(pids_small[3], "siliconflow")
+
+            # Large 18k-token prompt -> skips groq (5k limit) & siliconflow (12k limit), prefers modelscope (64k) & ark (120k)!
+            c_big = gateway_engine._select_candidates("auto:free", strategy="daily_quota_first", estimated_tokens=18000)
+            pids_big = [c[0]["providerId"] for c in c_big]
+            self.assertEqual(pids_big[0], "modelscope")
+            self.assertEqual(pids_big[1], "volcengine-ark")
+            self.assertIn("groq", pids_big[2:])
+
+    def test_explicit_provider_model_rescues_402_with_sibling_model(self) -> None:
+        orig_data, orig_pool, orig_settings, orig_logs = (
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH, pool_store.LOGS_PATH
+        )
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.LOGS_PATH = Path(td) / "logs.jsonl"
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                pool_store.upsert_account({
+                    "providerId": "tencent-tokenhub",
+                    "apiKey": "sk-fake-th-12345678901234567890",
+                    "defaultModel": "deepseek/deepseek-flash",
+                    "models": ["deepseek/deepseek-flash", "deepseek-v4.1-flash-1214"],
+                    "inPool": True,
+                })
+
+                def _fake_meta(a, model, msgs, **kw):
+                    if model == "deepseek/deepseek-flash":
+                        return False, 402, {}, "HTTP 402: exhausted", 60, {}
+                    return True, 200, {"choices": [{"message": {"content": "SIBLING_OK"}}], "usage": {"total_tokens": 10}}, "", 90, {}
+
+                with mock.patch.object(gateway_engine, "_call_upstream_chat_with_meta", side_effect=_fake_meta):
+                    st, resp = gateway_engine.route_chat_completion({
+                        "model": "tencent-tokenhub::deepseek/deepseek-flash",
+                        "messages": [{"role": "user", "content": "hi"}],
+                    })
+                self.assertEqual(st, 200)
+                self.assertEqual(resp["choices"][0]["message"]["content"], "SIBLING_OK")
+                self.assertEqual(resp["x_tokenspring"]["actualModel"], "deepseek-v4.1-flash-1214")
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH, pool_store.LOGS_PATH = (
+                orig_data, orig_pool, orig_settings, orig_logs
+            )
+
+    def test_daily_review_generation_sanitized_and_saved_listing(self) -> None:
+        orig_data, orig_pool, orig_settings, orig_logs = (
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH, pool_store.LOGS_PATH
+        )
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.LOGS_PATH = Path(td) / "request-logs.jsonl"
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                pool_store.upsert_account({
+                    "providerId": "groq",
+                    "apiKey": "gsk_" + "supersecretreviewkey1234567890abcdef",
+                    "inPool": True,
+                })
+                pool_store.LOGS_PATH.write_text(
+                    "\n".join([
+                        json.dumps({
+                            "ts": "2026-12-22T10:15:00+08:00",
+                            "ok": True,
+                            "providerId": "groq",
+                            "actualModel": "llama-3.3-70b-versatile",
+                            "requestedModel": "auto:free",
+                            "totalTokens": 1234,
+                            "failoverCount": 1,
+                            "source": "gateway",
+                        }),
+                        json.dumps({
+                            "ts": "2026-12-22T10:16:00+08:00",
+                            "ok": False,
+                            "providerId": "groq",
+                            "requestedModel": "auto:free",
+                            "error": "HTTP 429: rate limit",
+                            "source": "gateway",
+                        }),
+                    ]) + "\n",
+                    encoding="utf-8",
+                )
+
+                res = daily_review.generate_daily_review("2026-12-22", save=True, in_process=True)
+                self.assertTrue(res["ok"])
+                self.assertEqual(res["date"], "2026-12-22")
+                self.assertEqual(res["summary"]["requestsToday"], 2)
+                self.assertEqual(res["summary"]["successCount"], 1)
+                self.assertEqual(res["summary"]["failureCount"], 1)
+                self.assertEqual(res["summary"]["failoverSaved"], 1)
+                self.assertEqual(res["summary"]["totalTokens"], 1234)
+                self.assertNotIn("supersecretreviewkey", json.dumps(res, ensure_ascii=False))
+                self.assertTrue(Path(res["savedPath"]).is_file())
+
+                saved = daily_review.list_saved_reviews(limit=10)
+                self.assertEqual([x["date"] for x in saved], ["2026-12-22"])
+
+                with self.assertRaises(ValueError):
+                    daily_review.generate_daily_review("../etc/passwd", save=False, in_process=True)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH, pool_store.LOGS_PATH = (
+                orig_data, orig_pool, orig_settings, orig_logs
+            )
+
+    def test_shared_sdks_sync_syntax_and_json_parser(self) -> None:
+        import py_compile
+        import shutil
+        import subprocess
+
+        sdk_py = ROOT / "sdk" / "tokenspring.py"
+        sdk_mjs = ROOT / "sdk" / "tokenspring.mjs"
+        shared_dir = ROOT.parent / "_shared"
+        self.assertTrue(sdk_py.is_file() and sdk_mjs.is_file())
+        if shared_dir.is_dir():
+            self.assertEqual(sdk_py.read_text(encoding="utf-8"), (shared_dir / "tokenspring.py").read_text(encoding="utf-8"))
+            self.assertEqual(sdk_mjs.read_text(encoding="utf-8"), (shared_dir / "tokenspring.mjs").read_text(encoding="utf-8"))
+
+        for py_file in (sdk_py, ROOT / "daily_review.py", ROOT / "scripts" / "daily_review.py", ROOT / "scripts" / "tokenspring_cli.py"):
+            py_compile.compile(str(py_file), doraise=True)
+
+        if shutil.which("node"):
+            proc = subprocess.run(["node", "--check", str(sdk_mjs)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(proc.returncode, 0, f"tokenspring.mjs syntax error:\n{proc.stderr}")
+
+        if str(ROOT / "sdk") not in sys.path:
+            sys.path.insert(0, str(ROOT / "sdk"))
+        import tokenspring as ts_sdk
+
+        self.assertEqual(ts_sdk.extract_json('{"ok":true,"n":3}'), {"ok": True, "n": 3})
+        self.assertEqual(ts_sdk.extract_json('```json\n{"a":[1,2]}\n```'), {"a": [1, 2]})
+        self.assertEqual(ts_sdk.extract_json('Here is the result:\n{"x":"y"}\nThanks!'), {"x": "y"})
+        self.assertEqual(ts_sdk.extract_json('Output: [1, 2, 3] done'), [1, 2, 3])
+        self.assertFalse(ts_sdk.TokenSpringClient(base_url="http://127.0.0.1:1").is_available(timeout=0.3))
+
+    def test_agent_manifest_and_llms_txt_expose_review_and_sdks(self) -> None:
+        manifest = balance_checker.build_agent_manifest()
+        self.assertEqual(manifest["dailyReviewEndpoint"], "http://127.0.0.1:8789/api/review/daily")
+        self.assertEqual(manifest["reviewsEndpoint"], "http://127.0.0.1:8789/api/reviews")
+        self.assertEqual(manifest["cliCommand"], "tokenspring")
+        self.assertIn("node", manifest["sharedSdks"])
+        self.assertIn("python", manifest["sharedSdks"])
+        llms = balance_checker.render_llms_txt()
+        self.assertIn("/api/review/daily", llms)
+        self.assertIn("/api/scheduler/status", llms)
+        self.assertIn("sdk/tokenspring.mjs", llms)
+        self.assertIn("tokenspring status", llms)
+
+    def test_scheduler_priority_queue_backpressure_and_rpm_spreading(self) -> None:
+        import threading
+
+        sc = scheduler.GatewayScheduler(
+            max_global_in_flight=2,
+            max_batch_in_flight=1,
+            max_queue_depth=2,
+            max_concurrent_batch_jobs=1,
+            wait_timeout_high=2.0,
+            wait_timeout_normal=2.0,
+            wait_timeout_low=2.0,
+            rpm_safety_ratio=0.9,
+        )
+
+        # 1) Priority admission: fill global slots, queue low then high -> high must wake up BEFORE low
+        h1 = sc.acquire_request_slot("normal")
+        h2 = sc.acquire_request_slot("normal")
+        self.assertTrue(h1.acquired and h2.acquired)
+
+        order: list[str] = []
+        ev_queued = threading.Barrier(3)
+
+        def _waiter(label: str, prio: str) -> None:
+            def _bg():
+                pass
+            ev_queued.wait()
+            if label == "high":
+                time.sleep(0.03)
+            lease = sc.acquire_request_slot(prio, wait_timeout=2.0)
+            if lease.acquired:
+                order.append(label)
+                time.sleep(0.02)
+                lease.release()
+
+        t_low = threading.Thread(target=_waiter, args=("low", "low"))
+        t_high = threading.Thread(target=_waiter, args=("high", "high"))
+        t_low.start()
+        t_high.start()
+        ev_queued.wait()
+        time.sleep(0.12)  # both waiters now in queue; max_queue_depth=2 is FULL
+
+        # Backpressure guard: 3rd waiter immediately rejected with 429
+        rejected = sc.acquire_request_slot("normal", wait_timeout=0.5)
+        self.assertFalse(rejected.acquired)
+        self.assertGreater(rejected.retry_after_sec, 0)
+
+        h1.release()
+        h2.release()
+        t_low.join(timeout=3)
+        t_high.join(timeout=3)
+        self.assertEqual(order, ["high", "low"])
+
+        # 2) Per-channel concurrency & local RPM pre-throttling
+        acc_tight = {"id": "acc_tight", "providerId": "gemini", "maxConcurrency": 1, "rpmLimit": 2}
+        ok1, _ = sc.try_acquire_channel(acc_tight)
+        ok2, reason2 = sc.try_acquire_channel(acc_tight)
+        self.assertTrue(ok1)
+        self.assertFalse(ok2)
+        self.assertEqual(reason2, "channel_concurrency_cap")
+        sc.release_channel("acc_tight")
+        # rpmLimit=2 * 0.9 = 1 soft limit -> second request within 60s hits local RPM cap!
+        ok3, reason3 = sc.try_acquire_channel(acc_tight)
+        self.assertFalse(ok3)
+        self.assertEqual(reason3, "channel_rpm_cap")
+
+        # 3) Global bounded batch job queue & queued cancellation
+        started: list[str] = []
+        s1, q1 = sc.enqueue_batch_job("b1", lambda: started.append("b1"))
+        s2, q2 = sc.enqueue_batch_job("b2", lambda: started.append("b2"))
+        s3, q3 = sc.enqueue_batch_job("b3", lambda: started.append("b3"))
+        self.assertEqual((s1, q1), (True, 0))
+        self.assertEqual((s2, q2), (False, 1))
+        self.assertEqual((s3, q3), (False, 2))
+        self.assertTrue(sc.cancel_queued_batch_job("b2"))
+        sc.finish_batch_job("b1")
+        self.assertEqual(started, ["b1", "b3"])
+        sc.finish_batch_job("b3")
+
+    def test_in_flight_load_aware_candidate_spreading(self) -> None:
+        scheduler.SCHEDULER.reset_for_tests()
+        fake_pool = {
+            "accounts": [
+                pool_store._normalize_account({
+                    "id": "acc_busy",
+                    "providerId": "groq",
+                    "apiKey": "gsk_" + "busy12345678901234567890",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 300,
+                    "priority": 95,
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_idle",
+                    "providerId": "modelscope",
+                    "apiKey": "ms-idle12345678901234567890",
+                    "lastStatus": "healthy",
+                    "ewmaLatencyMs": 800,
+                    "priority": 80,
+                    "inPool": True,
+                }),
+            ]
+        }
+        try:
+            ok, _ = scheduler.SCHEDULER.try_acquire_channel(fake_pool["accounts"][0])
+            self.assertTrue(ok)
+            with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+                cands = gateway_engine._select_candidates("auto:free", strategy="daily_quota_first")
+                self.assertEqual(cands[0][0]["id"], "acc_idle")
+        finally:
+            scheduler.SCHEDULER.reset_for_tests()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,18 @@
+# Runtime secrets, account pools, and local state — NEVER commit!
+data/
+.env
+.env.*
+*.log
+
+# Demo recordings and temporary artifacts
+recordings/
+scratch/
+
+# Python & macOS build artifacts
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+macos-app/build/
+macos-app/dist/
+.DS_Store

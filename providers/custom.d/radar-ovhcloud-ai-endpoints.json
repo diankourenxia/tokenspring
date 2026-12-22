@@ -1,0 +1,36 @@
+{
+  "providerId": "ovhcloud-ai-endpoints",
+  "name": "OVHcloud AI Endpoints",
+  "region": "global",
+  "regionLabel": "欧洲大云厂",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "免Key免费",
+  "planStyle": "pro",
+  "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+  "portalUrl": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+  "defaultModel": "DeepSeek-V4.1-Flash-1017",
+  "freeModels": [
+    "DeepSeek-V4.1-Flash-1017",
+    "Meta-Llama-3_3-70B-Instruct",
+    "Qwen3.8-27B",
+    "Qwen3.5-397B-A17B",
+    "gpt-oss-120b",
+    "gemma-4-26b-a4b",
+    "Mistral-Small-3.2-24B-Instruct-2506",
+    "Qwen2.5-VL-72B-Instruct"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 2,
+  "quotaNote": "欧洲大云厂 OVHcloud 官方匿名免费层（免注册免Key），每模型 2 RPM/IP，含 DeepSeek / Qwen / Llama / Gemma 等 30+ 模型",
+  "localEnvKeys": [
+    "OVHCLOUD_AI_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "vision"
+  ]
+}

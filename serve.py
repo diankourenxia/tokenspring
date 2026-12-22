@@ -1,0 +1,878 @@
+#!/usr/bin/env python3
+"""
+TokenSpring · 算力泉 Server (127.0.0.1:8789)
+============================================
+Standalone beginner- and AI-first free LLM pooling gateway (/v1/chat/completions,
+/v1/models, /llms.txt, /api/agent/manifest), live balance checker, and batch runner.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import mimetypes
+import sys
+import threading
+import time
+import urllib.parse
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+PROJECT_DIR = Path(__file__).resolve().parent
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
+
+import alerts
+import anthropic_adapter
+import balance_checker
+import cdp_claim_engine
+import cli_bridge
+import daily_review
+import gateway_engine
+import pool_store
+import radar_bridge
+import scheduler
+
+_FAVICON_SVG = (
+    b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">'
+    b'<rect width="32" height="32" rx="9" fill="#0d4a36"/>'
+    b'<circle cx="16" cy="21" r="8.5" stroke="#5eead4" stroke-opacity="0.35" stroke-width="1.6"/>'
+    b'<circle cx="16" cy="21" r="5" stroke="#6ee7b7" stroke-opacity="0.65" stroke-width="1.7"/>'
+    b'<path d="M16 6.5c2.6 3.7 4.6 6.7 4.6 9.2a4.6 4.6 0 1 1-9.2 0c0-2.5 2-5.5 4.6-9.2z" fill="#ecfdf5"/>'
+    b'<circle cx="16" cy="16.2" r="1.7" fill="#0d4a36"/>'
+    b'</svg>'
+)
+
+
+class TokenSpringHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt: str, *args: Any) -> None:
+        return
+
+    def _cors_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, x-api-key, anthropic-version, anthropic-beta, X-TokenSpring-Priority")
+        self.send_header("Access-Control-Expose-Headers", "X-TokenSpring-Provider, X-TokenSpring-Model, X-TokenSpring-Account, X-TokenSpring-Billing, X-TokenSpring-Priority, X-TokenSpring-Queue-Wait-Ms, Retry-After")
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self._cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_HEAD(self) -> None:
+        self.send_response(200)
+        self._cors_headers()
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+
+    def _send_json(self, payload: Any, status: int = 200, extra_headers: dict[str, str] | None = None) -> None:
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        try:
+            self.send_response(status)
+            self._cors_headers()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            for hk, hv in (extra_headers or {}).items():
+                safe_val = str(hv or "").encode("ascii", "ignore").decode("ascii").strip()
+                if safe_val:
+                    self.send_header(str(hk), safe_val)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+
+    def _send_bytes(self, content: bytes, content_type: str, *, status: int = 200, filename: str | None = None) -> None:
+        try:
+            self.send_response(status)
+            self._cors_headers()
+            self.send_header("Content-Type", content_type)
+            self.send_header("Cache-Control", "no-store")
+            if filename:
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+
+    def _send_file(self, path: Path) -> None:
+        if not path.is_file():
+            self._send_json({"ok": False, "error": "Not found"}, status=404)
+            return
+        ctype, _ = mimetypes.guess_type(str(path))
+        if not ctype:
+            ctype = "text/html; charset=utf-8" if path.suffix == ".html" else "application/octet-stream"
+        elif ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+            ctype = f"{ctype}; charset=utf-8"
+        raw = path.read_bytes()
+        self._send_bytes(raw, ctype)
+
+    def _read_json(self, max_bytes: int = 2_097_152) -> dict[str, Any]:
+        length = int(self.headers.get("Content-Length") or "0")
+        if length <= 0:
+            return {}
+        if length > max_bytes:
+            raise ValueError("请求体过大")
+        raw = self.rfile.read(length).decode("utf-8", errors="replace")
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("JSON 必须是对象")
+        return data
+
+    def _check_gateway_auth(self) -> bool:
+        settings = pool_store.load_settings()
+        if not settings.get("requireAuth"):
+            return True
+        expected = str(settings.get("gatewayApiKey") or "").strip()
+        if not expected:
+            return True
+        auth = (self.headers.get("Authorization") or "").strip()
+        xkey = (self.headers.get("X-API-Key") or "").strip()
+        token = auth[7:].strip() if auth.lower().startswith("bearer ") else (xkey or auth)
+        return token in {expected, "sk-tokenspring-local", "sk-free-cockpit-local"}
+
+    def _begin_chunked_sse(self, status: int, content_type: str, extra_headers: dict[str, str] | None = None) -> None:
+        self.send_response(status)
+        self._cors_headers()
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        for hk, hv in (extra_headers or {}).items():
+            safe_val = str(hv or "").encode("ascii", "ignore").decode("ascii").strip()
+            if safe_val:
+                self.send_header(str(hk), safe_val)
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+
+    def _write_http_chunk(self, data: bytes) -> None:
+        if not data:
+            return
+        frame = f"{len(data):x}\r\n".encode("ascii") + data + b"\r\n"
+        self.wfile.write(frame)
+        self.wfile.flush()
+
+    def _end_http_chunked(self) -> None:
+        try:
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _send_sse_completion(self, resp_json: dict[str, Any]) -> None:
+        """Convert a routed completion JSON into standard OpenAI SSE chunks for streaming clients."""
+        cid = str(resp_json.get("id") or f"chatcmpl-{uuid.uuid4().hex[:12]}")
+        created = int(resp_json.get("created") or time.time())
+        model = str(resp_json.get("model") or "auto:free")
+        choices = resp_json.get("choices") or []
+        content = ""
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get("message") or {}
+            content = str(msg.get("content") or msg.get("reasoning_content") or msg.get("reasoning") or "")
+
+        chunks: list[bytes] = []
+        # Role chunk
+        c0 = {"id": cid, "object": "chat.completion.chunk", "created": created, "model": model, "choices": [{"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}]}
+        chunks.append(f"data: {json.dumps(c0, ensure_ascii=False)}\n\n".encode("utf-8"))
+        # Content chunks (slice smoothly)
+        step = 60
+        for i in range(0, max(1, len(content)), step):
+            piece = content[i : i + step]
+            c = {"id": cid, "object": "chat.completion.chunk", "created": created, "model": model, "choices": [{"index": 0, "delta": {"content": piece}, "finish_reason": None}]}
+            chunks.append(f"data: {json.dumps(c, ensure_ascii=False)}\n\n".encode("utf-8"))
+        # Stop chunk + usage
+        c_end = {
+            "id": cid,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+            "usage": resp_json.get("usage"),
+            "x_tokenspring": resp_json.get("x_tokenspring") or resp_json.get("x_cockpit"),
+            "x_cockpit": resp_json.get("x_cockpit"),
+        }
+        chunks.append(f"data: {json.dumps(c_end, ensure_ascii=False)}\n\n".encode("utf-8"))
+        chunks.append(b"data: [DONE]\n\n")
+        body = b"".join(chunks)
+
+        self.send_response(200)
+        self._cors_headers()
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        p = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        if p == "/favicon.ico":
+            self._send_bytes(_FAVICON_SVG, "image/svg+xml")
+            return
+
+        if p == "/health":
+            summary = pool_store.compute_pool_summary()
+            settings = pool_store.load_settings()
+            self._send_json(
+                {
+                    "ok": True,
+                    "service": "tokenspring",
+                    "displayName": "算力泉 · TokenSpring",
+                    "port": 8789,
+                    "gatewayEnabled": bool(settings.get("gatewayEnabled", True)),
+                    "gatewayBaseUrl": "http://127.0.0.1:8789/v1",
+                    "proxy": gateway_engine.resolve_proxy() or "direct",
+                    "summary": summary,
+                    "scheduler": scheduler.SCHEDULER.get_snapshot(),
+                    "now": pool_store.iso_now(),
+                }
+            )
+            return
+
+        if p == "/api/scheduler/status":
+            self._send_json({"ok": True, "scheduler": scheduler.SCHEDULER.get_snapshot()})
+            return
+
+        # OpenAI-Compatible /v1/models
+        if p in ("/v1/models", "/api/v1/models"):
+            if not self._check_gateway_auth():
+                self._send_json({"error": {"message": "Invalid Gateway API Key", "type": "authentication_error"}}, status=401)
+                return
+            self._send_json(gateway_engine.list_gateway_models())
+            return
+
+        if p == "/llms.txt":
+            self._send_bytes(balance_checker.render_llms_txt().encode("utf-8"), "text/plain; charset=utf-8")
+            return
+
+        if p == "/api/agent/manifest":
+            self._send_json(balance_checker.build_agent_manifest())
+            return
+
+        if p == "/api/bootstrap":
+            cdp_info = cdp_claim_engine.list_cdp_providers()
+            self._send_json(
+                {
+                    "ok": True,
+                    "now": pool_store.iso_now(),
+                    "gatewayBaseUrl": "http://127.0.0.1:8789/v1",
+                    "proxy": gateway_engine.resolve_proxy() or "direct",
+                    "summary": pool_store.compute_pool_summary(),
+                    "accounts": pool_store.list_accounts_ui(),
+                    "presets": pool_store.PROVIDER_PRESETS,
+                    "providerGuides": balance_checker.PROVIDER_GUIDES,
+                    "cdpProviders": cdp_info.get("providers") or [],
+                    "cdpPort": cdp_info.get("cdpPort") or 9222,
+                    "cdpDetected": bool(cdp_info.get("cdpDetected")),
+                    "cdpConnected": bool(cdp_info.get("cdpConnected")),
+                    "cdpBrowser": cdp_info.get("cdpBrowser") or "Google Chrome",
+                    "agentManifest": balance_checker.build_agent_manifest(),
+                    "billing": balance_checker.build_billing_overview(),
+                    "virtualModels": gateway_engine.VIRTUAL_MODELS,
+                    "settings": pool_store.load_settings(),
+                    "jobs": gateway_engine.list_batch_jobs(limit=15),
+                    "recentLogs": pool_store.read_request_logs(limit=40),
+                    "alerts": alerts.list_alerts(limit=20),
+                }
+            )
+            return
+
+        if p == "/api/accounts":
+            self._send_json({"ok": True, "summary": pool_store.compute_pool_summary(), "accounts": pool_store.list_accounts_ui()})
+            return
+
+        if p == "/api/settings":
+            self._send_json({"ok": True, "settings": pool_store.load_settings()})
+            return
+
+        if p == "/api/billing/overview":
+            self._send_json(balance_checker.build_billing_overview())
+            return
+
+        if p == "/api/cli/status":
+            force_refresh = ((qs.get("refresh") or ["0"])[0]).strip() in ("1", "true", "yes")
+            self._send_json(cli_bridge.get_cli_bridge_status(force=force_refresh))
+            return
+
+        if p == "/api/alerts":
+            try:
+                limit = max(1, min(100, int((qs.get("limit") or ["30"])[0])))
+            except Exception:
+                limit = 30
+            unread = ((qs.get("unread") or ["0"])[0]).strip() in ("1", "true", "yes")
+            self._send_json({"ok": True, "alerts": alerts.list_alerts(limit=limit, unread_only=unread)})
+            return
+
+        if p == "/api/logs":
+            try:
+                limit = max(1, min(300, int((qs.get("limit") or ["100"])[0])))
+            except Exception:
+                limit = 100
+            self._send_json({"ok": True, "logs": pool_store.read_request_logs(limit=limit)})
+            return
+
+        if p == "/api/review/daily":
+            day_arg = ((qs.get("date") or [""])[0]).strip()
+            fmt = ((qs.get("format") or ["json"])[0]).strip().lower()
+            want_save = ((qs.get("save") or ["0"])[0]).strip().lower() in ("1", "true", "yes")
+            try:
+                res = daily_review.generate_daily_review(day_arg or None, save=want_save, in_process=True)
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            if fmt in ("md", "markdown"):
+                self._send_bytes(res["markdown"].encode("utf-8"), "text/markdown; charset=utf-8")
+            else:
+                self._send_json(res)
+            return
+
+        if p == "/api/reviews":
+            try:
+                limit = max(1, min(90, int((qs.get("limit") or ["30"])[0])))
+            except Exception:
+                limit = 30
+            self._send_json({"ok": True, "reviews": daily_review.list_saved_reviews(limit=limit)})
+            return
+
+        if p == "/api/batch/jobs":
+            self._send_json({"ok": True, "jobs": gateway_engine.list_batch_jobs(limit=25)})
+            return
+
+        if p == "/api/batch/job":
+            jid = (qs.get("id") or [""])[0].strip()
+            job = gateway_engine.get_batch_job(jid) if jid else None
+            if not job:
+                self._send_json({"ok": False, "error": "未找到该批量任务"}, status=404)
+                return
+            self._send_json({"ok": True, "job": job})
+            return
+
+        if p == "/api/batch/export":
+            jid = (qs.get("id") or [""])[0].strip()
+            fmt = ((qs.get("format") or ["jsonl"])[0]).strip().lower()
+            job = gateway_engine.get_batch_job(jid) if jid else None
+            if not job:
+                self._send_json({"ok": False, "error": "未找到该批量任务"}, status=404)
+                return
+            rows = job.get("rows") or []
+            if fmt == "csv":
+                buf = io.StringIO()
+                w = csv.writer(buf)
+                w.writerow(["idx", "status", "input", "output", "routedAlias", "actualModel", "latencyMs", "tokens", "error"])
+                for r in rows:
+                    w.writerow([r.get("idx"), r.get("status"), r.get("input"), r.get("output"), r.get("routedAlias"), r.get("actualModel"), r.get("latencyMs"), r.get("tokens"), r.get("error")])
+                self._send_bytes(buf.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8", filename=f"{jid}.csv")
+            else:
+                lines = [json.dumps(r, ensure_ascii=False) for r in rows]
+                self._send_bytes(("\n".join(lines) + "\n").encode("utf-8"), "application/x-ndjson; charset=utf-8", filename=f"{jid}.jsonl")
+            return
+
+        if p == "/api/cdp/providers":
+            self._send_json(cdp_claim_engine.list_cdp_providers())
+            return
+
+        if p == "/api/extension/recipes":
+            self._send_json({
+                "ok": True,
+                "service": "tokenspring",
+                "port": 8789,
+                "providers": cdp_claim_engine.load_recipes(),
+            })
+            return
+
+        if p == "/api/cdp/session":
+            want_shot = ((qs.get("screenshot") or ["1"])[0]).strip() != "0"
+            self._send_json(cdp_claim_engine.get_session_snapshot(include_screenshot=want_shot))
+            return
+
+        if p == "/api/cdp/multi/state":
+            spid = (qs.get("shotPid") or [""])[0].strip()
+            self._send_json(cdp_claim_engine.multi_state(screenshot_pid=spid))
+            return
+
+        if p == "/api/radar/overview":
+            try:
+                self._send_json(radar_bridge.get_radar_overview())
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=500)
+            return
+
+        if p in ("/", "/index.html", "/app.html", "/cockpit.html"):
+            ui_file = PROJECT_DIR / "app.html"
+            if not ui_file.is_file():
+                ui_file = PROJECT_DIR / "cockpit.html"
+            self._send_file(ui_file)
+            return
+
+        rel = p.lstrip("/")
+        target = (PROJECT_DIR / rel).resolve()
+        if PROJECT_DIR in target.parents and target.is_file() and not target.name.endswith(".py") and "data" not in target.parts:
+            self._send_file(target)
+            return
+        self._send_json({"ok": False, "error": "Not found"}, status=404)
+
+    def do_POST(self) -> None:
+        p = urllib.parse.urlparse(self.path).path
+        try:
+            body = self._read_json()
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        # OpenAI-Compatible /v1/chat/completions (true SSE streaming + full tools passthrough)
+        if p in ("/v1/chat/completions", "/api/v1/chat/completions"):
+            if not self._check_gateway_auth():
+                self._send_json({"error": {"message": "Invalid Gateway API Key", "type": "authentication_error"}}, status=401)
+                return
+            req_priority = (self.headers.get("X-TokenSpring-Priority") or "").strip() or None
+            want_stream = bool(body.get("stream"))
+            if want_stream:
+                started = {"flag": False}
+
+                def _hdr(status: int, ctype: str, extra_headers: dict[str, str] | None = None) -> None:
+                    started["flag"] = True
+                    self._begin_chunked_sse(status, ctype, extra_headers=extra_headers)
+
+                def _chunk(data: bytes) -> None:
+                    self._write_http_chunk(data)
+
+                try:
+                    ok, st, info = gateway_engine.route_chat_completion_stream(
+                        body,
+                        _hdr,
+                        _chunk,
+                        source_tag="gateway",
+                        priority=req_priority,
+                    )
+                    if started["flag"]:
+                        self._end_http_chunked()
+                    else:
+                        ra = (info.get("error") or {}).get("retryAfterSec") if isinstance(info.get("error"), dict) else None
+                        eh = {"Retry-After": str(ra)} if (st == 429 and ra) else None
+                        self._send_json(info, status=st, extra_headers=eh)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+            else:
+                st, resp = gateway_engine.route_chat_completion(body, source_tag="gateway", priority=req_priority)
+                eh: dict[str, str] | None = None
+                if st == 200 and isinstance(resp.get("x_tokenspring"), dict):
+                    meta = resp["x_tokenspring"]
+                    eh = {
+                        "X-TokenSpring-Provider": str(meta.get("providerId") or ""),
+                        "X-TokenSpring-Model": str(meta.get("actualModel") or ""),
+                        "X-TokenSpring-Account": str(meta.get("routedAccountId") or ""),
+                        "X-TokenSpring-Billing": str(meta.get("billingTier") or "free"),
+                        "X-TokenSpring-Priority": str(meta.get("priority") or "normal"),
+                        "X-TokenSpring-Queue-Wait-Ms": str(meta.get("queueWaitMs") or 0),
+                    }
+                elif st == 429 and isinstance(resp.get("error"), dict) and resp["error"].get("retryAfterSec"):
+                    eh = {"Retry-After": str(resp["error"]["retryAfterSec"])}
+                self._send_json(resp, status=st, extra_headers=eh)
+            return
+
+        # Anthropic-Compatible /v1/messages (Claude Code / Anthropic SDK native endpoint)
+        if p in ("/v1/messages", "/api/v1/messages"):
+            if not self._check_gateway_auth():
+                self._send_json({"type": "error", "error": {"type": "authentication_error", "message": "Invalid Gateway API Key"}}, status=401)
+                return
+            req_priority = (self.headers.get("X-TokenSpring-Priority") or "").strip() or None
+            if bool(body.get("stream")):
+                started = {"flag": False}
+
+                def _ahdr(status: int, ctype: str, extra_headers: dict[str, str] | None = None) -> None:
+                    started["flag"] = True
+                    self._begin_chunked_sse(status, ctype, extra_headers=extra_headers)
+
+                def _achunk(data: bytes) -> None:
+                    self._write_http_chunk(data)
+
+                try:
+                    ok, st, info = anthropic_adapter.route_anthropic_messages_stream(
+                        body,
+                        _ahdr,
+                        _achunk,
+                        priority=req_priority,
+                    )
+                    if started["flag"]:
+                        self._end_http_chunked()
+                    else:
+                        ra = info.get("retryAfterSec") if isinstance(info, dict) else None
+                        eh = {"Retry-After": str(ra)} if (st == 429 and ra) else None
+                        self._send_json(info, status=st, extra_headers=eh)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+            else:
+                st, resp = anthropic_adapter.route_anthropic_messages(body, priority=req_priority)
+                ra = resp.get("retryAfterSec") if isinstance(resp, dict) else None
+                eh = {"Retry-After": str(ra)} if (st == 429 and ra) else None
+                self._send_json(resp, status=st, extra_headers=eh)
+            return
+
+        if p == "/api/auth/quick":
+            res = balance_checker.quick_authorize(body)
+            res["agentManifest"] = balance_checker.build_agent_manifest()
+            res["billing"] = balance_checker.build_billing_overview()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/balance/check":
+            aid = str(body.get("id") or body.get("accountId") or "").strip()
+            res = balance_checker.check_account_balance_and_probe(aid, also_probe_chat=bool(body.get("probeChat", True)))
+            res["accounts"] = pool_store.list_accounts_ui()
+            res["summary"] = pool_store.compute_pool_summary()
+            res["agentManifest"] = balance_checker.build_agent_manifest()
+            res["billing"] = balance_checker.build_billing_overview()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/balance/refresh-all":
+            res = balance_checker.refresh_all_balances()
+            res["agentManifest"] = balance_checker.build_agent_manifest()
+            res["billing"] = balance_checker.build_billing_overview()
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/accounts/upsert":
+            res = pool_store.upsert_account(body)
+            if res.get("ok"):
+                res["summary"] = pool_store.compute_pool_summary()
+                res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/accounts/batch-import":
+            res = pool_store.batch_import_keys(body)
+            if res.get("ok"):
+                res["summary"] = pool_store.compute_pool_summary()
+                res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/accounts/auto-import":
+            res = pool_store.auto_import_local_keys(initial_boot=False)
+            res["summary"] = pool_store.compute_pool_summary()
+            res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/accounts/batch-action":
+            ids = body.get("ids") or []
+            act = str(body.get("action") or "").strip()
+            res = pool_store.batch_mutate_accounts(ids, act)
+            if res.get("ok"):
+                res["summary"] = pool_store.compute_pool_summary()
+                res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/accounts/delete":
+            ids = body.get("ids") or ([body.get("id")] if body.get("id") else [])
+            res = pool_store.delete_accounts(ids)
+            if res.get("ok"):
+                res["summary"] = pool_store.compute_pool_summary()
+                res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/accounts/probe":
+            aid = str(body.get("id") or body.get("accountId") or "").strip()
+            res = gateway_engine.probe_account(aid, model_override=body.get("model"))
+            res["summary"] = pool_store.compute_pool_summary()
+            res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/accounts/batch-probe":
+            ids = body.get("ids") or []
+            res = gateway_engine.batch_probe_accounts(ids)
+            res["summary"] = pool_store.compute_pool_summary()
+            res["accounts"] = pool_store.list_accounts_ui()
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/auto/sync":
+            res = balance_checker.run_auto_sync_cycle(
+                include_healthy=bool(body.get("includeHealthy", True)),
+                scheduled=bool(body.get("scheduled", False)),
+            )
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/alerts/ack":
+            ids = body.get("ids") or ([body.get("id")] if body.get("id") else None)
+            self._send_json(alerts.acknowledge_alerts(ids), status=200)
+            return
+
+        if p == "/api/review/daily":
+            day_arg = str(body.get("date") or "").strip()
+            want_save = bool(body.get("save", True))
+            try:
+                res = daily_review.generate_daily_review(day_arg or None, save=want_save, in_process=True)
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/cli/wire":
+            cid = str(body.get("clientId") or body.get("id") or "").strip()
+            res = cli_bridge.apply_client_integration(cid)
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/settings":
+            updated = pool_store.update_settings(body)
+            self._send_json({"ok": True, "settings": updated, "billing": balance_checker.build_billing_overview()})
+            return
+
+        if p == "/api/billing/budget":
+            patch = {}
+            for k in ("paidFallbackEnabled", "dailyPaidBudgetCny", "dailyPaidCallsLimit"):
+                if k in body:
+                    patch[k] = body[k]
+            if patch:
+                pool_store.update_settings(patch)
+            if body.get("accountId") and "paidFallbackAllowed" in body:
+                pool_store.upsert_account({
+                    "id": str(body["accountId"]).strip(),
+                    "paidFallbackAllowed": bool(body["paidFallbackAllowed"]),
+                })
+            self._send_json({
+                "ok": True,
+                "settings": pool_store.load_settings(),
+                "billing": balance_checker.build_billing_overview(),
+                "accounts": pool_store.list_accounts_ui(),
+                "agentManifest": balance_checker.build_agent_manifest(),
+            })
+            return
+
+        if p == "/api/batch/start":
+            res = gateway_engine.start_batch_job(body)
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/batch/cancel":
+            res = gateway_engine.cancel_batch_job(str(body.get("id") or "").strip())
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/arena/run":
+            res = gateway_engine.run_arena(body)
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/connect":
+            res = cdp_claim_engine.connect_current_browser()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/start":
+            res = cdp_claim_engine.start_session(
+                str(body.get("providerId") or "").strip(),
+                mode=str(body.get("mode") or "").strip(),
+                auto_claim_on_login=bool(body.get("autoClaimOnLogin", True)),
+                auto_agree=bool(body.get("autoAgree", True)),
+                default_phone=str(body.get("defaultPhone") or "").strip(),
+            )
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/options":
+            res = cdp_claim_engine.set_session_options(
+                auto_claim_on_login=body.get("autoClaimOnLogin"),
+                auto_agree=body.get("autoAgree"),
+                default_phone=body.get("defaultPhone"),
+            )
+            self._send_json(res, status=200)
+            return
+
+        if p == "/api/cdp/queue/start":
+            res = cdp_claim_engine.start_batch_queue(
+                body.get("providerIds") or [],
+                auto_claim_on_login=bool(body.get("autoClaimOnLogin", True)),
+                auto_agree=bool(body.get("autoAgree", True)),
+                default_phone=str(body.get("defaultPhone") or "").strip(),
+            )
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/queue/next":
+            res = cdp_claim_engine.advance_queue(skip_current=False, default_phone=body.get("defaultPhone"))
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/queue/skip":
+            res = cdp_claim_engine.advance_queue(skip_current=True, default_phone=body.get("defaultPhone"))
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/queue/stop":
+            self._send_json(cdp_claim_engine.stop_queue())
+            return
+
+        if p == "/api/cdp/multi/prepare":
+            res = cdp_claim_engine.multi_prepare(
+                body.get("providerIds") or [],
+                phone=str(body.get("phone") or "").strip(),
+                auto_send_code=bool(body.get("autoSendCode", True)),
+                auto_agree=bool(body.get("autoAgree", True)),
+                keep_existing=bool(body.get("keepExisting", False)),
+            )
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/multi/send-code":
+            res = cdp_claim_engine.multi_send_code(
+                str(body.get("providerId") or "").strip(),
+                phone=str(body.get("phone") or "").strip(),
+                auto_agree=bool(body.get("autoAgree", True)),
+            )
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/multi/submit-code":
+            res = cdp_claim_engine.multi_submit_code(
+                str(body.get("providerId") or "").strip(),
+                code=str(body.get("code") or "").strip(),
+                auto_agree=bool(body.get("autoAgree", True)),
+            )
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/multi/switch-qr":
+            res = cdp_claim_engine.multi_switch_qr(str(body.get("providerId") or "").strip())
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/multi/claim":
+            res = cdp_claim_engine.multi_claim(str(body.get("providerId") or "").strip())
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/multi/focus":
+            res = cdp_claim_engine.multi_focus(str(body.get("providerId") or "").strip())
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/multi/close":
+            self._send_json(cdp_claim_engine.multi_close(str(body.get("providerId") or "").strip()))
+            return
+
+        if p == "/api/cdp/action":
+            res = cdp_claim_engine.perform_action(body)
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/claim-key":
+            res = cdp_claim_engine.claim_and_authorize_key(auto_create=bool(body.get("autoCreate", True)))
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/focus":
+            res = cdp_claim_engine.focus_browser()
+            self._send_json(res, status=200 if res.get("ok") else 400)
+            return
+
+        if p == "/api/cdp/stop":
+            self._send_json(cdp_claim_engine.stop_session())
+            return
+
+        if p == "/api/radar/scan":
+            try:
+                ov = radar_bridge.trigger_radar_scan(use_ai=bool(body.get("useAi", True)))
+                self._send_json(ov, status=200 if ov.get("ok") else 502)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=502)
+            return
+
+        if p == "/api/radar/state":
+            try:
+                ov = radar_bridge.update_radar_state(str(body.get("id") or "").strip(), str(body.get("status") or "todo").strip())
+                self._send_json(ov, status=200)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
+            return
+
+        if p == "/api/radar/draft":
+            try:
+                res = radar_bridge.generate_custom_provider_draft(
+                    str(body.get("providerId") or body.get("id") or "").strip(),
+                    activate=bool(body.get("activate", False)),
+                )
+                self._send_json(res, status=200 if res.get("ok") else 400)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
+            return
+
+        self._send_json({"ok": False, "error": f"Unknown endpoint: {p}"}, status=404)
+
+
+def _auto_maintenance_loop() -> None:
+    """Smart background self-healing patrol (every 5 minutes):
+    - 12s after boot: warm CLI cache + auto-import local free-tier keys + check due channels
+    - Every 5 minutes:
+      * Refresh healthy channels when balanceInfo exceeds `healthyRefreshMinutes` (balance API only where available)
+      * Re-probe unhealthy/cooling channels strictly honoring exponential backoff (`nextPatrolAt`)
+      * Auto-heal 400/404 deprecated models + emit deduplicated macOS/webhook alerts
+      * Keep free-quota radar fresh automatically every `radarAutoScanHours`
+    """
+    time.sleep(12)
+    try:
+        cli_bridge.get_cli_bridge_status(force=True)
+    except Exception:
+        pass
+    while True:
+        try:
+            res = balance_checker.run_auto_sync_cycle(include_healthy=False, scheduled=True)
+            if res.get("importedCount") or res.get("healedModels") or res.get("checked"):
+                print(
+                    f"[tokenspring][auto-patrol] checked={res.get('checked')} skippedBackoff={res.get('skippedBackoff')} imported={res.get('importedCount')} healed={len(res.get('healedModels') or [])} inPool={res.get('summary', {}).get('inPoolAccounts')}",
+                    flush=True,
+                )
+        except Exception:
+            pass
+        try:
+            rres = radar_bridge.maybe_auto_scan_radar()
+            if not rres.get("skipped") and rres.get("ok"):
+                print(
+                    f"[tokenspring][radar-auto] scannedAt={rres.get('scannedAt')} providers={rres.get('providerCount')}",
+                    flush=True,
+                )
+        except Exception:
+            pass
+        time.sleep(300)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="算力泉 TokenSpring — 免费大模型聚流池与批量调用台")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8789)
+    args = ap.parse_args()
+
+    # Ensure initial pool & settings exist
+    pool_store.load_settings()
+    pool_store.load_pool_raw()
+
+    threading.Thread(target=_auto_maintenance_loop, name="tokenspring-auto-patrol", daemon=True).start()
+
+    srv = ThreadingHTTPServer((args.host, args.port), TokenSpringHandler)
+    print(f"[tokenspring] listening on http://{args.host}:{args.port}/ (OpenAI Gateway: http://{args.host}:{args.port}/v1)", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

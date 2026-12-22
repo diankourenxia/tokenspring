@@ -1,0 +1,34 @@
+{
+  "providerId": "kilo-code",
+  "name": "Kilo Code",
+  "region": "global",
+  "regionLabel": "海外免费网关",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "免Key免费",
+  "planStyle": "pro",
+  "baseUrl": "https://api.kilo.ai/api/gateway",
+  "portalUrl": "https://app.kilo.ai/profile",
+  "defaultModel": "kilo-auto/free",
+  "freeModels": [
+    "kilo-auto/free",
+    "upstage/solar-mini-4-5-free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "prime-intellect/intellect-4:free",
+    "openrouter/free"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 15,
+  "quotaNote": "Kilo Code 编程优先多模型免费网关（免绑卡、免Key直调），kilo-auto/free 自动路由可用免费模型",
+  "localEnvKeys": [
+    "KILO_CODE_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}
