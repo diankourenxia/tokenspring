@@ -1518,6 +1518,115 @@ class TokenSpringCoreTests(unittest.TestCase):
             self.assertNotIn("ms-ultra-secret-token-should-never-appear", svg)
             self.assertNotIn("ms-ultra-secret-token-should-never-appear", json.dumps(card, ensure_ascii=False))
 
+    def test_modelscope_per_model_429_isolation_and_2000_daily_limit(self) -> None:
+        self.assertEqual(pool_store.PRESET_BY_ID["modelscope"]["dailyLimit"], 2000)
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.clear_caches()
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                saved = pool_store.upsert_account({
+                    "providerId": "modelscope",
+                    "alias": "魔搭测试号",
+                    "apiKey": "ms-12345678-abcd-ef01-2345-6789abcdef01",
+                    "defaultModel": "Qwen/Qwen3.8-Flash-Next",
+                    "models": ["Qwen/Qwen3.8-Flash-Next", "Qwen/Qwen4-35B-A3B"],
+                    "dailyLimit": 2000,
+                    "enabled": True,
+                    "inPool": True,
+                    "modelRotation": False,
+                })
+                aid = saved["account"]["id"]
+                calls: list[str] = []
+
+                def fake_call(acc, model_id, messages, **kwargs):
+                    calls.append(model_id)
+                    if model_id == "Qwen/Qwen3.8-Flash-Next":
+                        return False, 429, {}, "HTTP 429: Daily quota exceeded for this model", 120, {}
+                    return True, 200, {
+                        "id": "chatcmpl-ms-ok",
+                        "choices": [{"message": {"role": "assistant", "content": "OK"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7},
+                    }, "", 80, {}
+
+                with (
+                    mock.patch.object(gateway_engine, "_call_upstream_chat_with_meta", side_effect=fake_call),
+                    mock.patch.object(pool_store, "append_request_log"),
+                ):
+                    st1, _ = gateway_engine.route_chat_completion({
+                        "model": f"account:{aid}",
+                        "messages": [{"role": "user", "content": "hi"}],
+                    })
+                    # First attempt fails on model A (429 daily quota), isolates only model A and keeps account active
+                    self.assertEqual(st1, 429)
+                    acc_after = pool_store.get_account_secret(aid)
+                    self.assertIn("Qwen/Qwen3.8-Flash-Next", acc_after.get("exhaustedModels") or {})
+                    self.assertEqual(acc_after.get("defaultModel"), "Qwen/Qwen4-35B-A3B")
+                    self.assertEqual(float(acc_after.get("cooldownUntil") or 0.0), 0.0)
+
+                    # Immediate next call rotates cleanly to sibling model B and succeeds HTTP 200
+                    st2, resp2 = gateway_engine.route_chat_completion({
+                        "model": f"account:{aid}",
+                        "messages": [{"role": "user", "content": "hi"}],
+                    })
+                    self.assertEqual(st2, 200)
+                    self.assertEqual(resp2["x_tokenspring"]["actualModel"], "Qwen/Qwen4-35B-A3B")
+                    self.assertEqual(calls, ["Qwen/Qwen3.8-Flash-Next", "Qwen/Qwen4-35B-A3B"])
+
+                # When the last remaining sibling also hits 429, whole-account cooldown should engage
+                with (
+                    mock.patch.object(
+                        gateway_engine,
+                        "_call_upstream_chat_with_meta",
+                        return_value=(False, 429, {}, "HTTP 429: Daily quota exceeded", 110, {}),
+                    ),
+                    mock.patch.object(pool_store, "append_request_log"),
+                ):
+                    st3, _ = gateway_engine.route_chat_completion({
+                        "model": f"account:{aid}",
+                        "messages": [{"role": "user", "content": "hi"}],
+                    })
+                    self.assertEqual(st3, 429)
+                    acc_exhausted = pool_store.get_account_secret(aid)
+                    self.assertIn("Qwen/Qwen4-35B-A3B", acc_exhausted.get("exhaustedModels") or {})
+                    self.assertGreater(float(acc_exhausted.get("cooldownUntil") or 0.0), 0.0)
+
+                # Account-wide "insufficient balance" 429 must bypass per-model isolation and cool whole account directly
+                saved2 = pool_store.upsert_account({
+                    "providerId": "modelscope",
+                    "alias": "魔搭全号耗尽测试",
+                    "apiKey": "ms-87654321-abcd-ef01-2345-6789abcdef01",
+                    "defaultModel": "Qwen/Qwen3.8-Flash-Next",
+                    "models": ["Qwen/Qwen3.8-Flash-Next", "Qwen/Qwen4-35B-A3B"],
+                    "dailyLimit": 2000,
+                    "enabled": True,
+                    "inPool": True,
+                    "modelRotation": False,
+                })
+                aid2 = saved2["account"]["id"]
+                with (
+                    mock.patch.object(
+                        gateway_engine,
+                        "_call_upstream_chat_with_meta",
+                        return_value=(False, 429, {}, 'HTTP 429: {"error":{"message":"insufficient balance"}}', 95, {}),
+                    ),
+                    mock.patch.object(pool_store, "append_request_log"),
+                ):
+                    st4, _ = gateway_engine.route_chat_completion({
+                        "model": f"account:{aid2}",
+                        "messages": [{"role": "user", "content": "hi"}],
+                    })
+                    self.assertEqual(st4, 429)
+                    acc2 = pool_store.get_account_secret(aid2)
+                    self.assertEqual(acc2.get("exhaustedModels") or {}, {})
+                    self.assertGreater(float(acc2.get("cooldownUntil") or 0.0), 0.0)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+            pool_store.clear_caches()
+
 
 if __name__ == "__main__":
     unittest.main()

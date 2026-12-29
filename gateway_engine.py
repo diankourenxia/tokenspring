@@ -1170,6 +1170,40 @@ def route_chat_completion(
         )
 
 
+_DAILY_LIMIT_429_RE = re.compile(
+    r"(daily|today|day\s+limit|quota|exhaust|exceeded|上限|超出|当日|今日)",
+    re.IGNORECASE,
+)
+
+_ACCOUNT_WIDE_429_RE = re.compile(
+    r"(insufficient[\s_]+balance|余额不足|account[\s_-]*(quota|daily|limit)|账号.*上限)",
+    re.IGNORECASE,
+)
+
+
+def _isolate_per_model_429(acc: dict[str, Any], upstream_model: str, err_txt: str, upstream_ra: int) -> bool:
+    """Cool down only the rate-limited model on providers whose 429 limits are per-model.
+    Returns True when the account still has sibling models ready so whole-account cooldown can be skipped.
+    """
+    pid = str(acc.get("providerId") or "")
+    if pid == "ovhcloud-ai-endpoints":
+        # OVHcloud enforces 2 RPM per model: cool ONLY this model so the other models stay usable.
+        pool_store.mark_account_model_cooldown(acc["id"], upstream_model, upstream_ra or 65, promote_next=False)
+        return True
+    if pid == "modelscope":
+        # Account-wide exhaustion (e.g. HTTP 429 "insufficient balance") affects all sibling models:
+        # fail fast into whole-account cooldown instead of churning through every sibling model.
+        if _ACCOUNT_WIDE_429_RE.search(err_txt or ""):
+            return False
+        # ModelScope per-model RPM / per-model daily limits: isolate only the limited model.
+        is_daily = bool(_DAILY_LIMIT_429_RE.search(err_txt or ""))
+        cd_model = upstream_ra if upstream_ra > 0 else (6 * 3600 if is_daily else 90)
+        pool_store.mark_account_model_cooldown(acc["id"], upstream_model, cd_model, promote_next=is_daily)
+        siblings = [m for m in pool_store.get_available_models(acc) if m != upstream_model]
+        return bool(siblings)
+    return False
+
+
 def _route_chat_completion_admitted(
     payload: dict[str, Any],
     *,
@@ -1321,19 +1355,20 @@ def _route_chat_completion_admitted(
             out["x_cockpit"] = meta_obj
             return 200, out
 
-        # Failure path: per-model 402/OVH-429 isolation, honor upstream Retry-After, trigger async heal, and failover
+        # Failure path: per-model 402/429 isolation, honor upstream Retry-After, trigger async heal, and failover
         is_per_model_prov = acc["providerId"] in pool_store.PER_MODEL_QUOTA_PROVIDERS
         is_rate_limit = status_code == 429 or "rate limit" in err_txt.lower() or "quota" in err_txt.lower()
         upstream_ra = int(rl_meta.get("retryAfterSec") or 0)
+        isolated_402 = False
+        isolated_429 = False
         if status_code == 402 and is_per_model_prov:
             pool_store.mark_account_model_cooldown(acc["id"], upstream_model, 24 * 3600, promote_next=True)
             _trigger_async_model_heal(acc["id"], failed_model=upstream_model, failed_status=402)
             # Keep account ready for its sibling free models; only cool down if zero models left
-            has_siblings = bool(pool_store.get_available_models(acc))
-            cd_sec = 0 if has_siblings else cd_429
-        elif status_code == 429 and acc["providerId"] == "ovhcloud-ai-endpoints":
-            # OVHcloud enforces 2 RPM per model: cool ONLY this model so the other 7 models stay usable!
-            pool_store.mark_account_model_cooldown(acc["id"], upstream_model, upstream_ra or 65, promote_next=False)
+            isolated_402 = any(m != upstream_model for m in pool_store.get_available_models(acc))
+            cd_sec = 0 if isolated_402 else cd_429
+        elif status_code == 429 and _isolate_per_model_429(acc, upstream_model, err_txt, upstream_ra):
+            isolated_429 = True
             cd_sec = 0
         elif is_rate_limit:
             cd_sec = upstream_ra if upstream_ra > 0 else cd_429
@@ -1343,11 +1378,8 @@ def _route_chat_completion_admitted(
             cd_sec = 0
         if status_code in (400, 404, 410) and upstream_model == acc.get("defaultModel"):
             _trigger_async_model_heal(acc["id"], failed_model=upstream_model, failed_status=status_code)
-        # Skip tainting whole account health when a single per-model 402/OVH-429 was cleanly isolated to that model
-        if not (
-            (status_code == 402 and is_per_model_prov and pool_store.get_available_models(acc))
-            or (status_code == 429 and acc["providerId"] == "ovhcloud-ai-endpoints")
-        ):
+        # Skip tainting whole account health when a single per-model 402/429 was cleanly isolated to that model
+        if not (isolated_402 or isolated_429):
             pool_store.record_account_call_outcome(
                 acc["id"],
                 ok=False,
@@ -1710,21 +1742,21 @@ def _route_chat_completion_stream_admitted(
         is_per_model_prov = acc["providerId"] in pool_store.PER_MODEL_QUOTA_PROVIDERS
         is_rate_limit = status_code == 429 or "rate limit" in err_txt.lower() or "quota" in err_txt.lower()
         upstream_ra = int(rl_meta.get("retryAfterSec") or 0)
+        isolated_402 = False
+        isolated_429 = False
         if status_code == 402 and is_per_model_prov:
             pool_store.mark_account_model_cooldown(acc["id"], upstream_model, 24 * 3600, promote_next=True)
             _trigger_async_model_heal(acc["id"], failed_model=upstream_model, failed_status=402)
-            cd_sec = 0 if pool_store.get_available_models(acc) else cd_429
-        elif status_code == 429 and acc["providerId"] == "ovhcloud-ai-endpoints":
-            pool_store.mark_account_model_cooldown(acc["id"], upstream_model, upstream_ra or 65, promote_next=False)
+            isolated_402 = any(m != upstream_model for m in pool_store.get_available_models(acc))
+            cd_sec = 0 if isolated_402 else cd_429
+        elif status_code == 429 and _isolate_per_model_429(acc, upstream_model, err_txt, upstream_ra):
+            isolated_429 = True
             cd_sec = 0
         else:
             cd_sec = (upstream_ra if upstream_ra > 0 else cd_429) if is_rate_limit else (cd_err if status_code in (0, 408, 500, 502, 503, 504) else 0)
         if status_code in (400, 404, 410) and upstream_model == acc.get("defaultModel"):
             _trigger_async_model_heal(acc["id"], failed_model=upstream_model, failed_status=status_code)
-        if not (
-            (status_code == 402 and is_per_model_prov and pool_store.get_available_models(acc))
-            or (status_code == 429 and acc["providerId"] == "ovhcloud-ai-endpoints")
-        ):
+        if not (isolated_402 or isolated_429):
             pool_store.record_account_call_outcome(
                 acc["id"],
                 ok=False,
@@ -1789,6 +1821,10 @@ def probe_account(account_id: str, model_override: str | None = None) -> dict[st
         if status_code == 402 and is_per_model_prov and not model_override:
             pool_store.mark_account_model_cooldown(acc["id"], m, 24 * 3600, promote_next=False)
             continue
+        if status_code == 429 and acc["providerId"] == "modelscope" and not model_override:
+            if _isolate_per_model_429(acc, m, err_txt, 0):
+                continue
+            break
         if status_code not in (404, 410, 429, 503):
             break
 
