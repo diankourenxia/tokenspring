@@ -19,6 +19,8 @@
     "Qwen3.5-397B-A17B",
     "Meta-Llama-3_3-70B-Instruct",
     "gemma-4-26b-a4b",
+    "nemotron3-nano-30b",
+    "nemotron3-omni-30b",
     "DeepSeek-V4.1-Flash-1017",
     "Mistral-Small-3.2-24B-Instruct-2506"
   ],

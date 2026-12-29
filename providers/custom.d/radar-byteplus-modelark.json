@@ -1,0 +1,31 @@
+{
+  "providerId": "byteplus-modelark",
+  "name": "BytePlus ModelArk (火山国际)",
+  "region": "global",
+  "regionLabel": "海外独立池",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "Free-Only开关",
+  "planStyle": "pro",
+  "baseUrl": "https://ark.ap-southeast.bytepluses.com/api/v3",
+  "portalUrl": "https://console.byteplus.com/ark/region:ark+ap-southeast-1/apiKey",
+  "defaultModel": "deepseek-v4-1-flash",
+  "freeModels": [
+    "deepseek-v4-1-flash",
+    "doubao-seed-2-2-pro"
+  ],
+  "dailyLimit": 600,
+  "rpmLimit": 20,
+  "quotaNote": "字节火山方舟国际版（独立账号额度池，每模型最高 50万~200万免费 Token，支持控制台开启 Free Tokens Only 模式绝不扣费）",
+  "localEnvKeys": [
+    "BYTEPLUS_ARK_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

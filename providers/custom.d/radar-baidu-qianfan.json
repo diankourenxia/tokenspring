@@ -1,0 +1,32 @@
+{
+  "providerId": "baidu-qianfan",
+  "name": "百度智能云千帆 V2",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "每模型100万",
+  "planStyle": "plus",
+  "baseUrl": "https://qianfan.baidubce.com/v2",
+  "portalUrl": "https://console.bce.baidu.com/iam/#/iam/apikey/list",
+  "defaultModel": "ernie-4.5-turbo-128k",
+  "freeModels": [
+    "ernie-4.5-turbo-128k",
+    "ernie-4.5-turbo-32k",
+    "ernie-speed-128k"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "百度千帆 V2 国内直连 OpenAI 兼容接口（实名后按模型独立送 100 万免费 Token，部分轻量模型长期免费）",
+  "localEnvKeys": [
+    "QIANFAN_API_KEY",
+    "BAIDU_QIANFAN_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

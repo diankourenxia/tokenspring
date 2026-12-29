@@ -190,6 +190,10 @@ DIRECT_CN_HOSTS = (
     "sensenova.cn",
     "qnaigc.com",
     "moark.com",
+    "longcat.chat",
+    "xiaomimimo.com",
+    "modelarts-maas.com",
+    "yingsuan.top",
     "127.0.0.1",
     "localhost",
 )

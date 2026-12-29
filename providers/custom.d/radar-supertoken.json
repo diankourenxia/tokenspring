@@ -6,20 +6,19 @@
   "cnDirect": false,
   "noCard": true,
   "freeTier": true,
-  "tierBadge": "双协议免费",
+  "tierBadge": "2亿/天池",
   "planStyle": "pro",
   "baseUrl": "https://std.ai.id/v1",
   "portalUrl": "https://std.ai.id/en/free/",
-  "defaultModel": "st/deepseek-v4.1-flash-free",
+  "defaultModel": "supertoken/DeepSeek-V4-Flash-0731",
   "freeModels": [
-    "st/deepseek-v4.1-flash-free",
-    "st/zai-org/GLM-5.3-Flash:FREE",
-    "st/MiniMaxAI/MiniMax-M2.7:FREE",
-    "st/auto"
+    "supertoken/DeepSeek-V4-Flash-0731",
+    "supertoken/deepseek-v4.1-flash",
+    "supertoken/MiniMax-M2.7"
   ],
   "dailyLimit": 400,
   "rpmLimit": 15,
-  "quotaNote": "SuperToken 个人免费 Key（同时兼容 Chat Completions 与 Messages，含 DeepSeek V4.1 / GLM 5.3 / MiniMax）",
+  "quotaNote": "SuperToken 官方免费池（200M Token/天 UTC 00:00 刷新，含 DeepSeek V4 / V4.1 Flash / MiniMax M2.7；可随时换绑个人免费 Key）",
   "localEnvKeys": [
     "SUPERTOKEN_API_KEY"
   ],

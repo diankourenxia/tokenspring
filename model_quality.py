@@ -67,7 +67,7 @@ _S_TIER_RE = re.compile(
     r"glm[-_.]?5(?:\.[234])?|kimi[-_.]?k3|minimax[-_.]?m[34]|"
     r"gemini-3\.[68]|gemini-4|gemma-4-31b|"
     r"beam-contributor|beam-1\.0|nemotron-3-ultra|nemotron-3-super|nemotron-3\.5-super|"
-    r"gpt-oss-120b|step-5|intellect-4|mimo-v2\.6|doubao-seed-2-2|hy4(?:\.1)?(?:-flash)?(?:$|[-_:])|"
+    r"gpt-oss-120b|step-5|intellect-4|mimo-v2\.6|longcat-2\.|doubao-seed-2-2|hy4(?:\.1)?(?:-flash)?(?:$|[-_:])|"
     r"qwen3-coder-next|deepseek-v3(?:-250324)?)",
     re.IGNORECASE,
 )
@@ -76,8 +76,9 @@ _S_TIER_RE = re.compile(
 _A_TIER_RE = re.compile(
     r"(gemini-3\.[15]-flash|gemini-3-flash|gemini-flash|gemini-2\.5-flash|"
     r"gemma-4-26b|gemma-3-27b|nemotron-3\.5-lightning|nemotron-3-nano-omni|nemotron3-omni|nemotron3-nano|"
-    r"qwen3\.6-(?:27b|35b)|qwen3\.5-(?:27b|35b)|qwen3-32b|qwen-plus|qwen-turbo|qwen2[.-]?5-72b|"
+    r"qwen3\.7|qwen3\.6-(?:27b|35b)|qwen3\.5-(?:27b|35b)|qwen3-32b|qwen-plus|qwen-turbo|qwen2[.-]?5-72b|"
     r"glm-4\.[57]-flash|glm-4\.6v-flash|recursive/flint|solar-mini-4|"
+    r"longcat-flash-(?:chat|thinking)|ernie-4\.5|minimax[-_.]?m2\.7|mimo-v2(?:\.0)?-flash|"
     r"llama-3[._]3-70b|llama-4-scout|gpt-oss-20b|mistral-small-(?:3|latest)|codestral|command-a|north-mini-code|"
     r"coze-2-2-turbo|doubao-1-5-pro|doubao-seed-2-[01]-(?:pro|turbo)|"
     r"laguna-|sarvam-105b|typhoon-v2\.5-30b|sea-lion.*(?:27b|70b)|"

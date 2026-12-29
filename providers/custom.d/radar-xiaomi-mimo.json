@@ -1,0 +1,32 @@
+{
+  "providerId": "xiaomi-mimo",
+  "name": "小米 MiMo 开放平台",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "实名体验金",
+  "planStyle": "pro",
+  "baseUrl": "https://api.xiaomimimo.com/v1",
+  "portalUrl": "https://platform.xiaomimimo.com/console/api-keys",
+  "defaultModel": "mimo-v2.6-flash",
+  "freeModels": [
+    "mimo-v2.6-flash",
+    "mimo-v2-flash"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "小米 MiMo 官方国内直连开放平台（实名认证送免费体验金/限免额度，兼容 OpenAI/Anthropic 双协议）",
+  "localEnvKeys": [
+    "XIAOMI_MIMO_API_KEY",
+    "MIMO_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

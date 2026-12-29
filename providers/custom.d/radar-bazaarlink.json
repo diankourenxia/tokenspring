@@ -1,0 +1,31 @@
+{
+  "providerId": "bazaarlink",
+  "name": "BazaarLink Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": ":free专区",
+  "planStyle": "pro",
+  "baseUrl": "https://api.bazaarlink.ai/v1",
+  "portalUrl": "https://bazaarlink.ai/keys",
+  "defaultModel": "reflection/beam-contributor:free",
+  "freeModels": [
+    "reflection/beam-contributor:free",
+    "qwen/qwen3.7-flash:free",
+    "deepseek/deepseek-flash-free:free"
+  ],
+  "dailyLimit": 200,
+  "rpmLimit": 15,
+  "quotaNote": "GitHub 一键登录免绑卡，严格仅调 :free 零元专区模型（Beam 501B / Qwen 3.7 Flash / DeepSeek Flash Free，余额 $0 防误扣）",
+  "localEnvKeys": [
+    "BAZAARLINK_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

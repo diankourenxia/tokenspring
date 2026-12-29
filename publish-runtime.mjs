@@ -44,7 +44,7 @@ function checkRuntimeStandards(text, label) {
   const allowed = new Set([0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64]);
   const violations = [];
   if (/data:(?:image\/(?!svg\+xml)|video\/|audio\/)/i.test(text)) violations.push("embedded media");
-  if (/\b(?:sk_(?:live|test)_|sk-or-v1-|nvapi-|gsk_|mstrl_|cfut_|rc_live_|vaaya_)|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/i.test(text)) {
+  if (/\b(?:sk_(?:live|test)_|sk-or-v1-|sk-bl-|sk-orca-|nvapi-|gsk_|mstrl_|cfut_|rc_live_|vaaya_|ifu_|rl_|ak_|op-)|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/i.test(text)) {
     violations.push("secret key detected");
   }
   if (/127\.0\.0\.1:(?:3000|4100)|localhost:(?:3000|4100)|\/llmserver\b/i.test(text)) violations.push("forbidden local runtime api");
@@ -286,7 +286,7 @@ async function run() {
   process.stdout.write(`Imported Zero-Waterfall HTML (${imported.meta?.byteLength || totalBytes} bytes, 0 external OSS hops)\n`);
 
   const published = await mainApi(apiKey, `/publish/${project.id}`, "POST", {
-    releaseNotes: "算力泉 TokenSpring 性能极速版：单包零外链直出（消除 OSS 3 跳串联）、目录数据去重压缩 9 倍、首屏静态直填 + 渐进渲染 + 发布自动预热缓存",
+    releaseNotes: "算力泉 TokenSpring 免费算力大扩容：新增 Inferaft / 美团 LongCat / OrcaRouter / CrowLLM / InferAll / BazaarLink / SuperToken / Opper / MegaNova 等实测免费渠道与避坑清单，单包零外链直出",
   });
   const liveSub = published.data?.subdomain || project.subdomain || project.slug || TARGET_SUBDOMAIN;
   const liveOrigin = `https://${liveSub}.wodeapp.cn`;

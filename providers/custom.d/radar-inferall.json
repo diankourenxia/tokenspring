@@ -1,0 +1,32 @@
+{
+  "providerId": "inferall",
+  "name": "InferAll Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "25次/天",
+  "planStyle": "pro",
+  "baseUrl": "https://api.inferall.ai/v1",
+  "portalUrl": "https://inferall.ai/dashboard",
+  "defaultModel": "nvidia/nemotron-3-ultra-550b-a55b",
+  "freeModels": [
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "poolside/laguna-xs-2.1",
+    "nvidia/nemotron-3.5-lightning-30b-a3b"
+  ],
+  "dailyLimit": 25,
+  "rpmLimit": 10,
+  "quotaNote": "Google 一键登录免绑卡，每日 25 次永久免费（UTC 00:00 刷新），仅限 $0 NVIDIA NIM 开源模型（已隔离付费模型）",
+  "localEnvKeys": [
+    "INFERALL_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

@@ -51,6 +51,13 @@ class TokenSpringCoreTests(unittest.TestCase):
         self.assertEqual(balance_checker.detect_provider_from_key("vck_" + "abcdef1234567890abcdef1234567890"), "vercel-ai-gateway")
         self.assertEqual(balance_checker.detect_provider_from_key("mstrl_" + "abcdef1234567890abcdef1234567890"), "mistral")
         self.assertEqual(balance_checker.detect_provider_from_key("cfut_" + "abcdef1234567890abcdef1234567890"), "cloudflare-workers-ai")
+        self.assertEqual(balance_checker.detect_provider_from_key("rl_" + "abcdef1234567890abcdef1234567890"), "inferaft")
+        self.assertEqual(balance_checker.detect_provider_from_key("ak_" + "abcdef1234567890abcdef1234567890"), "longcat")
+        self.assertEqual(balance_checker.detect_provider_from_key("ifu_" + "abcdef1234567890abcdef1234567890"), "inferall")
+        self.assertEqual(balance_checker.detect_provider_from_key("sk-bl-" + "abcdef1234567890abcdef1234567890"), "bazaarlink")
+        self.assertEqual(balance_checker.detect_provider_from_key("sk-orca-" + "abcdef1234567890abcdef1234567890"), "orcarouter")
+        self.assertEqual(balance_checker.detect_provider_from_key("op-" + "ABCDEF12345678901234"), "opper")
+        self.assertEqual(balance_checker.detect_provider_from_key("st_" + "abcdef1234567890abcdef1234567890"), "supertoken")
         self.assertEqual(balance_checker.detect_provider_from_key("331a0d1234567890abcdef1234567890.AbCdEf12345"), "zhipu")
 
     def test_secret_masking_never_exposes_plaintext(self) -> None:
@@ -1239,20 +1246,22 @@ class TokenSpringCoreTests(unittest.TestCase):
             self.assertEqual([c[0]["id"] for c in cands_s], ["acc_s"])
 
     def test_retired_paid_only_providers_filtered_across_all_surfaces(self) -> None:
-        # 1. pool_store recognizes retired/paid-only providers (Mistral, Runcrate, AIHubMix, DeepSeek, Moonshot)
-        for pid in ("mistral", "runcrate", "aihubmix", "deepseek", "moonshot", "huggingface"):
+        # 1. pool_store recognizes retired/paid-only providers (Mistral, Runcrate, AIHubMix, Cerebras, Infron, etc.)
+        for pid in ("mistral", "runcrate", "aihubmix", "deepseek", "moonshot", "huggingface", "cerebras", "sambanova", "infron", "llm7-io", "aion-labs", "axforge"):
             self.assertTrue(pool_store.is_retired_or_paid_provider(pid), f"{pid} must be flagged retired/paid")
             self.assertTrue(gateway_engine._is_paid_only_provider(pid), f"{pid} must be blocked from auto:free")
-        self.assertFalse(pool_store.is_retired_or_paid_provider("cloudflare-workers-ai"))
-        self.assertFalse(pool_store.is_retired_or_paid_provider("amd-token-factory"))
-        self.assertFalse(pool_store.is_retired_or_paid_provider("cohere"))
+        for live_free in ("cloudflare-workers-ai", "amd-token-factory", "cohere", "inferaft", "longcat", "crowllm", "inferall", "bazaarlink", "orcarouter", "meganova", "opper", "supertoken"):
+            self.assertFalse(pool_store.is_retired_or_paid_provider(live_free), f"{live_free} must remain free-eligible")
 
         # 2. CDP "claim free key" picker hides retiredFree providers
         cdp_pids = {p["providerId"] for p in cdp_claim_engine.list_cdp_providers()["providers"]}
         self.assertNotIn("mistral", cdp_pids)
         self.assertNotIn("runcrate", cdp_pids)
+        self.assertNotIn("cerebras", cdp_pids)
         self.assertIn("cloudflare-workers-ai", cdp_pids)
         self.assertIn("amd-token-factory", cdp_pids)
+        self.assertIn("orcarouter", cdp_pids)
+        self.assertIn("inferall", cdp_pids)
 
         # 3. Discovery engine never surfaces mistral/runcrate as free opportunities and rejects activation
         fake_universe = {

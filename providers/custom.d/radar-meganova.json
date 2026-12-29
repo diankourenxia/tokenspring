@@ -1,0 +1,29 @@
+{
+  "providerId": "meganova",
+  "name": "MegaNova Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "50次/天",
+  "planStyle": "pro",
+  "baseUrl": "https://api.meganova.ai/v1",
+  "portalUrl": "https://console.meganova.ai/apiKeys",
+  "defaultModel": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+  "freeModels": [
+    "mistralai/Mistral-Small-3.2-24B-Instruct-2506"
+  ],
+  "dailyLimit": 50,
+  "rpmLimit": 30,
+  "quotaNote": "Google 一键登录 Tier 1 免费层（每日 50 RPD / 60 RPM，免绑卡；仅接入实测 Q=95 通用模型 Mistral Small 3.2 24B）",
+  "localEnvKeys": [
+    "MEGANOVA_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

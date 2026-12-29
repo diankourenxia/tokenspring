@@ -1,0 +1,29 @@
+{
+  "providerId": "opper",
+  "name": "Opper Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "Gemma4免卡",
+  "planStyle": "pro",
+  "baseUrl": "https://api.opper.ai/v3/compat",
+  "portalUrl": "https://platform.opper.ai/",
+  "defaultModel": "gemini/gemma-4-26b-moe",
+  "freeModels": [
+    "gemini/gemma-4-26b-moe"
+  ],
+  "dailyLimit": 200,
+  "rpmLimit": 15,
+  "quotaNote": "GitHub 一键登录免绑卡，仅接入实测零元可用模型 gemini/gemma-4-26b-moe（其余付费路由已隔离）",
+  "localEnvKeys": [
+    "OPPER_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

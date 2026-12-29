@@ -1,0 +1,31 @@
+{
+  "providerId": "gonka-broker",
+  "name": "Gonka Broker",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "1M/月免费",
+  "planStyle": "pro",
+  "baseUrl": "https://proxy.gonkabroker.com/v1",
+  "portalUrl": "https://app.gonkabroker.com/signup",
+  "defaultModel": "deepseek-ai/DeepSeek-V4-Flash-0731",
+  "freeModels": [
+    "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "zai-org/GLM-5.3-Flash",
+    "MiniMaxAI/MiniMax-M2.7"
+  ],
+  "dailyLimit": 300,
+  "rpmLimit": 15,
+  "quotaNote": "海外免绑卡每月 ~100 万共享免费 Token，含 DeepSeek V4 Flash / GLM 5.3 Flash / MiniMax M2.7",
+  "localEnvKeys": [
+    "GONKA_BROKER_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

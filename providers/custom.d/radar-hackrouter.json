@@ -1,0 +1,33 @@
+{
+  "providerId": "hackrouter",
+  "name": "HackRouter",
+  "region": "global",
+  "regionLabel": "海外体验金",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "$1免卡试用",
+  "planStyle": "pro",
+  "baseUrl": "https://api.hackrouter.ai/v1",
+  "portalUrl": "https://hackrouter.ai/",
+  "defaultModel": "deepseek-v4.1-flash",
+  "freeModels": [
+    "deepseek-v4.1-flash",
+    "glm-5.3-flash",
+    "kimi-k3.1-pro",
+    "deepseek-v4.1-flash-uncensored"
+  ],
+  "dailyLimit": 300,
+  "rpmLimit": 15,
+  "quotaNote": "免卡注册送一次性 $1 体验金，兼容 OpenAI/Anthropic 双协议，含 DeepSeek V4.1 / GLM 5.3 / Kimi K3.1 Pro",
+  "localEnvKeys": [
+    "HACKROUTER_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

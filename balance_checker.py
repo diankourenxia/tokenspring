@@ -150,6 +150,51 @@ PROVIDER_GUIDES: dict[str, dict[str, str]] = {
         "loginSteps": "点「去官网」登录 Cohere Dashboard → 复制默认 Trial API Key → 粘贴授权",
         "keyHint": "40位字母数字 Trial Key",
     },
+    "inferaft": {
+        "shortPitch": "Inferaft 每日 1,000 万免费 Token · DeepSeek V4.1 Flash",
+        "loginSteps": "点「去官网」Google/GitHub 登录 → Dashboard/Keys 新建 Key → 粘贴授权（仅调 deepseek-v4.1-flash）",
+        "keyHint": "一般以 rl_ 开头",
+    },
+    "longcat": {
+        "shortPitch": "美团 LongCat 国内直连 · 1M 上下文全模态 · 每日刷新",
+        "loginSteps": "点「去官网」美团登录并完成实名 → API Keys 新建 Key → 粘贴回来自动识别",
+        "keyHint": "一般以 ak_ 开头",
+    },
+    "crowllm": {
+        "shortPitch": "GitHub 一键免卡 · 5 款 S/A 级 :free 开源大模型",
+        "loginSteps": "点「去官网」GitHub 一键登录 → 完成引导复制 API Key → 粘贴授权（仅调 :free 模型）",
+        "keyHint": "48位字母数字密钥",
+    },
+    "inferall": {
+        "shortPitch": "Google 一键免卡 · 每日 25 次永久免费 NVIDIA NIM 开源模型",
+        "loginSteps": "点「去官网」Google 登录 → Dashboard 新建 Key → 粘贴回来自动识别（仅调 $0 NIM 开源模型）",
+        "keyHint": "一般以 ifu_ 开头",
+    },
+    "bazaarlink": {
+        "shortPitch": "GitHub 一键免卡 · :free 零元专区（Beam 501B / Qwen 3.7 / DeepSeek）",
+        "loginSteps": "点「去官网」GitHub 登录 → API Keys 点建立密钥 → 粘贴回来自动识别（仅调 :free 模型）",
+        "keyHint": "一般以 sk-bl- 开头",
+    },
+    "orcarouter": {
+        "shortPitch": "GitHub 一键免卡 · DeepSeek V4.1 Flash / GLM 5.3 Flash 免费旗舰路由",
+        "loginSteps": "点「去官网」GitHub 登录 → Console API Keys 复制初始 Key → 粘贴回来自动识别（仅调 -free 模型）",
+        "keyHint": "一般以 sk-orca- 开头",
+    },
+    "meganova": {
+        "shortPitch": "Google 一键免卡 · Tier 1 每日 50 次 / 60 RPM 免费额度",
+        "loginSteps": "点「去官网」Google 登录 → API Keys 生成新 Key → 粘贴授权（已隔离付费模型）",
+        "keyHint": "一般以 sk- 开头",
+    },
+    "opper": {
+        "shortPitch": "GitHub 一键免卡 · Gemma 4 26B MoE 零元可用路由",
+        "loginSteps": "点「去官网」GitHub 登录 → Settings / API Keys 创建 Inference Key → 粘贴回来自动识别",
+        "keyHint": "一般以 op- 开头",
+    },
+    "supertoken": {
+        "shortPitch": "SuperToken 免费池（2 亿/天公共池或个人免费 Key）· DeepSeek V4.1 / MiniMax",
+        "loginSteps": "可直接用官网 /en/free/ 公共池 Key，或登录后生成个人 st_ Key 粘贴替换",
+        "keyHint": "一般以 st_ 开头",
+    },
 }
 
 
@@ -190,6 +235,20 @@ def detect_provider_from_key(api_key: str) -> str | None:
         return "mistral"
     if k.startswith(("cfut_", "cfat_")):
         return "cloudflare-workers-ai"
+    if k.startswith("rl_"):
+        return "inferaft"
+    if k.startswith("ak_"):
+        return "longcat"
+    if k.startswith("ifu_"):
+        return "inferall"
+    if k.startswith("sk-bl-"):
+        return "bazaarlink"
+    if k.startswith("sk-orca-"):
+        return "orcarouter"
+    if k.startswith("op-"):
+        return "opper"
+    if k.startswith("st_"):
+        return "supertoken"
     if re.match(r"^[0-9a-fA-F]{32}\.[A-Za-z0-9_-]{8,}$", k):
         return "zhipu"
     return None

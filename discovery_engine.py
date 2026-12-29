@@ -90,6 +90,15 @@ CANONICAL_PROVIDER_MAP: dict[str, str] = {
     "huggingface": "huggingface",
     "deepseek": "deepseek",
     "moonshot": "moonshot",
+    "inferaft": "inferaft",
+    "longcat": "longcat",
+    "crowllm": "crowllm",
+    "inferall": "inferall",
+    "bazaarlink": "bazaarlink",
+    "orcarouter": "orcarouter",
+    "meganova": "meganova",
+    "opper": "opper",
+    "supertoken": "supertoken",
 }
 
 # Providers we NEVER surface as free-tier opportunities (paid-only or retired)
@@ -109,6 +118,13 @@ EXCLUDED_OPPORTUNITY_IDS: frozenset[str] = frozenset({
     "github-models",
     "custom",
     "cerebras",
+    "sambanova",
+    "infron",
+    "llm7-io",
+    "aion-labs",
+    "axforge",
+    "heli",
+    "glhf-chat",
     "vlm-run-gateway",  # keyless lane only exposes a 0.8B toy model
 })
 

@@ -1,0 +1,31 @@
+{
+  "providerId": "orcarouter",
+  "name": "OrcaRouter Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "旗舰免费",
+  "planStyle": "pro",
+  "baseUrl": "https://api.orcarouter.ai/v1",
+  "portalUrl": "https://www.orcarouter.ai/console/token",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1214-free",
+  "freeModels": [
+    "deepseek/deepseek-v4.1-flash-1214-free",
+    "z-ai/glm-5.3-flash-free"
+  ],
+  "dailyLimit": 300,
+  "rpmLimit": 15,
+  "quotaNote": "GitHub 一键登录免绑卡，严格仅调 -free 旗舰零元模型（DeepSeek V4.1 Flash / GLM 5.3 Flash，余额 $0 防误扣）",
+  "localEnvKeys": [
+    "ORCAROUTER_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

@@ -6,20 +6,21 @@
   "cnDirect": false,
   "noCard": true,
   "freeTier": true,
-  "tierBadge": "14免费模型",
+  "tierBadge": "5款S/A免费",
   "planStyle": "pro",
   "baseUrl": "https://crowllm.com/v1",
-  "portalUrl": "https://crowllm.com/",
-  "defaultModel": "nemotron-3-ultra-550b-a55b:free",
+  "portalUrl": "https://crowllm.com/dashboard",
+  "defaultModel": "deepseek-v4-flash-0731:free",
   "freeModels": [
-    "nemotron-3-ultra-550b-a55b:free",
-    "glm-4.6v-flash:free",
+    "deepseek-v4-flash-0731:free",
+    "glm-5.3-flash:free",
+    "nemotron-3.5-super-vl-120b-a12b:free",
     "laguna-xs-2.1:free",
-    "nemotron-3.5-bolt-e4b:free"
+    "nemotron-3.5-lightning-30b-a3b:free"
   ],
   "dailyLimit": 400,
   "rpmLimit": 15,
-  "quotaNote": "CrowLLM 免费专区（14 款 :free 开源大模型，含 Nemotron 3 Ultra 550B / GLM 4.6V Flash）",
+  "quotaNote": "GitHub 一键登录免绑卡，实测 5 款 S/A 级 :free 模型全过 Q=95 质检（DeepSeek V4 Flash / GLM 5.3 Flash / Nemotron 3.5 Super VL 120B）",
   "localEnvKeys": [
     "CROWLLM_API_KEY"
   ],
@@ -27,6 +28,7 @@
   "capabilities": [
     "chat",
     "coding",
-    "tools"
+    "tools",
+    "agent"
   ]
 }

@@ -1,0 +1,32 @@
+{
+  "providerId": "longcat",
+  "name": "美团 LongCat 开放平台",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "每日刷新",
+  "planStyle": "pro",
+  "baseUrl": "https://api.longcat.chat/openai/v1",
+  "portalUrl": "https://longcat.chat/platform/api_keys",
+  "defaultModel": "LongCat-2.6-Flash-Preview",
+  "freeModels": [
+    "LongCat-2.6-Flash-Preview",
+    "LongCat-2.5"
+  ],
+  "dailyLimit": 200,
+  "rpmLimit": 20,
+  "quotaNote": "美团 LongCat 国内直连官方 API（实名认证解锁，原生 1M 上下文 + 全模态，含 LongCat-2.6-Flash-Preview / LongCat-2.5；控制台用量页可申请扩容日免额度）",
+  "localEnvKeys": [
+    "LONGCAT_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "vision",
+    "tools",
+    "agent"
+  ]
+}

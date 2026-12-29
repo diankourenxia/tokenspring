@@ -17,6 +17,7 @@
     "nvidia/nemotron-3-super-120b",
     "nvidia/nemotron-3-ultra-550b",
     "nvidia/minimax-m3.1-flash",
+    "stepfun/step-5-preview",
     "poolside/laguna-xs-2.1"
   ],
   "dailyLimit": 200,

@@ -1,0 +1,30 @@
+{
+  "providerId": "inferaft",
+  "name": "Inferaft (每日千万免费)",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "10M/天",
+  "planStyle": "pro",
+  "baseUrl": "https://inferaft.com/v1",
+  "portalUrl": "https://inferaft.com/dashboard/keys",
+  "defaultModel": "deepseek-v4.1-flash",
+  "freeModels": [
+    "deepseek-v4.1-flash"
+  ],
+  "dailyLimit": 2000,
+  "rpmLimit": 60,
+  "quotaNote": "免绑卡免充钱实测可用：deepseek-v4.1-flash 每日 1,000 万免费 Token（60 RPM，Google/GitHub 一键领 Key，其余付费模型已隔离）",
+  "localEnvKeys": [
+    "INFERAFT_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "providerId": "huawei-maas",
+  "name": "华为云 ModelArts MaaS",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "200万体验包",
+  "planStyle": "plus",
+  "baseUrl": "https://api.modelarts-maas.com/openai/v1",
+  "portalUrl": "https://console.huaweicloud.com/modelarts/?region=cn-southwest-2#/model-studio/homepage",
+  "defaultModel": "DeepSeek-V3",
+  "freeModels": [
+    "DeepSeek-V3",
+    "DeepSeek-R1",
+    "DeepSeek-V4.1-Flash"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "华为云 ModelArts Studio MaaS 国内直连（实名认证后可领取 DeepSeek/Qwen 免费体验 Token 资源包）",
+  "localEnvKeys": [
+    "MAAS_API_KEY",
+    "HUAWEI_MAAS_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

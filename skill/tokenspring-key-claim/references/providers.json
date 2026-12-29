@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-29",
   "providers": [
     {
       "providerId": "siliconflow",
@@ -591,8 +591,10 @@
     {
       "providerId": "cerebras",
       "name": "Cerebras Inference",
-      "badge": "芯片级极速免费推理",
+      "badge": "新号需先绑卡激活 $5 试用",
       "cnDirect": false,
+      "retiredFree": true,
+      "retiredReason": "实测新号 API 未激活，必须先添加付款方式才解锁 $5 试用额度",
       "preferredMode": "email",
       "supportedModes": [
         "email"
@@ -1083,6 +1085,287 @@
         "confirmCreateBtnText": [
           "Create Token",
           "Continue to summary"
+        ]
+      }
+    },
+    {
+      "providerId": "inferaft",
+      "name": "Inferaft (每日千万免费)",
+      "badge": "每日 1,000 万 Token 免费 · DeepSeek V4.1 Flash",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://inferaft.com/dashboard/keys",
+      "keyUrl": "https://inferaft.com/dashboard/keys",
+      "loggedInUrlPatterns": [
+        "inferaft.com/dashboard"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "sign-in",
+        "auth"
+      ],
+      "keyRegex": "rl_[A-Za-z0-9_-]{24,80}",
+      "keyHint": "rl_ 开头",
+      "tips": "免绑卡 Google/GitHub 登录即建 Key，仅 deepseek-v4.1-flash 享有每日 1,000 万免费 Token。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Create Key",
+          "New Key",
+          "Create API Key"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Generate"
+        ]
+      }
+    },
+    {
+      "providerId": "longcat",
+      "name": "美团 LongCat 开放平台",
+      "badge": "国内直连 · 1M 上下文全模态 · 每日刷新",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "qr"
+      ],
+      "loginUrl": "https://longcat.chat/platform/api_keys",
+      "keyUrl": "https://longcat.chat/platform/api_keys",
+      "loggedInUrlPatterns": [
+        "longcat.chat/platform"
+      ],
+      "loginUrlPatterns": [
+        "passport.meituan.com",
+        "login"
+      ],
+      "keyRegex": "ak_[A-Za-z0-9]{20,64}",
+      "keyHint": "ak_ 开头",
+      "tips": "美团账号登录并完成实名认证后即可在 API Keys 页创建 ak_ 密钥，支持 LongCat-2.6-Flash-Preview / 2.5。",
+      "selectors": {
+        "createKeyBtnText": [
+          "创建 API Key",
+          "新建",
+          "创建密钥"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "crowllm",
+      "name": "CrowLLM Free",
+      "badge": "GitHub 免卡 · 5 款 S/A 级 :free 模型",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://crowllm.com/login",
+      "keyUrl": "https://crowllm.com/dashboard",
+      "loggedInUrlPatterns": [
+        "crowllm.com/dashboard",
+        "crowllm.com/onboarding"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "signup",
+        "github.com"
+      ],
+      "keyRegex": "[A-Za-z0-9]{40,64}",
+      "keyHint": "48位字母数字密钥",
+      "tips": "推荐用 GitHub 一键免验证码登录，完成后在 Dashboard 复制密钥（仅调 :free 免费模型）。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Create Key",
+          "New API Key",
+          "Generate Key"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Generate"
+        ]
+      }
+    },
+    {
+      "providerId": "inferall",
+      "name": "InferAll Free",
+      "badge": "Google 免卡 · 每日 25 次永久免费 NIM 开源模型",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://inferall.ai/login",
+      "keyUrl": "https://inferall.ai/dashboard",
+      "loggedInUrlPatterns": [
+        "inferall.ai/dashboard"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "signup",
+        "accounts.google.com"
+      ],
+      "keyRegex": "ifu_[A-Za-z0-9_-]{24,80}",
+      "keyHint": "ifu_ 开头",
+      "tips": "Google 一键登录即可生成 ifu_ Key，仅调用 $0 NVIDIA NIM 开源模型（已隔离 Gemini 付费路由）。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Create Key",
+          "New API Key",
+          "Create API Key"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Generate"
+        ]
+      }
+    },
+    {
+      "providerId": "bazaarlink",
+      "name": "BazaarLink Free",
+      "badge": "GitHub 免卡 · :free 零元专区（Beam 501B / Qwen 3.7）",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://bazaarlink.ai/login",
+      "keyUrl": "https://bazaarlink.ai/keys",
+      "loggedInUrlPatterns": [
+        "bazaarlink.ai/keys",
+        "bazaarlink.ai/dashboard"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "sign-in",
+        "github.com"
+      ],
+      "keyRegex": "sk-bl-[A-Za-z0-9_-]{24,90}",
+      "keyHint": "sk-bl- 开头",
+      "tips": "GitHub 一键登录后进入 API 密钥页点「建立密钥」，严格仅调用 :free 零元模型。",
+      "selectors": {
+        "createKeyBtnText": [
+          "建立密钥",
+          "Create Key",
+          "新建密钥"
+        ],
+        "confirmCreateBtnText": [
+          "建立",
+          "Create",
+          "确定"
+        ]
+      }
+    },
+    {
+      "providerId": "orcarouter",
+      "name": "OrcaRouter Free",
+      "badge": "GitHub 免卡 · DeepSeek V4.1 / GLM 5.3 Flash 免费旗舰",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://www.orcarouter.ai/register",
+      "keyUrl": "https://www.orcarouter.ai/console/token",
+      "loggedInUrlPatterns": [
+        "orcarouter.ai/console"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "register",
+        "github.com"
+      ],
+      "keyRegex": "sk-orca-[A-Za-z0-9_-]{24,90}",
+      "keyHint": "sk-orca- 开头",
+      "tips": "GitHub 一键登录免过邮箱 Turnstile，进入 Console API Keys 直接复制默认初始 sk-orca- 密钥（仅调 -free 模型）。",
+      "selectors": {
+        "createKeyBtnText": [
+          "+ Create key",
+          "Create key"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Generate"
+        ]
+      }
+    },
+    {
+      "providerId": "meganova",
+      "name": "MegaNova Free",
+      "badge": "Google 免卡 · Tier 1 每日 50 次 / 60 RPM",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://console.meganova.ai/register",
+      "keyUrl": "https://console.meganova.ai/apiKeys",
+      "loggedInUrlPatterns": [
+        "console.meganova.ai/apiKeys",
+        "console.meganova.ai/profile",
+        "console.meganova.ai/home"
+      ],
+      "loginUrlPatterns": [
+        "register",
+        "login",
+        "accounts.google.com"
+      ],
+      "keyRegex": "sk-[A-Za-z0-9_-]{18,80}",
+      "keyHint": "sk- 开头",
+      "tips": "页面底部直接点 Sign in with Google 跳过邮箱验证，进入 API Keys 新建并复制免费 Key。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Generate New API Key",
+          "Create API Key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='Name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Ok",
+          "Create"
+        ]
+      }
+    },
+    {
+      "providerId": "opper",
+      "name": "Opper Free",
+      "badge": "GitHub 免卡 · Gemma 4 26B MoE 免费路由",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://platform.opper.ai/",
+      "keyUrl": "https://platform.opper.ai/",
+      "loggedInUrlPatterns": [
+        "platform.opper.ai/"
+      ],
+      "loginUrlPatterns": [
+        "auth0.com",
+        "github.com",
+        "login"
+      ],
+      "keyRegex": "op-[A-Za-z0-9_-]{16,80}",
+      "keyHint": "op- 开头",
+      "tips": "Auth0 登录页点 Continue with GitHub 跳过邮箱 Turnstile，在 Settings → API Keys 新建 Inference Key。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Create API key",
+          "Create first API key"
+        ],
+        "keyNameInput": [
+          "input[name='name']",
+          "input[placeholder*='Name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Create key",
+          "Create"
         ]
       }
     }

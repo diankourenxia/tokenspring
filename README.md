@@ -51,7 +51,7 @@ bash scripts/install_cli.sh
 ### 第 2 步：接入免费通道（3 种任选）
 
 1. **免注册免 Key 直接用**：仓库已在 `providers/custom.d/` 内置 **Kilo Code** 与 **OVHcloud AI Endpoints** 匿名免费端点，开箱即可体验。
-2. **粘贴已有 API Key**：点首页右上角 **「+ 粘 Key 授权」**（支持多行批量粘贴），自动识别厂商（`ms-` / `nvapi-` / `gsk_` / `sk-or-v1-` / `AIza` / `pk-` 等）、探活测速并入池。
+2. **粘贴已有 API Key**：点首页右上角 **「+ 粘 Key 授权」**（支持多行批量粘贴），自动识别厂商（`ms-` / `nvapi-` / `gsk_` / `sk-or-v1-` / `AIza` / `pk-` / `rl_` / `ak_` / `ifu_` / `sk-bl-` / `sk-orca-` / `op-` / `st_` 等）、探活测速并入池。
 3. **同页一键自动领 Key**：点首页 **「⚡ 同页登录领 Key」**，复用你当前 Chrome 登录态批量自动收割入池（遇人机验证自动交回用户本人完成，绝不绕过验证码）。
 
 ---
