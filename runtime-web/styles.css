@@ -2,71 +2,77 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
 
-  --bg: #f3f5f6;
-  --surface: #fcfdfd;
-  --surface-subtle: #f5f7f8;
-  --surface-tint: #eaeeef;
-  --ink: #0f1c18;
-  --ink-2: #384c45;
-  --ink-3: #576b64;
-  --border: rgba(15, 28, 24, 0.09);
-  --border-soft: rgba(15, 28, 24, 0.055);
-  --border-hover: rgba(10, 104, 74, 0.30);
+  /* WodeApp Light Mode — Warm Parchment & Deep Gold */
+  --bg: #f5f3ec;
+  --surface: #fcfaf6;
+  --surface-subtle: #efece2;
+  --surface-tint: #e8e3d6;
+  --ink: #171614;
+  --ink-2: #46423b;
+  --ink-3: #6b655b;
+  --border: rgba(28, 25, 20, 0.11);
+  --border-soft: rgba(28, 25, 20, 0.06);
+  --border-hover: rgba(168, 112, 12, 0.42);
 
-  /* Disciplined 3-accent palette: Jade (Primary/CN), Warm Gold (S-tier), Slate Blue (A-tier) */
-  --brand: #0a684a;
-  --brand-soft: rgba(10, 104, 74, 0.09);
-  --gold: #9a5b04;
-  --gold-soft: rgba(180, 110, 10, 0.12);
-  --gold-bd: rgba(180, 110, 10, 0.24);
+  --brand: #9a6608;
+  --brand-soft: rgba(180, 122, 16, 0.11);
+  --brand-fg: #fcfaf6;
+  --gold: #9a6608;
+  --gold-soft: rgba(180, 122, 16, 0.11);
+  --gold-bd: rgba(168, 112, 12, 0.32);
   --slate-blue: #2b5486;
   --slate-blue-soft: rgba(51, 92, 145, 0.10);
   --slate-blue-bd: rgba(51, 92, 145, 0.20);
-  --danger: #a8322a;
-  --danger-soft: rgba(168, 50, 42, 0.10);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.09);
 
-  --code-bg: #121a18;
-  --code-fg: #e2ece8;
-  --shadow-sm: 0 2px 12px -4px rgba(15, 28, 24, 0.055);
+  --code-bg: #121218;
+  --code-fg: #e6e8f0;
+  --shadow-sm: 0 2px 12px -4px rgba(28, 25, 20, 0.08);
+  --aurora: radial-gradient(ellipse 68% 44% at 50% 0%, rgba(206, 152, 42, 0.12), transparent 60%);
 }
 
 [data-theme="dark"] {
-  --bg: #0b100e;
-  --surface: #121917;
-  --surface-subtle: #18211e;
-  --surface-tint: #1f2b27;
-  --ink: #ecf3f0;
-  --ink-2: #b9cac3;
-  --ink-3: #839890;
-  --border: rgba(200, 224, 214, 0.12);
-  --border-soft: rgba(200, 224, 214, 0.07);
-  --border-hover: rgba(52, 211, 153, 0.34);
+  /* WodeApp Signature — Obsidian & 24K Gold */
+  --bg: #050507;
+  --surface: #0c0c10;
+  --surface-subtle: #121218;
+  --surface-tint: #181822;
+  --ink: #ffffff;
+  --ink-2: #d4d7e1;
+  --ink-3: #8a8f9e;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-soft: rgba(255, 255, 255, 0.055);
+  --border-hover: rgba(255, 217, 120, 0.44);
 
-  --brand: #34d399;
-  --brand-soft: rgba(52, 211, 153, 0.12);
-  --gold: #f6c453;
-  --gold-soft: rgba(245, 158, 11, 0.15);
-  --gold-bd: rgba(245, 158, 11, 0.28);
+  --brand: #ffd978;
+  --brand-soft: rgba(255, 217, 120, 0.14);
+  --brand-fg: #09090d;
+  --gold: #ffd978;
+  --gold-soft: rgba(255, 217, 120, 0.14);
+  --gold-bd: rgba(255, 217, 120, 0.34);
   --slate-blue: #93c5fd;
   --slate-blue-soft: rgba(96, 165, 250, 0.13);
   --slate-blue-bd: rgba(96, 165, 250, 0.24);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.12);
+  --danger: #fca5a5;
+  --danger-soft: rgba(248, 113, 113, 0.14);
 
-  --code-bg: #080c0b;
-  --code-fg: #e2ece8;
-  --shadow-sm: 0 6px 20px -6px rgba(0, 0, 0, 0.45);
+  --code-bg: #07070a;
+  --code-fg: #e6e8f0;
+  --shadow-sm: 0 8px 24px -8px rgba(0, 0, 0, 0.65);
+  --aurora: radial-gradient(ellipse 68% 42% at 50% 0%, rgba(255, 217, 120, 0.13), transparent 62%);
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: var(--bg); }
 body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.55;
   color: var(--ink);
-  background: var(--bg);
+  background: var(--aurora), var(--bg);
+  background-repeat: no-repeat;
 }
 code { font-family: var(--font-mono); font-size: 12px; }
 a { color: var(--brand); text-decoration: none; }
@@ -101,8 +107,9 @@ a:hover { text-decoration: underline; }
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--brand);
-  color: #f4faf7;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hover);
+  color: var(--brand);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -141,11 +148,11 @@ a:hover { text-decoration: underline; }
 }
 .ts-btn:hover { border-color: var(--border-hover); text-decoration: none; }
 .ts-btn-primary {
-  background: var(--ink);
-  color: var(--surface);
-  border-color: var(--ink);
+  background: var(--brand);
+  color: var(--brand-fg);
+  border-color: var(--brand);
 }
-.ts-btn-primary:hover { background: var(--brand); border-color: var(--brand); color: #f4faf7; }
+.ts-btn-primary:hover { opacity: 0.92; border-color: var(--brand); color: var(--brand-fg); }
 
 /* Layout */
 .ts-wrap {
@@ -280,7 +287,7 @@ a:hover { text-decoration: underline; }
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 .ts-sc:hover { border-color: var(--border-hover); color: var(--ink); }
-.ts-sc.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.ts-sc.active { background: var(--brand); color: var(--brand-fg); border-color: var(--brand); }
 .ts-sc-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; background: var(--ink-3); }
 .ts-sc[data-sc=""] .ts-sc-dot { background: #0f766e; }
 .ts-sc[data-sc="strong"] .ts-sc-dot { background: #d97706; }
