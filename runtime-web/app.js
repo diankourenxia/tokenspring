@@ -11,12 +11,13 @@ const CAP_LABELS = {
 };
 
 const SCENARIOS = [
-  { id: "strong", name: "全能最强旗舰", desc: "只看 S 级顶尖模型" },
-  { id: "coding", name: "写代码 / Agent", desc: "编程与工具调用强" },
-  { id: "reasoning", name: "深度推理思考", desc: "数学逻辑与复杂分析" },
-  { id: "cn", name: "国内直连秒回", desc: "免代理低延迟直连" },
-  { id: "giant", name: "超大参数重器", desc: "120B–550B 顶级体量" },
-  { id: "vision", name: "视觉与长文本", desc: "多模态看图与 1M 长文" },
+  { id: "", name: "全部可用" },
+  { id: "strong", name: "S 级旗舰" },
+  { id: "coding", name: "写代码 / Agent" },
+  { id: "reasoning", name: "深度推理" },
+  { id: "cn", name: "国内直连" },
+  { id: "giant", name: "超大参数 120B+" },
+  { id: "vision", name: "视觉与长文" },
 ];
 
 const DEPLOY_SNIPPET = `# 1. 克隆开源仓库（零第三方依赖，仅需 Python 3.10+）
@@ -105,7 +106,7 @@ function matchesScenario(m, pl, sc) {
 function renderCaps(tags, limit = 3) {
   return (tags || []).slice(0, limit).map((t) => {
     const lbl = CAP_LABELS[t];
-    return lbl ? `<span class="ts-cap ts-cap-${esc(t)}">${lbl}</span>` : "";
+    return lbl ? `<span class="ts-cap">${lbl}</span>` : "";
   }).join("");
 }
 
@@ -134,22 +135,22 @@ function renderCatalog() {
   $("tsSnapshotTime").textContent = (cat.generatedAt || "").replace("T", " ").slice(0, 19);
 
   $("tsKpiGrid").innerHTML = `
-    <div class="ts-kpi k-emerald">
+    <div class="ts-kpi">
       <div class="ts-kpi-lbl">已实测真免费平台</div>
       <div class="ts-kpi-val">${sum.platformCount || 0} 家</div>
       <div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div>
     </div>
-    <div class="ts-kpi k-gold">
+    <div class="ts-kpi">
       <div class="ts-kpi-lbl">S / A 级可用免费模型</div>
       <div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div>
       <div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div>
     </div>
-    <div class="ts-kpi k-sky">
+    <div class="ts-kpi">
       <div class="ts-kpi-lbl">模型家族与免 Key 通道</div>
       <div class="ts-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div>
       <div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div>
     </div>
-    <div class="ts-kpi k-rose">
+    <div class="ts-kpi">
       <div class="ts-kpi-lbl">已自动过滤避坑</div>
       <div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div>
       <div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div>
@@ -161,13 +162,12 @@ function renderCatalog() {
     for (const m of pl.activeModels || []) allFlat.push({ m, pl });
   }
   $("tsScenarioGrid").innerHTML = SCENARIOS.map((sc) => {
-    const cnt = allFlat.filter(({ m, pl }) => matchesScenario(m, pl, sc.id)).length;
+    const cnt = sc.id ? allFlat.filter(({ m, pl }) => matchesScenario(m, pl, sc.id)).length : allFlat.length;
     const active = state.scenario === sc.id ? "active" : "";
     return `
       <button class="ts-sc ${active}" type="button" data-sc="${sc.id}">
-        <div class="ts-sc-top"><span class="ts-sc-dot"></span><span class="ts-sc-cnt">${cnt} 个</span></div>
-        <div class="ts-sc-name">${sc.name}</div>
-        <div class="ts-sc-desc">${sc.desc}</div>
+        <span>${sc.name}</span>
+        <span class="ts-sc-cnt">${cnt}</span>
       </button>`;
   }).join("");
 
@@ -226,13 +226,10 @@ function renderCatalog() {
           <article class="ts-fam-card fam-${esc(fam.family)}">
             <div class="ts-fam-head">
               <div>
-                <div class="ts-fam-title">${esc(fam.familyLabel)}</div>
+                <div class="ts-fam-title"><span class="ts-fam-dot"></span><span>${esc(fam.familyLabel)}</span></div>
                 <div class="ts-fam-desc">${esc(fam.familyDesc)}</div>
               </div>
-              <div class="ts-fam-counts">
-                <span class="ts-tag ts-tag-sky">跨 ${platCnt} 平台</span>
-                ${sCnt ? `<span class="ts-tier ts-tier-S">${sCnt} S级</span>` : ""}
-              </div>
+              <div class="ts-fam-counts">跨 ${platCnt} 平台 · ${items.length} 模型${sCnt ? ` (${sCnt} S级)` : ""}</div>
             </div>
             <div class="ts-fam-body">
               ${items.map((m) => {
@@ -269,8 +266,7 @@ function renderCatalog() {
             : "";
           const chips = display.length
             ? display.map((m) => `
-                <button class="ts-chip fam-${esc(m.family || "other")}" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
-                  <span class="ts-chip-dot"></span>
+                <button class="ts-chip" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
                   <span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span>
                   <span>${esc(m.humanName || m.id)}</span>
                 </button>`).join("")
@@ -298,8 +294,7 @@ function renderCatalog() {
                 : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
               const chips = display.length
                 ? `<div class="ts-chips">${display.map((m) => `
-                    <button class="ts-chip fam-${esc(m.family || "other")}" type="button" data-copy="${esc(m.callModel)}">
-                      <span class="ts-chip-dot"></span>
+                    <button class="ts-chip" type="button" data-copy="${esc(m.callModel)}">
                       <span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span>
                       <span>${esc(m.humanName || m.id)}</span>
                     </button>`).join("")}</div>`

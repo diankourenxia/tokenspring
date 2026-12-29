@@ -171,21 +171,30 @@ print(json.dumps(out, ensure_ascii=False))
 }
 
 async function chinaObjectUrl(proxyUrl) {
-  const redirected = await fetch(proxyUrl, {
-    redirect: "manual",
-    headers: { "User-Agent": "Mozilla/5.0" },
-  });
-  const location = redirected.headers.get("location") || "";
-  const candidate = location.startsWith("https://") ? location : proxyUrl;
-  const parsed = new URL(candidate);
-  if (parsed.hostname.endsWith("wodeapp.ai") || parsed.hostname.includes("r2.cloudflarestorage.com")) {
-    throw new Error(`refusing R2 host ${parsed.hostname}`);
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const redirected = await fetch(proxyUrl, {
+        redirect: "manual",
+        headers: { "User-Agent": "Mozilla/5.0", "Connection": "close" },
+      });
+      const location = redirected.headers.get("location") || "";
+      const candidate = location.startsWith("https://") ? location : proxyUrl;
+      const parsed = new URL(candidate);
+      if (parsed.hostname.endsWith("wodeapp.ai") || parsed.hostname.includes("r2.cloudflarestorage.com")) {
+        throw new Error(`refusing R2 host ${parsed.hostname}`);
+      }
+      parsed.search = "";
+      if (!isChinaAssetHost(parsed.hostname)) {
+        throw new Error(`asset host is not China storage: ${parsed.hostname}`);
+      }
+      return parsed.toString();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
   }
-  parsed.search = "";
-  if (!isChinaAssetHost(parsed.hostname)) {
-    throw new Error(`asset host is not China storage: ${parsed.hostname}`);
-  }
-  return parsed.toString();
+  throw lastErr;
 }
 
 async function uploadBuffer(apiKey, bytes, filename, mime, subdomainProject) {
@@ -194,47 +203,62 @@ async function uploadBuffer(apiKey, bytes, filename, mime, subdomainProject) {
     filename,
     preserveOriginal: true,
   });
+  let lastErr = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const response = await fetch(`${origin}/runtime-server/api/upload/file`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "X-API-Key": apiKey,
-        "x-subdomain-project": subdomainProject,
-      },
-      body,
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (response.ok && payload?.data?.url) {
-      return chinaObjectUrl(String(payload.data.url));
+    try {
+      const response = await fetch(`${origin}/runtime-server/api/upload/file`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "X-API-Key": apiKey,
+          "x-subdomain-project": subdomainProject,
+          "Connection": "close",
+        },
+        body,
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok && payload?.data?.url) {
+        return await chinaObjectUrl(String(payload.data.url));
+      }
+      lastErr = new Error(payload?.detail || payload?.error || `upload ${filename} failed ${response.status}`);
+    } catch (err) {
+      lastErr = err;
     }
-    if (attempt === 2) {
-      throw new Error(payload?.detail || payload?.error || `upload ${filename} failed ${response.status}`);
-    }
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
   }
+  throw lastErr;
 }
 
 async function mainApi(apiKey, path, method = "GET", body = undefined) {
-  const response = await fetch(`${origin}/mainserver/api/json-schema${path}`, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      "X-API-Key": apiKey,
-      "User-Agent": "Mozilla/5.0",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await response.text();
-  let payload = {};
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    payload = { error: text.slice(0, 400) };
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(`${origin}/mainserver/api/json-schema${path}`, {
+        method,
+        headers: {
+          "content-type": "application/json",
+          "X-API-Key": apiKey,
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      let payload = {};
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        payload = { error: text.slice(0, 400) };
+      }
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}: ${payload.error || payload.message || text.slice(0, 300)}`);
+      }
+      return payload;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
   }
-  if (!response.ok) {
-    throw new Error(`${method} ${path} ${response.status}: ${payload.error || payload.message || text.slice(0, 300)}`);
-  }
-  return payload;
+  throw lastErr;
 }
 
 async function run() {
