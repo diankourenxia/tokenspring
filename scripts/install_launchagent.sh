@@ -2,9 +2,7 @@
 set -euo pipefail
 
 LABEL="com.tokenspring.gateway"
-LEGACY_LABEL="com.wodeapp.free-model-cockpit"
 PLIST="$HOME/Library/LaunchAgents/${LABEL}.plist"
-LEGACY_PLIST="$HOME/Library/LaunchAgents/${LEGACY_LABEL}.plist"
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 LOG_PATH="$HOME/.tokenspring/gateway.log"
 UID_NUM="$(id -u)"
@@ -23,13 +21,6 @@ if [ -x "/usr/local/bin/python3" ]; then
   PYTHON_BIN="/usr/local/bin/python3"
 elif [ -x "/opt/homebrew/bin/python3" ]; then
   PYTHON_BIN="/opt/homebrew/bin/python3"
-fi
-
-# Cleanly retire legacy wodeapp-hosted LaunchAgent if present (avoids :8789 conflict)
-if [ -f "$LEGACY_PLIST" ]; then
-  launchctl bootout "gui/${UID_NUM}/${LEGACY_LABEL}" 2>/dev/null || true
-  rm -f "$LEGACY_PLIST"
-  echo "Retired legacy LaunchAgent ${LEGACY_LABEL}"
 fi
 
 cat > "$PLIST" <<EOF

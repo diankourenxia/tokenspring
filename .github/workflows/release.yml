@@ -1,0 +1,127 @@
+name: Release Cross-Platform Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-rust-gateway:
+    name: Build ${{ matrix.asset_name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: aarch64-apple-darwin
+            asset_name: tokenspring-gateway-macos-arm64
+            ext: ""
+          - os: macos-13
+            target: x86_64-apple-darwin
+            asset_name: tokenspring-gateway-macos-x64
+            ext: ""
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset_name: tokenspring-gateway-linux-x64
+            ext: ""
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset_name: tokenspring-gateway-windows-x64.exe
+            ext: ".exe"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-gateway
+      - name: Compile release binary
+        working-directory: rust-gateway
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Stage release asset
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "rust-gateway/target/${{ matrix.target }}/release/tokenspring-gateway${{ matrix.ext }}" "dist/${{ matrix.asset_name }}"
+          ls -lh "dist/${{ matrix.asset_name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset_name }}
+          path: dist/${{ matrix.asset_name }}
+
+  build-nsh-desktop:
+    name: Build NSH Desktop (${{ matrix.os_label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            os_label: macos-arm64
+            target: macos
+          - os: windows-latest
+            os_label: windows-x64
+            target: windows
+          - os: ubuntu-latest
+            os_label: linux-x64
+            target: linux
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install NSH CLI (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://nsh.dev/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.nsh-dist/bin" >> "$GITHUB_PATH"
+      - name: Install NSH CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://nsh.dev/install.ps1 | iex
+          "$HOME\.local\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$HOME\.nsh-dist\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Check, test, and package NSH desktop app
+        working-directory: nsh-app
+        shell: bash
+        run: |
+          nsh check .
+          nsh test .
+          mkdir -p out
+          if [ "${{ matrix.target }}" = "macos" ]; then
+            nsh package . --target macos --sign - --icon icon.svg -o out
+            (cd out && zip -r -y "../tokenspring-desktop-macos-arm64.zip" *.app)
+          elif [ "${{ matrix.target }}" = "windows" ]; then
+            nsh package . --target windows --icon icon.svg -o out
+            cp out/*.zip tokenspring-desktop-windows-x64.zip
+          else
+            nsh package . --target linux --icon icon.svg -o out
+            cp out/*.tar.gz tokenspring-desktop-linux-x64.tar.gz
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokenspring-desktop-${{ matrix.os_label }}
+          path: nsh-app/tokenspring-desktop-*
+
+  publish-release:
+    needs: [build-rust-gateway, build-nsh-desktop]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: artifacts
+        run: sha256sum * > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*

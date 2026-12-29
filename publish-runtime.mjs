@@ -142,6 +142,7 @@ compact = {
         ["MCP HTTP 端点 (JSON-RPC 2.0)", "POST http://127.0.0.1:8789/mcp"],
         ["MCP 工具清单", "GET http://127.0.0.1:8789/api/mcp/tools"],
         ["MCP Stdio 启动命令", "python3 mcp_server.py"],
+        ["省钱战报卡片 (JSON/SVG)", "GET http://127.0.0.1:8789/api/stats/savings-card?format=svg"],
         ["免费模型图鉴 API", "GET http://127.0.0.1:8789/api/models/catalog?format=md"],
         ["模型质量分级审计", "GET http://127.0.0.1:8789/api/quality/audit"],
         ["持续免费模型发掘状态", "GET http://127.0.0.1:8789/api/discovery/status"],
@@ -286,7 +287,7 @@ async function run() {
   process.stdout.write(`Imported Zero-Waterfall HTML (${imported.meta?.byteLength || totalBytes} bytes, 0 external OSS hops)\n`);
 
   const published = await mainApi(apiKey, `/publish/${project.id}`, "POST", {
-    releaseNotes: "算力泉 TokenSpring 免费算力大扩容：新增 Inferaft / 美团 LongCat / OrcaRouter / CrowLLM / InferAll / BazaarLink / SuperToken / Opper / MegaNova 等实测免费渠道与避坑清单，单包零外链直出",
+    releaseNotes: "算力泉 TokenSpring 官网新增 NSH 原生跨端桌面端 (macOS/Windows) 与 4.72MB Rust 单文件网关下载入口及实测基准",
   });
   const liveSub = published.data?.subdomain || project.subdomain || project.slug || TARGET_SUBDOMAIN;
   const liveOrigin = `https://${liveSub}.wodeapp.cn`;

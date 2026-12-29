@@ -11,7 +11,8 @@
 
 | 路径 | 职责 |
 |------|------|
-| `serve.py` | 主 HTTP 服务、OpenAI `/v1/*` & Anthropic `/v1/messages` 真流式网关、HTTP MCP（`POST /mcp`、`GET /api/mcp/tools`）、免费模型全景接口（`/api/models/catalog`）、后台智能退避巡检线程 |
+| `serve.py` | 主 HTTP 服务、OpenAI `/v1/*` & Anthropic `/v1/messages` 真流式网关、HTTP MCP（`POST /mcp`、`GET /api/mcp/tools`）、管理面跨站 CORS/CSRF 守卫、省钱战报卡片（`GET /api/stats/savings-card`）、免费模型全景接口（`/api/models/catalog`）、后台智能退避巡检线程 |
+| `rust-gateway/` | 可选单文件 Rust 高性能数据面网关（Axum + Tokio + Reqwest HTTP/2 连接池 + 内嵌 `app.html`，~4.7 MB 单文件 / ~6.3 MB 空闲内存，100% 兼容 `data/pool.json`） |
 | `mcp_server.py` | 零依赖 MCP Server（Stdio `python3 mcp_server.py` + 供 `serve.py` 复用的 JSON-RPC 2.0 处理器，暴露状态/模型检索/免费对话/质量审计/发掘/避坑清单 6 个工具） |
 | `publish-runtime.mjs` | 一键发布 WodeApp Runtime 公开展示站（`https://tokenspring.wodeapp.cn`，含脱敏免费模型全景图鉴、MCP 配置、接口路径与 GitHub 仓库入口） |
 | `gateway_engine.py` | 虚拟智能路由（`auto:free` / `auto:strong` / `auto:daily-free` / `auto:agent` / `auto:agent-smart` / `auto:cn-free` / `auto:smart` / `auto:paid` / `account:<id>`）、模型名别名映射（`claude-*`/`gpt-5*`/`o3*` → `auto:agent`）、`daily_quota_first` 日清零优先策略、长上下文防撞窗选路、单账号多模型轮转、`tools`/`response_format` 透传、真流式 SSE 透传、402/404 异步模型自愈、批量并发引擎 |
@@ -32,9 +33,12 @@
 | `recipes/providers.json` | 登录与领 Key 配方唯一事实源；修改后运行 `python3 scripts/sync_recipes.py` 一键同步到扩展与 Skill |
 | `app.html` / `index.html` | 独立 Web 控制台（额度卡片、同页领 Key、批量跑数、AI 一键接入、充值与预算护栏） |
 | `chrome-extension/` | Chrome MV3 侧边栏扩展（切页不跳走、后台静默发码、一键全自动收割已登录平台） |
-| `macos-app/` | 原生 SwiftUI 菜单栏 + 置顶浮窗应用（`bash macos-app/build.sh` 编译安装至 `/Applications/算力泉.app`） |
+| `nsh-app/` | 基于 Native Shell (NSH) 底座的原生跨端桌面端（AppKit / Win32 / GTK / Android / Web，原生系统托盘 + 开机自启 + 4 Tab 工作台，`bash nsh-app/package.sh` 一键打包 macOS `.app` 与 Windows `.exe/.zip`） |
+| `macos-app/` | 早期原生 SwiftUI 菜单栏 + 置顶浮窗应用（`bash macos-app/build.sh` 编译安装至 `/Applications/算力泉.app`） |
 | `skill/tokenspring-key-claim/` | 配套 Agent Skill（同步安装在 `~/.agents/skills/tokenspring-key-claim/`） |
-| `tests/test_core.py` | 核心单测（前缀识别、纯免费安全隔离、配方同步一致性、插件渠道加载、脱敏防泄漏） |
+| `scripts/benchmark_gateways.py` | 无外部抖动的 Python vs Rust 网关同机压测脚本（吞吐 / p50 / p99 / SSE TTFT / 内存 / 冷启动） |
+| `pyproject.toml` / `Dockerfile` / `docker-compose.yml` | `uvx`/`pipx`、Docker、Win/Mac/Linux 一键安装与 GitHub Actions 多平台 CI/Release 打包配置 |
+| `tests/test_core.py` | 核心单测（前缀识别、纯免费安全隔离、CORS/CSRF 守卫、`0600` 权限与缓存隔离、Keep-Alive 连接池、战报卡片脱敏、配方同步一致性、插件渠道加载） |
 | `scripts/verify_e2e.py` | 一键真机端到端回归脚本（健康检查、网关轮询、`/llms.txt` 验证） |
 | `data/` | **运行时数据（已 gitignore）**：`pool.json`、`settings.json`、`request-logs.jsonl`、`batch-jobs/` |
 

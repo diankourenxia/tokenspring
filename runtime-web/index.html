@@ -24,6 +24,7 @@
       </a>
       <nav class="ts-nav" aria-label="页面导航">
         <a class="ts-nav-link" href="#catalog">免费模型图鉴</a>
+        <a class="ts-nav-link" href="#download">下载桌面端</a>
         <a class="ts-nav-link" href="#connect">MCP 与路径接入</a>
         <a class="ts-nav-link" href="#retired">避坑清单</a>
       </nav>
@@ -43,9 +44,10 @@
           算力泉 TokenSpring 将全网实测可用的国内直连、海外官方与免 Key 免费大模型聚合成统一本机网关（<code>http://127.0.0.1:8789</code>），内置 S/A 质量分级门禁、429 自动秒切与付费避坑过滤。
         </p>
         <div class="ts-hero-cta">
-          <button class="ts-btn ts-btn-primary" type="button" id="btnHeroClone">复制一键部署命令</button>
-          <a class="ts-btn" href="#connect">查看 MCP 配置与路径</a>
-          <button class="ts-btn" type="button" id="btnCopyCatalogMd">导出 Markdown 清单</button>
+          <a class="ts-btn ts-btn-primary" href="#download">下载原生桌面端 / Rust 单文件</a>
+          <button class="ts-btn" type="button" id="btnHeroClone">复制一键部署命令</button>
+          <a class="ts-btn" href="#connect">MCP 配置</a>
+          <button class="ts-btn" type="button" id="btnCopyCatalogMd">导出 Markdown</button>
         </div>
       </div>
       <div class="ts-hero-meta" id="tsMetaCard">
@@ -103,6 +105,73 @@
       </div>
 
       <div id="tsCatalogRoot"></div>
+    </section>
+
+    <section id="download" class="ts-section">
+      <div class="ts-sec-head">
+        <div>
+          <h2>下载原生桌面端与 Rust 单文件网关</h2>
+          <p>面向小白与极客双形态交付：双击即用的 <strong>NSH 原生跨端桌面 App</strong>（非 Electron），以及仅 <strong>4.72 MB / 6.35 MB 内存</strong> 的 Rust 单文件极速引擎。</p>
+        </div>
+        <div class="ts-sec-actions">
+          <a class="ts-btn ts-btn-primary" href="https://github.com/diankourenxia/tokenspring/releases" target="_blank" rel="noopener">前往 Releases 下载全部安装包 ↗</a>
+        </div>
+      </div>
+
+      <div class="ts-dev-grid">
+        <article class="ts-card ts-dl-card">
+          <div class="ts-card-head">
+            <div>
+              <h3>NSH 原生跨端桌面 App（macOS / Windows / Linux）</h3>
+              <p>原生 AppKit / Win32 / GTK 渲染，非 Electron。菜单栏与系统托盘常驻、开机自启、快速粘 Key、极速试调台与一键生成省钱战报。</p>
+            </div>
+            <span class="ts-tag ts-tag-cn">macOS 28MB · Win 27MB</span>
+          </div>
+          <div class="ts-dl-actions">
+            <a class="ts-btn ts-btn-primary" href="https://github.com/diankourenxia/tokenspring/releases" target="_blank" rel="noopener">下载 macOS (.app) / Windows (.zip) ↗</a>
+            <button class="ts-act" type="button" data-copy="bash nsh-app/package.sh">复制本地打包命令</button>
+          </div>
+        </article>
+
+        <article class="ts-card ts-dl-card">
+          <div class="ts-card-head">
+            <div>
+              <h3>Rust 单文件极速网关（4.72 MB，零 Python 依赖）</h3>
+              <p>Axum + Reqwest HTTP/2 连接池 + 内嵌完整 Web 控制台，100% 兼容现有 <code>pool.json</code>，支持 <code>--control-plane-url</code> 混合模式。</p>
+            </div>
+            <span class="ts-tag ts-tag-sky">2,548 req/s · 6.35MB RAM</span>
+          </div>
+          <div class="ts-bench-strip">
+            <span><strong>4.72 MB</strong> 单文件</span>
+            <span><strong>26 ms</strong> 冷启动 (11×)</span>
+            <span><strong>6.35 MB</strong> 空闲内存 (-86%)</span>
+            <span><strong>5.5 ms</strong> SSE 首字 p50</span>
+          </div>
+          <div class="ts-dl-actions">
+            <a class="ts-btn ts-btn-primary" href="https://github.com/diankourenxia/tokenspring/releases" target="_blank" rel="noopener">下载 Rust 四端单文件 ↗</a>
+            <button class="ts-act" type="button" data-copy="cd rust-gateway && cargo build --release && ./target/release/tokenspring-gateway --port 8789">复制源码编译命令</button>
+          </div>
+        </article>
+      </div>
+
+      <div class="ts-dl-bar ts-mt-16">
+        <button class="ts-ep-row" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/diankourenxia/tokenspring/main/scripts/install.sh | bash">
+          <span class="ts-ep-lbl">macOS / Linux 一行安装</span>
+          <span class="ts-ep-val">curl -fsSL .../scripts/install.sh | bash</span>
+        </button>
+        <button class="ts-ep-row" type="button" data-copy="irm https://raw.githubusercontent.com/diankourenxia/tokenspring/main/scripts/install.ps1 | iex">
+          <span class="ts-ep-lbl">Windows PowerShell 一行安装</span>
+          <span class="ts-ep-val">irm .../scripts/install.ps1 | iex</span>
+        </button>
+        <button class="ts-ep-row" type="button" data-copy="uvx --from git+https://github.com/diankourenxia/tokenspring.git tokenspring-server --port 8789">
+          <span class="ts-ep-lbl">uvx 零虚拟环境直启</span>
+          <span class="ts-ep-val">uvx --from git+... tokenspring-server</span>
+        </button>
+        <button class="ts-ep-row" type="button" data-copy="docker compose up -d">
+          <span class="ts-ep-lbl">Docker / NAS 一键部署</span>
+          <span class="ts-ep-val">docker compose up -d</span>
+        </button>
+      </div>
     </section>
 
     <section id="connect" class="ts-section">

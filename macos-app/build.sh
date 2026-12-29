@@ -15,6 +15,7 @@ mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
 echo "[1/4] Building AppIcon.icns..."
 ICON_TMP="$(mktemp -d)"
+if python3 -c "import PIL" 2>/dev/null; then
 python3 - "$ICON_TMP/icon_512.png" <<'PY'
 import sys, math
 from PIL import Image, ImageDraw
@@ -50,6 +51,10 @@ ir = s * 0.052
 d.ellipse([cx - ir, bot_cy - ir, cx + ir, bot_cy + ir], fill=(13, 74, 54, 255))
 img.resize((512, 512), Image.Resampling.LANCZOS).save(sys.argv[1])
 PY
+elif [ -f "$EXT_ICON" ]; then
+  cp "$EXT_ICON" "$ICON_TMP/icon_512.png"
+  command -v sips >/dev/null 2>&1 && sips -z 512 512 "$ICON_TMP/icon_512.png" >/dev/null 2>&1 || true
+fi
 
 if command -v iconutil >/dev/null 2>&1 && command -v sips >/dev/null 2>&1; then
   ICONSET="$ICON_TMP/AppIcon.iconset"
@@ -65,9 +70,10 @@ if command -v iconutil >/dev/null 2>&1 && command -v sips >/dev/null 2>&1; then
 fi
 rm -rf "$ICON_TMP"
 
-echo "[2/4] Compiling $BIN_NAME (arm64 SwiftUI + AppKit + WebKit)..."
+ARCH="${ARCH:-$(uname -m)}"
+echo "[2/4] Compiling $BIN_NAME (${ARCH} SwiftUI + AppKit + WebKit)..."
 swiftc -O -swift-version 5 -parse-as-library \
-  -target arm64-apple-macosx14.0 \
+  -target "${ARCH}-apple-macosx14.0" \
   -framework AppKit \
   -framework SwiftUI \
   -framework Combine \

@@ -16,3 +16,9 @@ __pycache__/
 macos-app/build/
 macos-app/dist/
 .DS_Store
+rust-gateway/target/
+nsh-app/dist/
+nsh-app/.nsh/
+dist/
+build/
+*.egg-info/

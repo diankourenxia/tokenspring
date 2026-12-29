@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """
-Bridge between TokenSpring and the 9-source Full-Web Free Quota Radar.
-Reuses `projects/automation-hub/free_quota_radar.py` directly (zero code duplication),
-enriches items with pool-match metadata, supports background periodic auto-scanning,
-and converts newly discovered OpenAI-compatible free providers into drop-in
-`providers/custom.d/*.json` plugins in one call.
+Bridge between TokenSpring and an optional external Free Quota Radar module.
+Set `TOKENSPRING_RADAR_DIR` (or drop `free_quota_radar.py` into `./radar/`) to enable
+background periodic scanning and one-click conversion into `providers/custom.d/*.json`.
 """
 from __future__ import annotations
 
@@ -30,10 +28,7 @@ def _resolve_radar_dir() -> Path | None:
     env_dir = (os.environ.get("TOKENSPRING_RADAR_DIR") or "").strip()
     if env_dir:
         cands.append(Path(env_dir).expanduser())
-    cands.extend([
-        PROJECT_DIR / "radar",
-        Path.home() / "Desktop" / "wodeapp" / "projects" / "automation-hub",
-    ])
+    cands.append(PROJECT_DIR / "radar")
     for d in cands:
         if (d / "free_quota_radar.py").is_file():
             return d

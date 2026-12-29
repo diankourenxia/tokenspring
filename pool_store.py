@@ -5,7 +5,7 @@ TokenSpring · 算力泉 — Multi-Provider & Multi-Key Account Pool Store
 Manages free AI model API accounts/keys (supports multiple keys per provider),
 per-key daily RPD/RPM usage counters, 429 cooldown windows, health status,
 tags/notes, batch operations, and safe one-click auto-import from local
-~/.wodeapp/keys.json and runtime-server/.env (API never returns plaintext keys).
+.env files or TOKENSPRING_ENV_FILES / TOKENSPRING_KEYS_JSON (API never returns plaintext keys).
 """
 from __future__ import annotations
 
@@ -24,18 +24,32 @@ from typing import Any
 import model_quality
 
 PROJECT_DIR = Path(__file__).resolve().parent
-DATA_DIR = Path(os.environ.get("TOKENSPRING_DATA_DIR") or (PROJECT_DIR / "data")).expanduser()
+_DEFAULT_DATA_DIR = (
+    Path.home() / ".tokenspring" / "data"
+    if "site-packages" in str(PROJECT_DIR)
+    else (PROJECT_DIR / "data")
+)
+DATA_DIR = Path(os.environ.get("TOKENSPRING_DATA_DIR") or _DEFAULT_DATA_DIR).expanduser()
 CUSTOM_PROVIDERS_DIR = PROJECT_DIR / "providers" / "custom.d"
 POOL_PATH = DATA_DIR / "pool.json"
 SETTINGS_PATH = DATA_DIR / "settings.json"
 LOGS_PATH = DATA_DIR / "request-logs.jsonl"
 BATCH_DIR = DATA_DIR / "batch-jobs"
 
-KEYS_PATH = Path.home() / ".wodeapp" / "keys.json"
-WODEAPP_ROOT = Path.home() / "Desktop" / "wodeapp"
+KEYS_PATH = Path(os.environ["TOKENSPRING_KEYS_JSON"]).expanduser() if os.environ.get("TOKENSPRING_KEYS_JSON") else None
 
 SHANGHAI_TZ = dt.timezone(dt.timedelta(hours=8))
 _LOCK = threading.RLock()
+_POOL_CACHE: tuple[tuple[str, int, int, str], str] | None = None
+_SETTINGS_CACHE: tuple[tuple[str, int, int], str] | None = None
+
+
+def clear_caches() -> None:
+    """Clear in-memory mtime caches (useful for tests or external file swaps)."""
+    global _POOL_CACHE, _SETTINGS_CACHE
+    with _LOCK:
+        _POOL_CACHE = None
+        _SETTINGS_CACHE = None
 
 # Built-in provider catalog (OpenAI-compatible free model endpoints + official claim portals)
 PROVIDER_PRESETS: list[dict[str, Any]] = [
@@ -799,11 +813,29 @@ def mask_secret(val: str) -> str:
     return s[:5] + "••••" + s[-4:]
 
 
-def _atomic_write(path: Path, data: Any) -> None:
+def _atomic_write(path: Path, data: Any, *, restrict_permissions: bool = True) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}.{time.time_ns()}")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if restrict_permissions and os.name == "posix":
+        fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(payload)
+        except Exception:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+    else:
+        tmp.write_text(payload, encoding="utf-8")
     os.replace(tmp, path)
+    if restrict_permissions and os.name == "posix":
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
 
 
 def _read_json(path: Path, default: Any) -> Any:
@@ -824,11 +856,9 @@ def _skip_placeholder(val: str) -> bool:
 
 
 def read_local_env_secrets() -> dict[str, str]:
-    """Read local keys from standalone .env, ~/.tokenspring/.env, optional TOKENSPRING_ENV_FILES, and legacy local vaults."""
+    """Read local keys from standalone .env, ~/.tokenspring/.env, optional TOKENSPRING_ENV_FILES, and optional TOKENSPRING_KEYS_JSON."""
     found: dict[str, str] = {}
     env_paths: list[Path] = [
-        WODEAPP_ROOT / ".env",
-        WODEAPP_ROOT / "runtime-server" / ".env",
         Path.home() / ".tokenspring" / ".env",
         PROJECT_DIR / ".env",
     ]
@@ -852,9 +882,11 @@ def read_local_env_secrets() -> dict[str, str]:
                         found[k] = v
             except Exception:
                 pass
-    if KEYS_PATH.is_file():
+    keys_json_env = (os.environ.get("TOKENSPRING_KEYS_JSON") or "").strip()
+    keys_path = Path(keys_json_env).expanduser() if keys_json_env else KEYS_PATH
+    if keys_path and keys_path.is_file():
         try:
-            d = json.loads(KEYS_PATH.read_text(encoding="utf-8"))
+            d = json.loads(keys_path.read_text(encoding="utf-8"))
             for item in d.get("variables") or []:
                 if isinstance(item, dict):
                     k = str(item.get("key") or item.get("name") or "").strip()
@@ -1039,7 +1071,16 @@ DEFAULT_MODEL_ALIASES: dict[str, str] = {
 
 
 def load_settings() -> dict[str, Any]:
+    global _SETTINGS_CACHE
     with _LOCK:
+        if SETTINGS_PATH.is_file():
+            try:
+                st = SETTINGS_PATH.stat()
+                key = (str(SETTINGS_PATH), st.st_mtime_ns, st.st_size)
+                if _SETTINGS_CACHE is not None and _SETTINGS_CACHE[0] == key:
+                    return json.loads(_SETTINGS_CACHE[1])
+            except OSError:
+                pass
         default = {
             "schemaVersion": 1,
             "gatewayEnabled": True,
@@ -1080,10 +1121,16 @@ def load_settings() -> dict[str, Any]:
             merged["modelAliases"] = dict(DEFAULT_MODEL_ALIASES)
         if not SETTINGS_PATH.is_file():
             _atomic_write(SETTINGS_PATH, merged)
+        try:
+            st = SETTINGS_PATH.stat()
+            _SETTINGS_CACHE = ((str(SETTINGS_PATH), st.st_mtime_ns, st.st_size), json.dumps(merged, ensure_ascii=False))
+        except OSError:
+            _SETTINGS_CACHE = None
         return merged
 
 
 def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
+    global _SETTINGS_CACHE
     with _LOCK:
         cur = load_settings()
         allowed = {
@@ -1159,6 +1206,11 @@ def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
             cur["dailyPaidBudgetCny"] = 5.0
         cur["dailyPaidCallsLimit"] = max(1, min(5000, int(cur.get("dailyPaidCallsLimit") or 200)))
         _atomic_write(SETTINGS_PATH, cur)
+        try:
+            st = SETTINGS_PATH.stat()
+            _SETTINGS_CACHE = ((str(SETTINGS_PATH), st.st_mtime_ns, st.st_size), json.dumps(cur, ensure_ascii=False))
+        except OSError:
+            _SETTINGS_CACHE = None
         return cur
 
 
@@ -1256,22 +1308,43 @@ def _normalize_account(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_pool_raw() -> dict[str, Any]:
+    global _POOL_CACHE
     with _LOCK:
-        if not POOL_PATH.is_file():
+        today = today_key()
+        if POOL_PATH.is_file():
+            try:
+                st = POOL_PATH.stat()
+                key = (str(POOL_PATH), st.st_mtime_ns, st.st_size, today)
+                if _POOL_CACHE is not None and _POOL_CACHE[0] == key:
+                    return json.loads(_POOL_CACHE[1])
+            except OSError:
+                pass
+        else:
             data = {"schemaVersion": 1, "updatedAt": iso_now(), "accounts": []}
             _atomic_write(POOL_PATH, data)
-            # First boot: auto-import safe free-tier local keys (OpenRouter, Gemini, Zhipu, Volcengine, HF)
+            # First boot: auto-import safe free-tier local keys (OpenRouter, Gemini, Zhipu, etc.)
             auto_import_local_keys(initial_boot=True)
         data = _read_json(POOL_PATH, {"schemaVersion": 1, "updatedAt": "", "accounts": []})
         accs = [_normalize_account(a) for a in (data.get("accounts") or []) if isinstance(a, dict)]
         data["accounts"] = accs
+        try:
+            st = POOL_PATH.stat()
+            _POOL_CACHE = ((str(POOL_PATH), st.st_mtime_ns, st.st_size, today), json.dumps(data, ensure_ascii=False))
+        except OSError:
+            _POOL_CACHE = None
         return data
 
 
 def save_pool_raw(data: dict[str, Any]) -> None:
+    global _POOL_CACHE
     with _LOCK:
         data["updatedAt"] = iso_now()
         _atomic_write(POOL_PATH, data)
+        try:
+            st = POOL_PATH.stat()
+            _POOL_CACHE = ((str(POOL_PATH), st.st_mtime_ns, st.st_size, today_key()), json.dumps(data, ensure_ascii=False))
+        except OSError:
+            _POOL_CACHE = None
 
 
 def sanitize_account_for_ui(acc: dict[str, Any]) -> dict[str, Any]:
@@ -1384,7 +1457,7 @@ def get_account_secret(account_id: str) -> dict[str, Any] | None:
 
 
 def auto_import_local_keys(*, initial_boot: bool = False) -> dict[str, Any]:
-    """Safely import matching free-tier provider keys from ~/.wodeapp/keys.json and runtime-server/.env."""
+    """Safely import matching free-tier provider keys from local .env files and optional TOKENSPRING_KEYS_JSON."""
     with _LOCK:
         data = _read_json(POOL_PATH, {"schemaVersion": 1, "updatedAt": iso_now(), "accounts": []})
         accounts = [_normalize_account(a) for a in (data.get("accounts") or []) if isinstance(a, dict)]
@@ -1803,6 +1876,197 @@ def compute_pool_summary() -> dict[str, Any]:
         "remainingCapacity": remaining_capacity,
         "remainingPct": round((remaining_capacity / daily_capacity) * 100, 1) if daily_capacity > 0 else 0.0,
     }
+
+
+def _svg_escape(text: Any) -> str:
+    return (
+        str(text or "")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("'", "&apos;")
+    )
+
+
+def compute_savings_card(*, reference_usd_per_1m: float = 3.0, usd_to_cny: float = 7.2) -> dict[str, Any]:
+    """Compute shareable zero-cost AI savings & pool utilization metrics for social cards."""
+    summary = compute_pool_summary()
+    accs = list_accounts_ui()
+    budget = get_budget_status()
+
+    total_calls = sum(int(a.get("totalCalls") or 0) for a in accs)
+    total_success = sum(int(a.get("totalSuccess") or 0) for a in accs)
+    total_tokens = sum(int(a.get("totalTokens") or 0) for a in accs)
+    calls_today = int(summary.get("callsToday") or 0)
+    tokens_today = int(summary.get("tokensToday") or 0)
+
+    # Estimate tokens conservatively when older logs/providers omitted token usage
+    eff_total_tokens = max(total_tokens, total_success * 1200)
+    eff_today_tokens = max(tokens_today, calls_today * 1200)
+    est_saved_usd = round((eff_total_tokens / 1_000_000.0) * reference_usd_per_1m, 2)
+    est_saved_cny = round(est_saved_usd * usd_to_cny, 2)
+    today_saved_usd = round((eff_today_tokens / 1_000_000.0) * reference_usd_per_1m, 2)
+    today_saved_cny = round(today_saved_usd * usd_to_cny, 2)
+
+    success_rate = round((total_success / total_calls) * 100.0, 1) if total_calls > 0 else 100.0
+    top_providers = sorted(
+        [
+            {
+                "providerId": a.get("providerId") or "",
+                "name": a.get("providerName") or a.get("alias") or a.get("providerId") or "",
+                "totalCalls": int(a.get("totalCalls") or 0),
+                "totalTokens": int(a.get("totalTokens") or 0),
+                "defaultModel": a.get("defaultModel") or "",
+                "qualityTier": a.get("qualityTier") or "A",
+            }
+            for a in accs
+            if a.get("enabled")
+        ],
+        key=lambda x: (-x["totalCalls"], -x["totalTokens"], x["name"]),
+    )[:4]
+
+    tok_m = eff_total_tokens / 1_000_000.0
+    tok_label = f"{tok_m:.2f}M" if tok_m >= 1.0 else (f"{eff_total_tokens / 1000.0:.1f}K" if eff_total_tokens >= 1000 else str(eff_total_tokens))
+    spent_cny = float(budget.get("spentCnyToday") or 0.0)
+    share_zh = (
+        f"用开源本地网关 算力泉 TokenSpring 把 {summary['providersCovered']} 家免费大模型聚成一个本地接口：\n"
+        f"累计白嫖 {total_calls:,} 次调用 / {tok_label} Tokens（今日 {calls_today:,} 次），"
+        f"折合省下约 ¥{est_saved_cny:.2f}（${est_saved_usd:.2f}），真实付费 ¥{spent_cny:.2f}！\n"
+        f"支持 OpenAI + Anthropic + MCP，Claude Code / Cursor 直接零成本跑：https://github.com/diankourenxia/tokenspring"
+    )
+    share_en = (
+        f"Pooled {summary['providersCovered']} free LLM providers locally with open-source TokenSpring: "
+        f"{total_calls:,} calls / {tok_label} tokens routed (~${est_saved_usd:.2f} saved, $0 spent on auto:free). "
+        f"OpenAI + Anthropic + MCP compatible: https://github.com/diankourenxia/tokenspring"
+    )
+    return {
+        "ok": True,
+        "generatedAt": iso_now(),
+        "day": today_key(),
+        "totalCalls": total_calls,
+        "totalSuccess": total_success,
+        "successRatePct": success_rate,
+        "totalTokens": eff_total_tokens,
+        "reportedTokens": total_tokens,
+        "tokensLabel": tok_label,
+        "callsToday": calls_today,
+        "tokensToday": eff_today_tokens,
+        "activeFreeChannels": int(summary.get("inPoolAccounts") or 0),
+        "healthyChannels": int(summary.get("healthyAccounts") or 0),
+        "providersCovered": int(summary.get("providersCovered") or 0),
+        "remainingCapacityToday": int(summary.get("remainingCapacity") or 0),
+        "paidSpentCnyToday": spent_cny,
+        "estimatedSavedUsd": est_saved_usd,
+        "estimatedSavedCny": est_saved_cny,
+        "todaySavedUsd": today_saved_usd,
+        "todaySavedCny": today_saved_cny,
+        "referenceRateUsdPer1M": reference_usd_per_1m,
+        "topProviders": top_providers,
+        "shareTextZh": share_zh,
+        "shareTextEn": share_en,
+    }
+
+
+def render_savings_card_svg(stats: dict[str, Any] | None = None) -> str:
+    """Render a self-contained 1200x630 social-ready SVG trophy card (X / Xiaohongshu / GitHub)."""
+    st = stats or compute_savings_card()
+    saved_usd = f"${float(st.get('estimatedSavedUsd') or 0.0):,.2f}"
+    saved_cny = f"≈ ¥{float(st.get('estimatedSavedCny') or 0.0):,.2f}"
+    tok_label = _svg_escape(st.get("tokensLabel") or "0")
+    total_calls = f"{int(st.get('totalCalls') or 0):,}"
+    calls_today = f"{int(st.get('callsToday') or 0):,}"
+    channels = str(int(st.get("activeFreeChannels") or 0))
+    providers = str(int(st.get("providersCovered") or 0))
+    rem_today = f"{int(st.get('remainingCapacityToday') or 0):,}"
+    sr = f"{float(st.get('successRatePct') or 100.0):.1f}%"
+    day = _svg_escape(st.get("day") or today_key())
+
+    chips_svg: list[str] = []
+    top = st.get("topProviders") or []
+    for idx, p in enumerate(top[:4]):
+        cx = 72 + idx * 268
+        pname = _svg_escape(str(p.get("name") or p.get("providerId") or "")[:18])
+        pmodel = _svg_escape(str(p.get("defaultModel") or "")[:24])
+        pcalls = f"{int(p.get('totalCalls') or 0):,} 次"
+        tier = _svg_escape(str(p.get("qualityTier") or "A"))
+        chips_svg.append(
+            f'<g transform="translate({cx}, 430)">'
+            f'<rect width="252" height="92" rx="14" fill="#0d2922" stroke="#1e5645" stroke-width="1.2"/>'
+            f'<rect x="198" y="14" width="38" height="22" rx="11" fill="#134e3a"/>'
+            f'<text x="217" y="29" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">{tier} 级</text>'
+            f'<text x="16" y="31" fill="#ecfdf5" font-size="16" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">{pname}</text>'
+            f'<text x="16" y="55" fill="#99c2b5" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{pmodel}</text>'
+            f'<text x="16" y="77" fill="#5eead4" font-size="13" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">{_svg_escape(pcalls)}</text>'
+            f"</g>"
+        )
+    chips_block = "".join(chips_svg)
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#061612"/>
+      <stop offset="55%" stop-color="#0a241d"/>
+      <stop offset="100%" stop-color="#0d352a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#5eead4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="82%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="630" rx="28" fill="url(#glow)"/>
+  <rect x="24" y="24" width="1152" height="582" rx="22" fill="none" stroke="#1e5645" stroke-opacity="0.65" stroke-width="1.5"/>
+
+  <g transform="translate(72, 66)">
+    <rect width="46" height="46" rx="13" fill="#0d4a36" stroke="#5eead4" stroke-opacity="0.45"/>
+    <circle cx="23" cy="30" r="11" fill="none" stroke="#5eead4" stroke-opacity="0.45" stroke-width="2"/>
+    <path d="M23 10c3.6 5.2 6.4 9.4 6.4 13a6.4 6.4 0 1 1-12.8 0c0-3.6 2.8-7.8 6.4-13z" fill="#ecfdf5"/>
+    <text x="64" y="24" fill="#ecfdf5" font-size="24" font-weight="800" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">算力泉 TokenSpring</text>
+    <text x="64" y="45" fill="#86b7a7" font-size="14" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">Local Free AI Gateway · OpenAI + Anthropic + MCP · Zero-Cost Pooling</text>
+  </g>
+
+  <g transform="translate(888, 68)">
+    <rect width="240" height="40" rx="20" fill="#10382d" stroke="#2d6e59"/>
+    <text x="120" y="25" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">LIVE REPORT · {day}</text>
+  </g>
+
+  <text x="72" y="182" fill="#86b7a7" font-size="17" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">累计节省商用 API 费用（按 $3 / 1M Tokens 估算）</text>
+  <text x="72" y="266" fill="url(#accent)" font-size="78" font-weight="800" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">{_svg_escape(saved_usd)}</text>
+  <text x="415" y="262" fill="#d1fae5" font-size="28" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">{_svg_escape(saved_cny)}</text>
+  <text x="72" y="302" fill="#a7f3d0" font-size="16" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">auto:free 纯免费保护 · 实花 ¥0 · 成功率 {sr} · 今日剩余免费额度 {rem_today} 次</text>
+
+  <g transform="translate(72, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">累计免费 Tokens</text>
+    <text x="18" y="58" fill="#ecfdf5" font-size="28" font-weight="800" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{tok_label}</text>
+  </g>
+  <g transform="translate(340, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">累计 / 今日调用</text>
+    <text x="18" y="58" fill="#ecfdf5" font-size="26" font-weight="800" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{total_calls} / {calls_today}</text>
+  </g>
+  <g transform="translate(608, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">聚合免费通道 / 平台</text>
+    <text x="18" y="58" fill="#ecfdf5" font-size="26" font-weight="800" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">{channels} 通道 · {providers} 家</text>
+  </g>
+  <g transform="translate(876, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">本地网关端点</text>
+    <text x="18" y="57" fill="#5eead4" font-size="20" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">127.0.0.1:8789/v1</text>
+  </g>
+
+  {chips_block}
+
+  <line x1="72" y1="548" x2="1128" y2="548" stroke="#1e5645" stroke-opacity="0.7"/>
+  <text x="72" y="579" fill="#86b7a7" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">github.com/diankourenxia/tokenspring</text>
+  <text x="1128" y="579" text-anchor="end" fill="#6ee7b7" font-size="15" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">在线免费模型全景图鉴 · tokenspring.wodeapp.cn</text>
+</svg>'''
 
 
 def _describe_model_for_humans(model_id: str, provider_id: str = "", tier: str = "A") -> dict[str, Any]:

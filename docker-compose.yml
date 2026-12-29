@@ -1,0 +1,16 @@
+services:
+  tokenspring:
+    build: .
+    container_name: tokenspring
+    restart: unless-stopped
+    ports:
+      # Bind to localhost by default for safety; change to "8789:8789" for LAN sharing with requireAuth=true
+      - "127.0.0.1:8789:8789"
+    environment:
+      - TZ=Asia/Shanghai
+      - TOKENSPRING_DATA_DIR=/data
+      # Optional: route overseas providers through host proxy
+      # - TOKENSPRING_HTTP_PROXY=http://host.docker.internal:7890
+    volumes:
+      - ./data:/data
+      - ./providers/custom.d:/app/providers/custom.d:ro

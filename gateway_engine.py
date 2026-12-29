@@ -13,8 +13,11 @@ Provides:
 """
 from __future__ import annotations
 
+import atexit
 import concurrent.futures
 import fnmatch
+import http.client
+import io
 import json
 import os
 import re
@@ -26,6 +29,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections import deque
 from pathlib import Path
 from typing import Any, Callable
 
@@ -34,10 +38,213 @@ import pool_store
 import scheduler
 
 _SSL_CTX = ssl.create_default_context()
-_DIRECT_OPENER = urllib.request.build_opener(
-    urllib.request.ProxyHandler({}),
-    urllib.request.HTTPSHandler(context=_SSL_CTX),
-)
+
+
+class _PooledHTTPResponse:
+    """urllib-compatible context-managed wrapper over http.client.HTTPResponse that returns clean sockets to pool."""
+
+    def __init__(self, pool: "_PooledDirectOpener", key: tuple[str, str, int], conn: http.client.HTTPConnection, resp: http.client.HTTPResponse) -> None:
+        self._pool = pool
+        self._key = key
+        self._conn = conn
+        self._resp = resp
+        self.status = int(resp.status)
+        self.reason = resp.reason
+        self.headers = resp.headers
+        self._released = False
+
+    def read(self, amt: int | None = None) -> bytes:
+        return self._resp.read(amt)
+
+    def readline(self, limit: int = -1) -> bytes:
+        return self._resp.readline(limit)
+
+    def close(self) -> None:
+        if self._released:
+            return
+        self._released = True
+        try:
+            reusable = (
+                self._resp.isclosed()
+                and not self._resp.will_close
+                and self._conn.sock is not None
+            )
+            if reusable:
+                self._pool._release(self._key, self._conn)
+                return
+        except Exception:
+            pass
+        try:
+            self._resp.close()
+        except Exception:
+            pass
+        try:
+            self._conn.close()
+        except Exception:
+            pass
+
+    def __enter__(self) -> "_PooledHTTPResponse":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        if exc_type is not None:
+            # Force-close socket on consumer error / mid-stream abort
+            self._released = True
+            try:
+                self._resp.close()
+            except Exception:
+                pass
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            return
+        self.close()
+
+
+class _PooledDirectOpener:
+    """Zero-dependency HTTP/1.1 Keep-Alive connection pool for direct upstream calls.
+    Drop-in compatible with urllib.request.OpenerDirector.open(req, timeout=...).
+    Eliminates repeated TCP + TLS handshakes (~150-400ms saved per request on overseas hosts).
+    """
+
+    def __init__(self, ssl_ctx: ssl.SSLContext, *, max_idle_per_host: int = 8, idle_ttl_sec: float = 45.0) -> None:
+        self._ssl_ctx = ssl_ctx
+        self._max_idle = max_idle_per_host
+        self._idle_ttl = idle_ttl_sec
+        self._lock = threading.Lock()
+        self._idle: dict[tuple[str, str, int], deque[tuple[http.client.HTTPConnection, float]]] = {}
+        self._hits = 0
+        self._misses = 0
+        self._retries = 0
+
+    def close_all(self) -> None:
+        with self._lock:
+            for q in self._idle.values():
+                while q:
+                    conn, _ = q.popleft()
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+            self._idle.clear()
+
+    def stats(self) -> dict[str, int]:
+        with self._lock:
+            idle_count = sum(len(q) for q in self._idle.values())
+            return {
+                "keepAliveHits": self._hits,
+                "freshConnects": self._misses,
+                "staleRetries": self._retries,
+                "idleSockets": idle_count,
+                "pooledHosts": len([k for k, q in self._idle.items() if q]),
+            }
+
+    def _acquire(self, key: tuple[str, str, int], timeout: float) -> tuple[http.client.HTTPConnection, bool]:
+        now = time.monotonic()
+        with self._lock:
+            q = self._idle.get(key)
+            while q:
+                conn, ts = q.pop()
+                if (now - ts) <= self._idle_ttl and conn.sock is not None:
+                    self._hits += 1
+                    try:
+                        conn.timeout = timeout
+                        conn.sock.settimeout(timeout)
+                    except OSError:
+                        try:
+                            conn.close()
+                        except Exception:
+                            pass
+                        continue
+                    return conn, True
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+            self._misses += 1
+        scheme, host, port = key
+        if scheme == "https":
+            return http.client.HTTPSConnection(host, port, timeout=timeout, context=self._ssl_ctx), False
+        return http.client.HTTPConnection(host, port, timeout=timeout), False
+
+    def _release(self, key: tuple[str, str, int], conn: http.client.HTTPConnection) -> None:
+        now = time.monotonic()
+        with self._lock:
+            q = self._idle.setdefault(key, deque())
+            while len(q) >= self._max_idle:
+                old, _ = q.popleft()
+                try:
+                    old.close()
+                except Exception:
+                    pass
+            q.append((conn, now))
+
+    def open(self, req: urllib.request.Request | str, timeout: float = 45.0) -> _PooledHTTPResponse:
+        if isinstance(req, str):
+            req = urllib.request.Request(req)
+        url = req.full_url
+        parsed = urllib.parse.urlsplit(url)
+        scheme = (parsed.scheme or "https").lower()
+        host = parsed.hostname or ""
+        port = parsed.port or (443 if scheme == "https" else 80)
+        path = parsed.path or "/"
+        if parsed.query:
+            path = f"{path}?{parsed.query}"
+
+        method = req.get_method()
+        body = req.data
+        headers = {k: v for k, v in req.header_items()}
+        headers.setdefault("Connection", "keep-alive")
+        if body is not None and not any(k.lower() == "content-length" for k in headers):
+            headers["Content-Length"] = str(len(body))
+        key = (scheme, host, port)
+
+        last_exc: Exception | None = None
+        for attempt in range(2):
+            conn, reused = self._acquire(key, timeout=float(timeout))
+            try:
+                conn.request(method, path, body=body, headers=headers)
+                resp = conn.getresponse()
+                if resp.status >= 400:
+                    err_body = resp.read()
+                    err_hdrs = resp.headers
+                    err_status = int(resp.status)
+                    err_reason = resp.reason
+                    if resp.isclosed() and not resp.will_close and conn.sock is not None:
+                        self._release(key, conn)
+                    else:
+                        conn.close()
+                    raise urllib.error.HTTPError(url, err_status, err_reason, err_hdrs, io.BytesIO(err_body))
+                return _PooledHTTPResponse(self, key, conn, resp)
+            except urllib.error.HTTPError:
+                raise
+            except (http.client.RemoteDisconnected, http.client.BadStatusLine, ConnectionResetError, BrokenPipeError, OSError) as exc:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                last_exc = exc
+                if reused and attempt == 0:
+                    with self._lock:
+                        self._retries += 1
+                    continue
+                raise urllib.error.URLError(exc) from exc
+            except Exception:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                raise
+        raise urllib.error.URLError(last_exc or OSError("connection failed"))
+
+
+_DIRECT_OPENER = _PooledDirectOpener(_SSL_CTX)
+atexit.register(_DIRECT_OPENER.close_all)
+
+
+def get_connection_pool_stats() -> dict[str, int]:
+    return _DIRECT_OPENER.stats()
 _RR_LOCK = threading.Lock()
 _RR_COUNTER = 0
 _MODEL_RR_MAP: dict[str, int] = {}
@@ -281,7 +488,7 @@ def resolve_proxy() -> str | None:
     if now_ts - _PROXY_CACHE[0] < 60:
         return _PROXY_CACHE[1]
     cand = ""
-    for k in ("WODEAPP_HTTP_PROXY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"):
+    for k in ("TOKENSPRING_HTTP_PROXY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"):
         v = (os.environ.get(k) or "").strip()
         if v:
             cand = v

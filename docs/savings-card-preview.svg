@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#061612"/>
+      <stop offset="55%" stop-color="#0a241d"/>
+      <stop offset="100%" stop-color="#0d352a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#5eead4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="82%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="630" rx="28" fill="url(#glow)"/>
+  <rect x="24" y="24" width="1152" height="582" rx="22" fill="none" stroke="#1e5645" stroke-opacity="0.65" stroke-width="1.5"/>
+
+  <g transform="translate(72, 66)">
+    <rect width="46" height="46" rx="13" fill="#0d4a36" stroke="#5eead4" stroke-opacity="0.45"/>
+    <circle cx="23" cy="30" r="11" fill="none" stroke="#5eead4" stroke-opacity="0.45" stroke-width="2"/>
+    <path d="M23 10c3.6 5.2 6.4 9.4 6.4 13a6.4 6.4 0 1 1-12.8 0c0-3.6 2.8-7.8 6.4-13z" fill="#ecfdf5"/>
+    <text x="64" y="24" fill="#ecfdf5" font-size="24" font-weight="800" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">算力泉 TokenSpring</text>
+    <text x="64" y="45" fill="#86b7a7" font-size="14" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">Local Free AI Gateway · OpenAI + Anthropic + MCP · Zero-Cost Pooling</text>
+  </g>
+
+  <g transform="translate(888, 68)">
+    <rect width="240" height="40" rx="20" fill="#10382d" stroke="#2d6e59"/>
+    <text x="120" y="25" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">LIVE REPORT · 2026-12-29</text>
+  </g>
+
+  <text x="72" y="182" fill="#86b7a7" font-size="17" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">累计节省商用 API 费用（按 $3 / 1M Tokens 估算）</text>
+  <text x="72" y="266" fill="url(#accent)" font-size="78" font-weight="800" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">$19.26</text>
+  <text x="415" y="262" fill="#d1fae5" font-size="28" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">≈ ¥138.67</text>
+  <text x="72" y="302" fill="#a7f3d0" font-size="16" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">auto:free 纯免费保护 · 实花 ¥0 · 成功率 98.8% · 今日剩余免费额度 12,480 次</text>
+
+  <g transform="translate(72, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">累计免费 Tokens</text>
+    <text x="18" y="58" fill="#ecfdf5" font-size="28" font-weight="800" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">6.42M</text>
+  </g>
+  <g transform="translate(340, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">累计 / 今日调用</text>
+    <text x="18" y="58" fill="#ecfdf5" font-size="26" font-weight="800" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">3,840 / 286</text>
+  </g>
+  <g transform="translate(608, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">聚合免费通道 / 平台</text>
+    <text x="18" y="58" fill="#ecfdf5" font-size="26" font-weight="800" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">14 通道 · 11 家</text>
+  </g>
+  <g transform="translate(876, 332)">
+    <rect width="252" height="74" rx="14" fill="#0b221c" stroke="#1b4d3e"/>
+    <text x="18" y="28" fill="#86b7a7" font-size="13" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">本地网关端点</text>
+    <text x="18" y="57" fill="#5eead4" font-size="20" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">127.0.0.1:8789/v1</text>
+  </g>
+
+  <g transform="translate(72, 430)"><rect width="252" height="92" rx="14" fill="#0d2922" stroke="#1e5645" stroke-width="1.2"/><rect x="198" y="14" width="38" height="22" rx="11" fill="#134e3a"/><text x="217" y="29" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">S 级</text><text x="16" y="31" fill="#ecfdf5" font-size="16" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">阿里魔搭 ModelScope</text><text x="16" y="55" fill="#99c2b5" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">Qwen/Qwen4-35B-A3B</text><text x="16" y="77" fill="#5eead4" font-size="13" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">1,120 次</text></g><g transform="translate(340, 430)"><rect width="252" height="92" rx="14" fill="#0d2922" stroke="#1e5645" stroke-width="1.2"/><rect x="198" y="14" width="38" height="22" rx="11" fill="#134e3a"/><text x="217" y="29" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">S 级</text><text x="16" y="31" fill="#ecfdf5" font-size="16" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">NVIDIA NIM</text><text x="16" y="55" fill="#99c2b5" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">deepseek-v4.1-flash</text><text x="16" y="77" fill="#5eead4" font-size="13" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">940 次</text></g><g transform="translate(608, 430)"><rect width="252" height="92" rx="14" fill="#0d2922" stroke="#1e5645" stroke-width="1.2"/><rect x="198" y="14" width="38" height="22" rx="11" fill="#134e3a"/><text x="217" y="29" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">S 级</text><text x="16" y="31" fill="#ecfdf5" font-size="16" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">GroqCloud</text><text x="16" y="55" fill="#99c2b5" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">openai/gpt-oss-120b</text><text x="16" y="77" fill="#5eead4" font-size="13" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">860 次</text></g><g transform="translate(876, 430)"><rect width="252" height="92" rx="14" fill="#0d2922" stroke="#1e5645" stroke-width="1.2"/><rect x="198" y="14" width="38" height="22" rx="11" fill="#134e3a"/><text x="217" y="29" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">S 级</text><text x="16" y="31" fill="#ecfdf5" font-size="16" font-weight="700" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">OpenRouter</text><text x="16" y="55" fill="#99c2b5" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">gemma-4-31b-it:free</text><text x="16" y="77" fill="#5eead4" font-size="13" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">610 次</text></g>
+
+  <line x1="72" y1="548" x2="1128" y2="548" stroke="#1e5645" stroke-opacity="0.7"/>
+  <text x="72" y="579" fill="#86b7a7" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">github.com/diankourenxia/tokenspring</text>
+  <text x="1128" y="579" text-anchor="end" fill="#6ee7b7" font-size="15" font-weight="600" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif">在线免费模型全景图鉴 · tokenspring.wodeapp.cn</text>
+</svg>

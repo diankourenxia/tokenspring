@@ -13,6 +13,7 @@ import gzip
 import io
 import json
 import mimetypes
+import os
 import sys
 import threading
 import time
@@ -57,13 +58,78 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         return
 
+    @staticmethod
+    def _is_trusted_browser_origin(origin: str) -> bool:
+        raw = str(origin or "").strip()
+        if not raw:
+            return True
+        low = raw.lower().rstrip("/")
+        if low.startswith(("chrome-extension://", "moz-extension://", "safari-web-extension://")):
+            return True
+        if low in ("tauri://localhost", "https://tauri.localhost", "http://tauri.localhost"):
+            return True
+        extra = (os.environ.get("TOKENSPRING_ALLOWED_ORIGINS") or "").strip()
+        if extra:
+            allowed_extra = {x.strip().lower().rstrip("/") for x in extra.split(",") if x.strip()}
+            if "*" in allowed_extra or low in allowed_extra:
+                return True
+        try:
+            u = urllib.parse.urlparse(low)
+            if u.scheme in ("http", "https") and (u.hostname or "") in ("127.0.0.1", "localhost", "::1"):
+                return True
+        except Exception:
+            return False
+        return False
+
+    def _is_data_plane_path(self, path: str) -> bool:
+        p = urllib.parse.urlparse(path or "/").path
+        return p in (
+            "/health",
+            "/llms.txt",
+            "/v1/models",
+            "/api/v1/models",
+            "/v1/chat/completions",
+            "/api/v1/chat/completions",
+            "/v1/messages",
+            "/api/v1/messages",
+            "/mcp",
+            "/api/mcp/tools",
+        )
+
     def _cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = (self.headers.get("Origin") or "").strip()
+        allow_all = (os.environ.get("TOKENSPRING_CORS_ALLOW_ALL") or "").strip().lower() in ("1", "true", "yes")
+        is_dp = self._is_data_plane_path(self.path)
+        if origin:
+            if self._is_trusted_browser_origin(origin):
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+            elif is_dp and (allow_all or bool(pool_store.load_settings().get("requireAuth"))):
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+        elif is_dp and allow_all:
+            self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key, x-api-key, anthropic-version, anthropic-beta, X-TokenSpring-Priority")
         self.send_header("Access-Control-Expose-Headers", "X-TokenSpring-Provider, X-TokenSpring-Model, X-TokenSpring-Account, X-TokenSpring-Billing, X-TokenSpring-Priority, X-TokenSpring-Queue-Wait-Ms, Retry-After")
 
+    def _check_control_plane_origin(self) -> bool:
+        """Block cross-origin browser requests (CSRF / drive-by JS) against local management /api/* routes."""
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin and not self._is_trusted_browser_origin(origin):
+            return False
+        sec_fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sec_fetch_site == "cross-site" and not (origin and self._is_trusted_browser_origin(origin)):
+            return False
+        return True
+
     def do_OPTIONS(self) -> None:
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin and not self._is_data_plane_path(self.path) and not self._is_trusted_browser_origin(origin):
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         self.send_response(204)
         self._cors_headers()
         self.send_header("Content-Length", "0")
@@ -238,6 +304,10 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
         p = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
+        if p.startswith("/api/") and not self._is_data_plane_path(p) and not self._check_control_plane_origin():
+            self._send_json({"ok": False, "error": "Blocked cross-origin request to local TokenSpring control API"}, status=403)
+            return
+
         if p == "/favicon.ico":
             self._send_bytes(_FAVICON_SVG, "image/svg+xml")
             return
@@ -256,6 +326,7 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                     "proxy": gateway_engine.resolve_proxy() or "direct",
                     "summary": summary,
                     "scheduler": scheduler.SCHEDULER.get_snapshot(),
+                    "connectionPool": gateway_engine.get_connection_pool_stats(),
                     "now": pool_store.iso_now(),
                 }
             )
@@ -343,6 +414,18 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
             except Exception:
                 limit = 100
             self._send_json({"ok": True, "logs": pool_store.read_request_logs(limit=limit)})
+            return
+
+        if p == "/api/stats/savings-card":
+            fmt = ((qs.get("format") or ["json"])[0]).strip().lower()
+            dl = ((qs.get("download") or ["0"])[0]).strip().lower() in ("1", "true", "yes")
+            stats = pool_store.compute_savings_card()
+            if fmt == "svg":
+                svg = pool_store.render_savings_card_svg(stats).encode("utf-8")
+                fname = f"tokenspring-savings-{stats.get('day', 'report')}.svg" if dl else None
+                self._send_bytes(svg, "image/svg+xml; charset=utf-8", filename=fname)
+            else:
+                self._send_json(stats)
             return
 
         if p == "/api/review/daily":
@@ -520,6 +603,9 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         p = urllib.parse.urlparse(self.path).path
+        if not self._is_data_plane_path(p) and not self._check_control_plane_origin():
+            self._send_json({"ok": False, "error": "Blocked cross-origin mutation to local TokenSpring control API"}, status=403)
+            return
         try:
             body = self._read_json()
         except Exception as exc:
@@ -708,6 +794,18 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
         if p == "/api/alerts/ack":
             ids = body.get("ids") or ([body.get("id")] if body.get("id") else None)
             self._send_json(alerts.acknowledge_alerts(ids), status=200)
+            return
+
+        if p == "/api/stats/savings-card":
+            fmt = ((qs.get("format") or ["json"])[0]).strip().lower()
+            dl = ((qs.get("download") or ["0"])[0]).strip().lower() in ("1", "true", "yes")
+            stats = pool_store.compute_savings_card()
+            if fmt == "svg":
+                svg = pool_store.render_savings_card_svg(stats).encode("utf-8")
+                fname = f"tokenspring-savings-{stats.get('day', 'report')}.svg" if dl else None
+                self._send_bytes(svg, "image/svg+xml; charset=utf-8", filename=fname)
+            else:
+                self._send_json(stats)
             return
 
         if p == "/api/review/daily":

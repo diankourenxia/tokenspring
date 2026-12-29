@@ -2345,6 +2345,10 @@
       </div>
 
       <div class="topbar-right">
+        <button class="btn btn-sm" id="btnOpenSavingsCard" title="生成可分享的免费算力省钱战报卡片（支持小红书 / X / GitHub）">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>分享战报</span>
+        </button>
         <button class="btn btn-sm btn-brand-soft" id="btnCopyForAi" title="把本机免费接口和可用模型一键复制给 AI">
           <svg class="copy-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           <span class="copy-ai-label">复制给 AI</span>
@@ -6157,6 +6161,58 @@ Model   : ${model}
         cb.addEventListener("change", () => saveBillingBudget({ accountId: cb.dataset.billAllow, paidFallbackAllowed: cb.checked }));
       });
     }
+
+    // =========================================================================
+    // Shareable Savings Trophy Card Modal (Xiaohongshu / X / GitHub)
+    // =========================================================================
+    (function initSavingsCardModal() {
+      const trigger = $("btnOpenSavingsCard");
+      if (!trigger) return;
+      const modal = document.createElement("div");
+      modal.id = "savingsCardModal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(4,14,11,.72);backdrop-filter:blur(6px);padding:20px;";
+      modal.innerHTML = `
+        <div style="width:min(860px,96vw);background:var(--surface,#0b1d17);border:1px solid var(--border,rgba(94,234,212,.22));border-radius:20px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);color:var(--ink,#ecfdf5);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div>
+              <strong style="font-size:16px;">算力泉 · 免费算力省钱战报卡片</strong>
+              <div style="font-size:12px;color:var(--ink-3,#94a3b8);margin-top:2px;">一键下载高清 SVG 战报图或复制小红书 / X 分享文案（零 Key 泄露，安全可晒）</div>
+            </div>
+            <button type="button" class="btn btn-xs" id="btnCloseSavingsModal">关闭</button>
+          </div>
+          <div id="savingsSvgWrap" style="border-radius:14px;overflow:hidden;border:1px solid var(--border,rgba(94,234,212,.18));background:#061612;min-height:220px;display:flex;align-items:center;justify-content:center;">
+            <span style="color:#86b7a7;font-size:13px;">正在生成实时战报卡片…</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px;">
+            <button type="button" class="btn btn-sm" id="btnCopyShareZh">复制中文文案（小红书/即刻）</button>
+            <button type="button" class="btn btn-sm" id="btnCopyShareEn">Copy English Post (X/Reddit)</button>
+            <a class="btn btn-sm btn-cta" id="btnDownloadSavingsSvg" href="/api/stats/savings-card?format=svg&download=1" download>下载高清战报图 (SVG)</a>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      let latestStats = null;
+
+      async function openModal() {
+        modal.style.display = "flex";
+        const wrap = $("savingsSvgWrap");
+        wrap.innerHTML = `<img src="/api/stats/savings-card?format=svg&_t=${Date.now()}" alt="TokenSpring Savings Card" style="width:100%;height:auto;display:block;" />`;
+        try {
+          latestStats = await api("/api/stats/savings-card");
+        } catch (e) {
+          toast("拉取战报统计失败：" + e.message, true);
+        }
+      }
+      trigger.addEventListener("click", openModal);
+      $("btnCloseSavingsModal").addEventListener("click", () => { modal.style.display = "none"; });
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
+      $("btnCopyShareZh").addEventListener("click", () => {
+        if (latestStats?.shareTextZh) copyText(latestStats.shareTextZh, "中文战报文案");
+      });
+      $("btnCopyShareEn").addEventListener("click", () => {
+        if (latestStats?.shareTextEn) copyText(latestStats.shareTextEn, "English Post");
+      });
+    })();
   </script>
 </body>
 </html>

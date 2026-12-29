@@ -1342,6 +1342,182 @@ class TokenSpringCoreTests(unittest.TestCase):
         self.assertIn("https://tokenspring.wodeapp.cn", llms_txt)
         self.assertIn("POST http://127.0.0.1:8789/mcp", llms_txt)
 
+    def test_cors_and_control_plane_origin_guard(self) -> None:
+        import serve
+
+        # Static trusted origin checks
+        self.assertTrue(serve.TokenSpringHandler._is_trusted_browser_origin(""))
+        self.assertTrue(serve.TokenSpringHandler._is_trusted_browser_origin("http://127.0.0.1:8789"))
+        self.assertTrue(serve.TokenSpringHandler._is_trusted_browser_origin("http://localhost:5173"))
+        self.assertTrue(serve.TokenSpringHandler._is_trusted_browser_origin("chrome-extension://abcdefghijklmnop"))
+        self.assertTrue(serve.TokenSpringHandler._is_trusted_browser_origin("tauri://localhost"))
+        self.assertFalse(serve.TokenSpringHandler._is_trusted_browser_origin("https://evil.example.com"))
+        self.assertFalse(serve.TokenSpringHandler._is_trusted_browser_origin("http://127.0.0.1.evil.com"))
+
+        # Live local server HTTP check: evil Origin must be rejected with 403 on control-plane /api/*
+        import http.client
+        import threading
+        from http.server import ThreadingHTTPServer
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), serve.TokenSpringHandler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            # 1. Cross-origin GET to /api/settings -> 403
+            c1 = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            c1.request("GET", "/api/settings", headers={"Origin": "https://evil.example.com"})
+            r1 = c1.getresponse()
+            r1.read()
+            self.assertEqual(r1.status, 403)
+            self.assertIsNone(r1.getheader("Access-Control-Allow-Origin"))
+            c1.close()
+
+            # 2. Cross-site POST to /api/billing/budget (CSRF) -> 403
+            c2 = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            c2.request(
+                "POST",
+                "/api/billing/budget",
+                body=b'{"paidFallbackEnabled":true}',
+                headers={"Content-Type": "application/json", "Sec-Fetch-Site": "cross-site"},
+            )
+            r2 = c2.getresponse()
+            r2.read()
+            self.assertEqual(r2.status, 403)
+            c2.close()
+
+            # 3. Same-origin / Chrome extension GET to /api/settings -> 200 with reflected Origin
+            c3 = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            ext_origin = "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            c3.request("GET", "/api/settings", headers={"Origin": ext_origin})
+            r3 = c3.getresponse()
+            r3.read()
+            self.assertEqual(r3.status, 200)
+            self.assertEqual(r3.getheader("Access-Control-Allow-Origin"), ext_origin)
+            c3.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_pool_atomic_write_0600_and_mtime_cache_isolation(self) -> None:
+        import os
+        import stat
+        import tempfile
+
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.clear_caches()
+
+                pool_store.save_pool_raw({"schemaVersion": 1, "accounts": []})
+                if os.name == "posix":
+                    mode = stat.S_IMODE(pool_store.POOL_PATH.stat().st_mode)
+                    self.assertEqual(mode, 0o600)
+
+                # Mutating returned dict must NOT poison cached copy
+                d1 = pool_store.load_pool_raw()
+                d1["accounts"].append({"id": "mutated_only_in_mem"})
+                d2 = pool_store.load_pool_raw()
+                self.assertEqual(len(d2["accounts"]), 0)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+            pool_store.clear_caches()
+
+    def test_keep_alive_direct_opener_reuses_sockets_and_handles_http_errors(self) -> None:
+        import ssl
+        import threading
+        import urllib.error
+        import urllib.request
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        class _H(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, fmt, *args):
+                return
+
+            def do_POST(self):
+                n = int(self.headers.get("Content-Length") or "0")
+                if n:
+                    self.rfile.read(n)
+                if self.path == "/429":
+                    b = b'{"error":{"message":"slow down"}}'
+                    self.send_response(429)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(b)))
+                    self.send_header("Connection", "keep-alive")
+                    self.end_headers()
+                    self.wfile.write(b)
+                    return
+                b = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(b)))
+                self.send_header("Connection", "keep-alive")
+                self.end_headers()
+                self.wfile.write(b)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), _H)
+        port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        opener = gateway_engine._PooledDirectOpener(ssl.create_default_context())
+        try:
+            for _ in range(5):
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/ok", data=b"{}", method="POST")
+                with opener.open(req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.read(), b'{"ok":true}')
+            st = opener.stats()
+            self.assertEqual(st["freshConnects"], 1)
+            self.assertGreaterEqual(st["keepAliveHits"], 4)
+
+            req429 = urllib.request.Request(f"http://127.0.0.1:{port}/429", data=b"{}", method="POST")
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                opener.open(req429, timeout=5)
+            self.assertEqual(ctx.exception.code, 429)
+        finally:
+            opener.close_all()
+            srv.shutdown()
+            srv.server_close()
+
+    def test_savings_card_stats_and_svg_never_leak_keys(self) -> None:
+        fake_pool = {
+            "accounts": [
+                {
+                    "id": "acc_s1",
+                    "providerId": "modelscope",
+                    "providerName": "ModelScope",
+                    "alias": "MS Free",
+                    "baseUrl": "https://api-inference.modelscope.cn/v1",
+                    "apiKey": "ms-ultra-secret-token-should-never-appear",
+                    "defaultModel": "Qwen/Qwen4-35B-A3B",
+                    "models": ["Qwen/Qwen4-35B-A3B"],
+                    "enabled": True,
+                    "inPool": True,
+                    "dailyLimit": 2000,
+                    "usedToday": 120,
+                    "totalCalls": 1500,
+                    "totalSuccess": 1485,
+                    "totalTokens": 2_500_000,
+                    "lastStatus": "healthy",
+                }
+            ]
+        }
+        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+            card = pool_store.compute_savings_card()
+            self.assertTrue(card["ok"])
+            self.assertEqual(card["totalCalls"], 1500)
+            self.assertGreater(card["estimatedSavedUsd"], 5.0)
+            self.assertIn("TokenSpring", card["shareTextEn"])
+            svg = pool_store.render_savings_card_svg(card)
+            self.assertTrue(svg.startswith("<svg"))
+            self.assertIn("2.50M", svg)
+            self.assertNotIn("ms-ultra-secret-token-should-never-appear", svg)
+            self.assertNotIn("ms-ultra-secret-token-should-never-appear", json.dumps(card, ensure_ascii=False))
+
 
 if __name__ == "__main__":
     unittest.main()

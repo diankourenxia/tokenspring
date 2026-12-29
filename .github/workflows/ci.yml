@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-tests:
+    name: Python (${{ matrix.os }} / py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit test suite
+        run: python -m unittest discover -s tests -v
+      - name: Verify recipes sync & custom provider drop-ins JSON validity
+        run: |
+          python -c "
+          import json, pathlib
+          for p in sorted(pathlib.Path('providers/custom.d').glob('*.json')):
+              data = json.loads(p.read_text(encoding='utf-8'))
+              assert data.get('providerId') and data.get('baseUrl'), f'Invalid custom provider: {p}'
+          r1 = json.loads(pathlib.Path('recipes/providers.json').read_text(encoding='utf-8'))
+          r2 = json.loads(pathlib.Path('chrome-extension/recipes.json').read_text(encoding='utf-8'))
+          assert r1 == r2, 'chrome-extension/recipes.json out of sync — run python3 scripts/sync_recipes.py'
+          print(f'Verified {len(list(pathlib.Path(\"providers/custom.d\").glob(\"*.json\")))} custom drop-ins & recipe sync.')
+          "
+
+  rust-gateway:
+    name: Rust Gateway (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-gateway
+      - name: Build & test Rust gateway
+        working-directory: rust-gateway
+        run: cargo test --locked || cargo test
