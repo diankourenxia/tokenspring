@@ -1,0 +1,27 @@
+{
+  "providerId": "iflytek-spark",
+  "name": "讯飞星火 Spark Lite",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "永久免费",
+  "planStyle": "plus",
+  "baseUrl": "https://spark-api-open.xf-yun.com/v1",
+  "portalUrl": "https://console.xfyun.cn/services/bm35",
+  "defaultModel": "lite",
+  "freeModels": [
+    "lite"
+  ],
+  "dailyLimit": 2000,
+  "rpmLimit": 30,
+  "quotaNote": "科大讯飞官方 Spark Lite 永久免费 OpenAI 兼容接口（国内直连低延迟，使用控制台 APIPassword 作为 Bearer Key）",
+  "localEnvKeys": [
+    "IFLYTEK_SPARK_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat"
+  ]
+}

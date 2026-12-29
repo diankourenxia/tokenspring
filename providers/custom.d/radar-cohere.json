@@ -1,0 +1,33 @@
+{
+  "providerId": "cohere",
+  "name": "Cohere Evaluation",
+  "region": "global",
+  "regionLabel": "海外官方",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "1000次/月",
+  "planStyle": "individual",
+  "baseUrl": "https://api.cohere.com/compatibility/v1",
+  "portalUrl": "https://dashboard.cohere.com/api-keys",
+  "defaultModel": "command-a-plus-05-2026",
+  "freeModels": [
+    "command-a-plus-05-2026",
+    "north-mini-code-1-0",
+    "command-a-reasoning-08-2025",
+    "command-a-03-2025"
+  ],
+  "dailyLimit": 100,
+  "rpmLimit": 20,
+  "quotaNote": "Cohere 官方免绑卡 Trial/Evaluation Key（每月 1,000 次免费调用，原生 OpenAI 兼容端点）",
+  "localEnvKeys": [
+    "COHERE_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

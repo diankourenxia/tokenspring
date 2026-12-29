@@ -1,0 +1,33 @@
+{
+  "providerId": "freeinference",
+  "name": "FreeInference (Harvard SEAS)",
+  "region": "global",
+  "regionLabel": "高校公益免费",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "学术公益",
+  "planStyle": "individual",
+  "baseUrl": "https://freeinference.org/v1",
+  "portalUrl": "https://freeinference.org/",
+  "defaultModel": "deepseek-v4-flash",
+  "freeModels": [
+    "deepseek-v4-flash",
+    "glm-5.3-flash",
+    "qwen4-35b-a3b",
+    "qwen3.6-35b"
+  ],
+  "dailyLimit": 400,
+  "rpmLimit": 15,
+  "quotaNote": "哈佛 SEAS 发起的学术公益免费推理接口（免绑卡），提供 DeepSeek V4 Flash / GLM 5.3 Flash / Qwen4 35B",
+  "localEnvKeys": [
+    "FREEINFERENCE_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

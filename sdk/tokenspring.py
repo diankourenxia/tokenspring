@@ -529,6 +529,41 @@ class TokenSpringClient:
         data, _ = self._request("GET", f"/api/reviews?limit={int(limit)}", timeout=timeout)
         return data
 
+    def discovery_status(self, *, timeout: float = 10.0) -> dict[str, Any]:
+        data, _ = self._request("GET", "/api/discovery/status", timeout=timeout)
+        return data
+
+    def run_discovery(
+        self,
+        *,
+        sync_connected: bool = True,
+        probe_new_models: bool = True,
+        auto_enroll_keyless: bool = True,
+        save_digest: bool = False,
+        timeout: float = 120.0,
+    ) -> dict[str, Any]:
+        data, _ = self._request(
+            "POST",
+            "/api/discovery/run",
+            body={
+                "syncConnected": bool(sync_connected),
+                "probeNewModels": bool(probe_new_models),
+                "autoEnrollKeyless": bool(auto_enroll_keyless),
+                "saveDigest": bool(save_digest),
+            },
+            timeout=timeout,
+        )
+        return data
+
+    def activate_discovered(self, provider_id: str, *, enroll_if_keyless: bool = True, timeout: float = 15.0) -> dict[str, Any]:
+        data, _ = self._request(
+            "POST",
+            "/api/discovery/activate",
+            body={"providerId": str(provider_id), "enrollIfKeyless": bool(enroll_if_keyless)},
+            timeout=timeout,
+        )
+        return data
+
 
 def create_client(
     base_url: str | None = None,

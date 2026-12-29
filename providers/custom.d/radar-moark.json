@@ -1,0 +1,29 @@
+{
+  "providerId": "moark",
+  "name": "魔乐社区 Moark (Gitee AI)",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "国内免费",
+  "planStyle": "plus",
+  "baseUrl": "https://api.moark.com/v1",
+  "portalUrl": "https://moark.com/dashboard/settings/tokens",
+  "defaultModel": "deepseek-v4-flash-0731",
+  "freeModels": [
+    "deepseek-v4-flash-0731"
+  ],
+  "dailyLimit": 300,
+  "rpmLimit": 15,
+  "quotaNote": "Gitee AI / 魔乐社区国内直连免费推理额度，含 DeepSeek V4 Flash",
+  "localEnvKeys": [
+    "MOARK_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

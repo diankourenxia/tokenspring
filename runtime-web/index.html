@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>算力泉 TokenSpring · 免费大模型全景图鉴与 MCP 接入中心</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="ts-topbar">
+    <div class="ts-topbar-inner">
+      <a class="ts-brand" href="#top">
+        <span class="ts-brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="21" r="9" stroke="currentColor" stroke-opacity="0.38" stroke-width="2" />
+            <circle cx="16" cy="21" r="5" stroke="currentColor" stroke-opacity="0.72" stroke-width="2" />
+            <path d="M16 5c2.8 4 5 7.2 5 10a5 5 0 1 1-10 0c0-2.8 2.2-6 5-10z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="ts-brand-text">
+          <strong>算力泉 TokenSpring</strong>
+          <span>免费大模型全景图鉴 &amp; MCP 网关</span>
+        </span>
+      </a>
+      <nav class="ts-nav" aria-label="页面导航">
+        <a class="ts-nav-link" href="#catalog">免费模型图鉴</a>
+        <a class="ts-nav-link" href="#connect">MCP 与路径接入</a>
+        <a class="ts-nav-link" href="#retired">避坑清单</a>
+      </nav>
+      <div class="ts-top-actions">
+        <a class="ts-btn ts-btn-primary" href="https://github.com/diankourenxia/tokenspring" target="_blank" rel="noopener">GitHub 开源仓</a>
+        <button class="ts-btn" type="button" id="btnToggleTheme">深浅切换</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ts-wrap" id="top">
+    <section class="ts-hero">
+      <div class="ts-hero-main">
+        <div class="ts-kicker">开源零依赖本地聚流网关 · OpenAI + Anthropic + MCP 三协议</div>
+        <h1>一页看全所有真免费大模型，三分钟通过 MCP 与 API 接入</h1>
+        <p class="ts-hero-desc">
+          算力泉 TokenSpring 将全网实测可用的国内直连、海外官方与免 Key 免费大模型聚合成统一本机网关（<code>http://127.0.0.1:8789</code>），内置 S/A 质量分级门禁、429 自动秒切与付费避坑过滤。
+        </p>
+        <div class="ts-hero-cta">
+          <button class="ts-btn ts-btn-primary" type="button" id="btnHeroClone">复制一键部署命令</button>
+          <a class="ts-btn" href="#connect">查看 MCP 配置与路径</a>
+          <button class="ts-btn" type="button" id="btnCopyCatalogMd">导出 Markdown 清单</button>
+        </div>
+      </div>
+      <div class="ts-hero-meta" id="tsMetaCard">
+        <div class="ts-meta-line"><span>开源仓库</span><a href="https://github.com/diankourenxia/tokenspring" target="_blank" rel="noopener">github.com/diankourenxia/tokenspring</a></div>
+        <div class="ts-meta-line"><span>OpenAI 网关</span><code>http://127.0.0.1:8789/v1</code></div>
+        <div class="ts-meta-line"><span>Anthropic 网关</span><code>http://127.0.0.1:8789/v1/messages</code></div>
+        <div class="ts-meta-line"><span>MCP HTTP</span><code>POST http://127.0.0.1:8789/mcp</code></div>
+        <div class="ts-meta-line"><span>MCP Stdio</span><code>python3 mcp_server.py</code></div>
+        <div class="ts-meta-line"><span>快照更新时间</span><span id="tsSnapshotTime">加载中...</span></div>
+      </div>
+    </section>
+
+    <section id="catalog" class="ts-section">
+      <div class="ts-kpi-grid" id="tsKpiGrid"></div>
+
+      <div class="ts-sc-grid" id="tsScenarioGrid" role="group" aria-label="按使用场景快速筛选"></div>
+
+      <div class="ts-toolbar">
+        <div class="ts-vswitch" id="tsViewSwitch" role="group" aria-label="视图切换">
+          <button class="ts-vbtn active" type="button" data-view="family">按模型家族</button>
+          <button class="ts-vbtn" type="button" data-view="platform">按平台卡片</button>
+          <button class="ts-vbtn" type="button" data-view="table">横向对比表</button>
+        </div>
+        <input class="ts-search" id="tsSearch" type="search" placeholder="搜模型、家族或平台（deepseek / glm / qwen / 120b）" autocomplete="off" />
+        <div class="ts-pills" id="tsRegionPills">
+          <button class="ts-pill active" type="button" data-region="all">全部线路</button>
+          <button class="ts-pill" type="button" data-region="cn">国内直连</button>
+          <button class="ts-pill" type="button" data-region="global">海外与聚合</button>
+          <button class="ts-pill" type="button" data-region="keyless">免 Key</button>
+        </div>
+        <div class="ts-pills" id="tsTierPills">
+          <button class="ts-pill active" type="button" data-tier="SA">S / A 可用</button>
+          <button class="ts-pill" type="button" data-tier="S">仅 S 级旗舰</button>
+          <button class="ts-pill" type="button" data-tier="ALL">含 B 级兜底</button>
+        </div>
+      </div>
+
+      <div id="tsCatalogRoot"></div>
+    </section>
+
+    <section id="connect" class="ts-section">
+      <div class="ts-sec-head">
+        <div>
+          <h2>MCP 接入、暴露路径与 GitHub 开源地址</h2>
+          <p>支持任意支持 MCP 协议的客户端（Cursor / Claude Desktop / Windsurf / Antigravity / Cline）及所有 OpenAI / Anthropic 生态工具零成本直连。</p>
+        </div>
+        <div class="ts-sec-actions">
+          <a class="ts-btn ts-btn-primary" href="https://github.com/diankourenxia/tokenspring" target="_blank" rel="noopener">访问 GitHub</a>
+          <button class="ts-btn" type="button" id="btnCopyGitUrl">复制 Git 地址</button>
+        </div>
+      </div>
+
+      <div class="ts-dev-grid">
+        <article class="ts-card">
+          <div class="ts-card-head">
+            <div>
+              <h3>1. 一键部署与启动</h3>
+              <p>纯 Python 3.10+ 标准库，无需 pip 安装任何依赖。</p>
+            </div>
+            <button class="ts-act" type="button" id="btnCopyDeploy">复制命令</button>
+          </div>
+          <pre class="ts-code" id="codeDeploy"></pre>
+        </article>
+
+        <article class="ts-card">
+          <div class="ts-card-head">
+            <div>
+              <h3>2. MCP 客户端配置（Stdio / HTTP 双协议）</h3>
+              <p>直接粘贴至 <code>mcp.json</code>，即可调用 6 个免费算力与模型目录工具。</p>
+            </div>
+            <div class="ts-inline-btns">
+              <button class="ts-act active" type="button" data-mcptab="stdio">Stdio 配置</button>
+              <button class="ts-act" type="button" data-mcptab="http">HTTP JSON-RPC</button>
+              <button class="ts-act" type="button" id="btnCopyMcp">复制</button>
+            </div>
+          </div>
+          <pre class="ts-code" id="codeMcp"></pre>
+        </article>
+      </div>
+
+      <div class="ts-dev-grid ts-mt-16">
+        <article class="ts-card">
+          <div class="ts-card-head">
+            <div>
+              <h3>3. MCP 工具清单（6 个零依赖工具）</h3>
+              <p>对应本机 <code>GET /api/mcp/tools</code> 与 <code>python3 mcp_server.py</code>。</p>
+            </div>
+          </div>
+          <div class="ts-tool-list" id="tsMcpToolsList"></div>
+        </article>
+
+        <article class="ts-card">
+          <div class="ts-card-head">
+            <div>
+              <h3>4. 对外暴露核心路径与虚拟路由</h3>
+              <p>点击任意路径或虚拟路由名即可复制到剪贴板。</p>
+            </div>
+          </div>
+          <div class="ts-ep-list" id="tsEndpointsList"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="retired" class="ts-section">
+      <div class="ts-dev-grid">
+        <article class="ts-card ts-card-retired">
+          <div class="ts-card-head">
+            <div>
+              <h3>已实测屏蔽的付费 / 限次平台</h3>
+              <p>以下平台经实机探测已停止免费 API 或要求强制充值，算力泉自动过滤避免浪费时间。</p>
+            </div>
+            <span class="ts-tag ts-tag-danger" id="tsRetiredCount">0 家</span>
+          </div>
+          <div id="tsRetiredList"></div>
+        </article>
+
+        <article class="ts-card ts-card-unclaimed">
+          <div class="ts-card-head">
+            <div>
+              <h3>更多收录的真免费备选平台</h3>
+              <p>支持通过热插拔配置目录 <code>providers/custom.d/</code> 一键扩充接入。</p>
+            </div>
+            <span class="ts-tag ts-tag-sky" id="tsUnclaimedCount">0 家</span>
+          </div>
+          <div id="tsUnclaimedList"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ts-footer">
+    <div>算力泉 TokenSpring · MIT 开源协议 · <a href="https://github.com/diankourenxia/tokenspring" target="_blank" rel="noopener">https://github.com/diankourenxia/tokenspring</a></div>
+    <div>公开展示页零个人密钥，所有免费额度均由用户在本机独立配置与管理。</div>
+  </footer>
+
+  <div class="ts-notice" id="tsNotice" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

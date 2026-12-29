@@ -1,0 +1,33 @@
+{
+  "providerId": "vaaya",
+  "name": "Vaaya Free API",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "20万Tok/天",
+  "planStyle": "pro",
+  "baseUrl": "https://vaaya.ai/api/llm/v1",
+  "portalUrl": "https://vaaya.ai/free-llm-api/key",
+  "defaultModel": "deepseek/deepseek-v4.1-flash:free",
+  "freeModels": [
+    "deepseek/deepseek-v4.1-flash:free",
+    "openai/gpt-oss-120b:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "openai/gpt-oss-20b:free"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 30,
+  "quotaNote": "永久免费、免绑卡：每天 200,000 Token + 30 RPM，含 DeepSeek V4.1 Flash / GPT-OSS 120B / Gemma 4",
+  "localEnvKeys": [
+    "VAAYA_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

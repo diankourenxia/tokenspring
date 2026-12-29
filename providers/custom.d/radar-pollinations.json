@@ -1,0 +1,28 @@
+{
+  "providerId": "pollinations",
+  "name": "Pollinations AI",
+  "region": "global",
+  "regionLabel": "海外免Key",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "免Key免费",
+  "planStyle": "free",
+  "baseUrl": "https://text.pollinations.ai/openai",
+  "portalUrl": "https://enter.pollinations.ai/",
+  "defaultModel": "openai-fast",
+  "freeModels": [
+    "openai-fast"
+  ],
+  "dailyLimit": 300,
+  "rpmLimit": 1,
+  "quotaNote": "Pollinations 官方匿名免费接口（免Key直调，底层路由 Nemotron-Lightning-3.5-30B-A3B，单IP每45秒1次）",
+  "localEnvKeys": [
+    "POLLINATIONS_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding"
+  ]
+}

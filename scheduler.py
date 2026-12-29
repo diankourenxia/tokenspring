@@ -98,6 +98,8 @@ def infer_request_priority(
     mod = str(requested_model or "").strip().lower()
     if mod in ("auto:agent", "auto:agent-smart") or mod.startswith(("claude-", "gpt-5", "o3", "o4", "codex")):
         return PRIORITY_HIGH, "high"
+    if mod == "auto:daily-free":
+        return PRIORITY_LOW, "low"
     return PRIORITY_NORMAL, "normal"
 
 

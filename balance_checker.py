@@ -105,6 +105,51 @@ PROVIDER_GUIDES: dict[str, dict[str, str]] = {
         "loginSteps": "点「去充值 / 官网」登录后创建 API Key → 粘贴回来即可实时查询余额并接入",
         "keyHint": "一般以 sk- 开头",
     },
+    "blockrun": {
+        "shortPitch": "免注册免 Key 匿名免费池 · 含 Nemotron 3.5 / 3 Ultra",
+        "loginSteps": "无需注册，系统已自动以 no-key 免密模式接入",
+        "keyHint": "免 Key（填 no-key 即可）",
+    },
+    "pollinations": {
+        "shortPitch": "免注册免 Key 匿名免费池 · Nemotron 3.5 30B",
+        "loginSteps": "无需注册，系统已自动以 no-key 免密模式接入（45秒/次温和轮转）",
+        "keyHint": "免 Key（填 no-key 即可）",
+    },
+    "amd-token-factory": {
+        "shortPitch": "AMD 中国开发者平台 · 国内直连免绑卡每日免费额度",
+        "loginSteps": "点「去官网」登录 AMD 中国站 → Token Factory 复制 API Key → 粘贴授权",
+        "keyHint": "sk- 或 amd- 开头",
+    },
+    "iflytek-spark": {
+        "shortPitch": "讯飞星火 Spark Lite · 国内直连永久免费",
+        "loginSteps": "点「去官网」登录讯飞开放平台 → Spark Lite 复制 APIPassword → 粘贴授权",
+        "keyHint": "APIPassword 字符串",
+    },
+    "sensenova": {
+        "shortPitch": "商汤日日新 · 国内直连低延迟免费层",
+        "loginSteps": "点「去官网」登录商汤开放平台 → 创建 API Key → 粘贴授权",
+        "keyHint": "API Key 字符串",
+    },
+    "aihubmix": {
+        "shortPitch": "36+ 免费编程/推理模型（-free 专区）· 免绑卡",
+        "loginSteps": "点「去官网」邮箱或 GitHub 登录 → 令牌页新建 Key → 粘贴授权（只调 -free 模型）",
+        "keyHint": "一般以 sk- 开头",
+    },
+    "vaaya": {
+        "shortPitch": "每天 20 万 Token 永久免费 · 免绑卡 · DeepSeek/Gemma 4",
+        "loginSteps": "点「去官网」免绑卡注册 → 生成免费 API Key → 粘贴授权",
+        "keyHint": "vaaya_ 或 sk- 开头",
+    },
+    "runcrate": {
+        "shortPitch": "GitHub 一键登录免绑卡 · DeepSeek V4.1 / GLM 5.3 / Qwen 3.8",
+        "loginSteps": "点「去官网」用 GitHub 登录 → API Keys 生成 rc_live_ 密钥 → 粘贴回来自动识别",
+        "keyHint": "以 rc_live_ 开头",
+    },
+    "cohere": {
+        "shortPitch": "Cohere 官方免绑卡 Trial Key · 每月 1,000 次免费",
+        "loginSteps": "点「去官网」登录 Cohere Dashboard → 复制默认 Trial API Key → 粘贴授权",
+        "keyHint": "40位字母数字 Trial Key",
+    },
 }
 
 
@@ -133,6 +178,18 @@ def detect_provider_from_key(api_key: str) -> str | None:
         return "cerebras"
     if k.startswith("ark-"):
         return "volcengine-ark"
+    if k.startswith("rc_live_"):
+        return "runcrate"
+    if k.startswith("rc-"):
+        return "amd-token-factory"
+    if k.startswith("vaaya_"):
+        return "vaaya"
+    if k.startswith("vck_"):
+        return "vercel-ai-gateway"
+    if k.startswith("mstrl_"):
+        return "mistral"
+    if k.startswith(("cfut_", "cfat_")):
+        return "cloudflare-workers-ai"
     if re.match(r"^[0-9a-fA-F]{32}\.[A-Za-z0-9_-]{8,}$", k):
         return "zhipu"
     return None
@@ -403,6 +460,17 @@ def classify_probe_error(status_code: int, err_text: str, provider_id: str = "")
             "backoffMaxSec": 86400,
             "actionUrl": portal_url,
         }
+    # Treat transient per-minute/per-IP free-tier rate limits that return HTTP 402 (e.g. Pollinations FREE_LIMIT / Retry after)
+    # as rate_limited rather than permanently exhausted!
+    if st == 402 and any(k in low for k in ("free_limit", "retry after", "every 45 seconds", "rate limit")):
+        return {
+            "category": "rate_limited",
+            "shortLabel": "免费匿名频控(稍后自动恢复)",
+            "isHardFailure": False,
+            "backoffBaseSec": 90,
+            "backoffMaxSec": 1800,
+            "actionUrl": "",
+        }
     if st == 402 or "pre-paid" in low or "insufficient" in low or "quota exceeded" in low or "out of credits" in low or "余额不足" in err_s:
         return {
             "category": "quota_exhausted",
@@ -431,8 +499,8 @@ def classify_probe_error(status_code: int, err_text: str, provider_id: str = "")
             "backoffMaxSec": 86400,
             "actionUrl": portal_url,
         }
-    if st == 429 or "429" in err_s or "rate limit" in low:
-        if any(k in low for k in ("free usage limit", "daily", "limit reached", "monthly")):
+    if st == 429 or "429" in err_s or "rate limit" in low or (st == 422 and any(k in low for k in ("key limit exceeded", "daily limit", "limit exceeded", "quota"))):
+        if any(k in low for k in ("free usage limit", "daily", "limit reached", "monthly", "key limit exceeded")):
             return {
                 "category": "quota_limit_429",
                 "shortLabel": "免费额度达周期上限(429)",
@@ -927,16 +995,25 @@ def quick_authorize(payload: dict[str, Any]) -> dict[str, Any]:
             results.append({"ok": False, "maskedKey": pool_store.mask_secret(key_val), "error": "无法自动识别厂商，请点对应平台卡片里的「粘 Key 授权」"})
             continue
         preset = pool_store.PRESET_BY_ID.get(pid) or pool_store.PRESET_BY_ID["custom"]
-        up = pool_store.upsert_account(
-            {
-                "providerId": pid,
-                "alias": alias_override or f"{preset['name']} · 免费号",
-                "apiKey": key_val,
-                "inPool": True,
-                "enabled": True,
-                "priority": 90,
-            }
-        )
+        acct_patch: dict[str, Any] = {
+            "providerId": pid,
+            "alias": alias_override or f"{preset['name']} · 免费号",
+            "apiKey": key_val,
+            "inPool": True,
+            "enabled": True,
+            "priority": 90,
+        }
+        if pid == "cloudflare-workers-ai" and "{ACCOUNT_ID}" in str(preset.get("baseUrl") or ""):
+            cf_acct = ""
+            env_sec = pool_store.read_local_env_secrets()
+            for ek in ("CLOUDFLARE_ACCOUNT_ID", "CF_ACCOUNT_ID", "R2_ACCOUNT_ID"):
+                v = str(env_sec.get(ek) or "").strip()
+                if re.fullmatch(r"[0-9a-fA-F]{32}", v):
+                    cf_acct = v
+                    break
+            if cf_acct:
+                acct_patch["baseUrl"] = str(preset["baseUrl"]).replace("{ACCOUNT_ID}", cf_acct)
+        up = pool_store.upsert_account(acct_patch)
         if not up.get("ok"):
             results.append({"ok": False, "providerId": pid, "error": up.get("error")})
             continue
@@ -1077,27 +1154,54 @@ def build_agent_manifest() -> dict[str, Any]:
     )
     copy_prompt = (
         "你可以直接调用我本机的「算力泉 TokenSpring」大模型聚流池，免费优先且自动轮询切号：\n"
-        f"- Base URL: {gateway_url}\n"
+        f"- Base URL (OpenAI 兼容): {gateway_url}\n"
+        "- Anthropic 兼容端点: http://127.0.0.1:8789/v1/messages\n"
+        "- MCP 接入: HTTP JSON-RPC POST http://127.0.0.1:8789/mcp | 工具清单 GET http://127.0.0.1:8789/api/mcp/tools | Stdio: python3 mcp_server.py\n"
         f"- API Key: {api_key} (本机免密直连)\n"
-        "- 纯免费路由 Model: auto:free（严格只用免费通道，绝不花钱；国内直连用 auto:cn-free）\n"
+        "- 纯免费路由 Model: auto:free（默认 A 级及以上；高要求 S 级旗舰用 auto:strong；国内直连用 auto:cn-free；精确指定用 provider::model）\n"
         "- Agent 强工具调用路由 Model: auto:agent（高上下文 + 强 Function Calling，剔除小模型；claude-*/gpt-5* 自动映射）\n"
         f"- 免费优先+低价付费兜底 Model: auto:smart（{smart_note}）\n"
+        "- 免费模型全景清单: GET http://127.0.0.1:8789/api/models/catalog (?format=json|md) | 页面 http://127.0.0.1:8789/#models\n"
         "- 批量并发接口: POST http://127.0.0.1:8789/api/batch/start\n"
-        "- 每日利用率复盘: GET http://127.0.0.1:8789/api/review/daily (?format=json|md&date=YYYY-MM-DD)\n"
-        "- 全局 CLI: tokenspring status | ask | batch | review | models\n"
         "- 实时可用额度清单: GET http://127.0.0.1:8789/llms.txt\n"
+        "- 在线展示站: https://tokenspring.wodeapp.cn\n"
+        "- 开源 GitHub: https://github.com/diankourenxia/tokenspring\n"
         "当前已实测可用的通道：\n"
         f"{avail_lines}"
     )
 
+    mcp_script_path = str((Path(__file__).resolve().parent / "mcp_server.py"))
     return {
         "ok": True,
         "service": "TokenSpring · 算力泉",
         "updatedAt": pool_store.iso_now(),
+        "gitRepo": "https://github.com/diankourenxia/tokenspring",
+        "publicShowcaseUrl": "https://tokenspring.wodeapp.cn",
         "gatewayBaseUrl": gateway_url,
         "chatEndpoint": f"{gateway_url}/chat/completions",
         "anthropicMessagesEndpoint": "http://127.0.0.1:8789/v1/messages",
         "modelsEndpoint": f"{gateway_url}/models",
+        "modelCatalogEndpoint": "http://127.0.0.1:8789/api/models/catalog",
+        "modelCatalogMarkdownEndpoint": "http://127.0.0.1:8789/api/models/catalog?format=md",
+        "modelShowcaseUi": "http://127.0.0.1:8789/#models",
+        "qualityAuditEndpoint": "http://127.0.0.1:8789/api/quality/audit",
+        "discoveryStatusEndpoint": "http://127.0.0.1:8789/api/discovery/status",
+        "mcpHttpEndpoint": "http://127.0.0.1:8789/mcp",
+        "mcpToolsEndpoint": "http://127.0.0.1:8789/api/mcp/tools",
+        "mcp": {
+            "serverName": "tokenspring-mcp",
+            "httpEndpoint": "http://127.0.0.1:8789/mcp",
+            "toolsEndpoint": "http://127.0.0.1:8789/api/mcp/tools",
+            "stdioCommand": ["python3", mcp_script_path],
+            "cursorConfigSnippet": {
+                "mcpServers": {
+                    "tokenspring": {
+                        "command": "python3",
+                        "args": [mcp_script_path],
+                    }
+                }
+            },
+        },
         "batchStartEndpoint": "http://127.0.0.1:8789/api/batch/start",
         "arenaEndpoint": "http://127.0.0.1:8789/api/arena/run",
         "alertsEndpoint": "http://127.0.0.1:8789/api/alerts",
@@ -1130,10 +1234,17 @@ def render_llms_txt() -> str:
         "# TokenSpring (算力泉) — Local Free LLM Pool for AI Agents",
         "",
         f"Updated: {m['updatedAt']}",
+        f"GitHub Repository: {m['gitRepo']}",
+        f"Public Showcase Site: {m['publicShowcaseUrl']}",
         f"OpenAI-Compatible Base URL: {m['gatewayBaseUrl']} (true SSE streaming + tools/response_format supported)",
         f"Anthropic-Compatible Endpoint: {m['anthropicMessagesEndpoint']} (Claude Code ready: ANTHROPIC_BASE_URL=http://127.0.0.1:8789)",
+        f"MCP Endpoint (HTTP JSON-RPC 2.0): POST {m['mcpHttpEndpoint']} | Tools: GET {m['mcpToolsEndpoint']}",
+        f"MCP Server (Stdio): python3 {m['mcp']['stdioCommand'][1]}",
+        f"Free Model Showcase & Catalog: {m['modelShowcaseUi']} | JSON: GET {m['modelCatalogEndpoint']} | Markdown: GET {m['modelCatalogMarkdownEndpoint']}",
+        f"Quality Audit & Discovery: GET {m['qualityAuditEndpoint']} | GET {m['discoveryStatusEndpoint']}",
         f"API Key: {m['apiKey']} (auth required: {m['requireAuth']})",
-        "Recommended Model: auto:free (auto round-robin across all healthy free channels with 429 failover)",
+        "Recommended Model: auto:free (S/A quality gated round-robin across all healthy free channels with 429 failover)",
+        "Flagship Only Model: auto:strong (strictly S-tier flagship free models; exact targeting via provider::model)",
         "Agent / Multi-Tool Model: auto:agent (strong tool-calling + large-context free channels only; claude-*/gpt-5*/o3* auto-alias here)",
         "Domestic Low-Latency Model: auto:cn-free",
         f"Scheduler & Congestion Control: GET {m['schedulerEndpoint']} (send header X-TokenSpring-Priority: high|normal|low)",

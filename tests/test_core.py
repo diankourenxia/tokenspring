@@ -26,7 +26,10 @@ import balance_checker
 import cdp_claim_engine
 import cli_bridge
 import daily_review
+import discovery_engine
 import gateway_engine
+import mcp_server
+import model_quality
 import pool_store
 import radar_bridge
 import scheduler
@@ -42,6 +45,12 @@ class TokenSpringCoreTests(unittest.TestCase):
         self.assertEqual(balance_checker.detect_provider_from_key("nvapi-" + "1234567890abcdef1234567890abcdef"), "nvidia-nim")
         self.assertEqual(balance_checker.detect_provider_from_key("AIza" + "SyD1234567890abcdefghijklmnopqrstu"), "gemini")
         self.assertEqual(balance_checker.detect_provider_from_key("ark-" + "12345678-1234-1234-1234-1234567890ab"), "volcengine-ark")
+        self.assertEqual(balance_checker.detect_provider_from_key("rc_live_" + "abcdef1234567890abcdef1234567890"), "runcrate")
+        self.assertEqual(balance_checker.detect_provider_from_key("rc-" + "abcdef1234567890abcdef1234567890abcdef1234567890"), "amd-token-factory")
+        self.assertEqual(balance_checker.detect_provider_from_key("vaaya_" + "abcdef1234567890abcdef1234567890"), "vaaya")
+        self.assertEqual(balance_checker.detect_provider_from_key("vck_" + "abcdef1234567890abcdef1234567890"), "vercel-ai-gateway")
+        self.assertEqual(balance_checker.detect_provider_from_key("mstrl_" + "abcdef1234567890abcdef1234567890"), "mistral")
+        self.assertEqual(balance_checker.detect_provider_from_key("cfut_" + "abcdef1234567890abcdef1234567890"), "cloudflare-workers-ai")
         self.assertEqual(balance_checker.detect_provider_from_key("331a0d1234567890abcdef1234567890.AbCdEf12345"), "zhipu")
 
     def test_secret_masking_never_exposes_plaintext(self) -> None:
@@ -79,6 +88,8 @@ class TokenSpringCoreTests(unittest.TestCase):
     def test_auto_free_excludes_paid_only_providers(self) -> None:
         self.assertTrue(gateway_engine._is_paid_only_provider("deepseek"))
         self.assertTrue(gateway_engine._is_paid_only_provider("moonshot"))
+        self.assertTrue(gateway_engine._is_paid_only_provider("runcrate"))
+        self.assertTrue(gateway_engine._is_paid_only_provider("mistral"))
         self.assertFalse(gateway_engine._is_paid_only_provider("tencent-tokenhub"))
         self.assertFalse(gateway_engine._is_paid_only_provider("siliconflow"))
         self.assertFalse(gateway_engine._is_paid_only_provider("groq"))
@@ -243,7 +254,10 @@ class TokenSpringCoreTests(unittest.TestCase):
                 }),
             ]
         }
-        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+        with (
+            mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool),
+            mock.patch.object(pool_store, "load_settings", return_value={"minModelQualityTier": "B", "blockedModelPatterns": []}),
+        ):
             cands = gateway_engine._select_candidates("auto:cn-free", strategy="priority_round_robin")
             ids = [c[0]["id"] for c in cands]
             self.assertEqual(ids[0], "acc_fast")
@@ -524,9 +538,10 @@ class TokenSpringCoreTests(unittest.TestCase):
 
     def test_custom_dropins_and_nvidia_preset_modernized(self) -> None:
         pool_store.reload_custom_provider_presets()
-        self.assertIn("kilo-code", pool_store.PRESET_BY_ID)
-        self.assertIn("ovhcloud-ai-endpoints", pool_store.PRESET_BY_ID)
-        self.assertEqual(pool_store.PRESET_BY_ID["nvidia-nim"]["defaultModel"], "qwen/qwen4-35b-a3b")
+        for pid in ("kilo-code", "ovhcloud-ai-endpoints", "blockrun", "pollinations", "amd-token-factory", "iflytek-spark", "vaaya", "runcrate", "aihubmix"):
+            self.assertIn(pid, pool_store.PRESET_BY_ID)
+        self.assertIn("nemotron", pool_store.PRESET_BY_ID["nvidia-nim"]["defaultModel"])
+        self.assertIn("qwen/qwen4-35b-a3b", pool_store.PRESET_BY_ID["nvidia-nim"]["freeModels"])
 
     def test_streaming_emits_route_headers_openai_and_anthropic(self) -> None:
         sse_lines = [
@@ -722,7 +737,10 @@ class TokenSpringCoreTests(unittest.TestCase):
                 }),
             ]
         }
-        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+        with (
+            mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool),
+            mock.patch.object(pool_store, "load_settings", return_value={"minModelQualityTier": "B", "blockedModelPatterns": []}),
+        ):
             # Normal small prompt with daily_quota_first -> daily-reset (modelscope/groq) BEFORE expiring grant (ark) & permanent (sf)
             c_small = gateway_engine._select_candidates("auto:free", strategy="daily_quota_first", estimated_tokens=200)
             pids_small = [c[0]["providerId"] for c in c_small]
@@ -988,6 +1006,332 @@ class TokenSpringCoreTests(unittest.TestCase):
                 self.assertEqual(cands[0][0]["id"], "acc_idle")
         finally:
             scheduler.SCHEDULER.reset_for_tests()
+
+    def test_auto_daily_free_strictly_daily_reset_only_and_low_priority(self) -> None:
+        fake_pool = {
+            "accounts": [
+                pool_store._normalize_account({
+                    "id": "acc_daily",
+                    "providerId": "groq",
+                    "apiKey": "gsk_" + "daily1234567890123456789",
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_exp",
+                    "providerId": "tencent-tokenhub",
+                    "apiKey": "th_" + "exp12345678901234567890",
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_perm",
+                    "providerId": "zhipu",
+                    "apiKey": "zp_" + "perm1234567890123456789",
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_paid",
+                    "providerId": "deepseek",
+                    "apiKey": "sk-" + "paid1234567890123456789",
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+            ]
+        }
+        with mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool):
+            cands = gateway_engine._select_candidates("auto:daily-free", strategy="daily_quota_first")
+            cand_ids = [c[0]["id"] for c in cands]
+            self.assertEqual(cand_ids, ["acc_daily"])
+        self.assertEqual(
+            scheduler.infer_request_priority(requested_model="auto:daily-free"),
+            (scheduler.PRIORITY_LOW, "low"),
+        )
+
+    def test_pollinations_402_free_limit_and_runcrate_key_detection(self) -> None:
+        self.assertEqual(balance_checker.detect_provider_from_key("rc_live_" + "abcdef1234567890abcdef1234"), "runcrate")
+        diag = balance_checker.classify_probe_error(
+            402,
+            'HTTP 402: {"status":402,"error":{"code":"FREE_LIMIT","message":"Free limit reached: 1 reply every 45 seconds"}}',
+            "pollinations",
+        )
+        self.assertEqual(diag["category"], "rate_limited")
+        self.assertFalse(diag["isHardFailure"])
+        for cn_host in ("developer.amd.com.cn", "xf-yun.com", "sensenova.cn", "qnaigc.com", "moark.com"):
+            self.assertIn(cn_host, gateway_engine.DIRECT_CN_HOSTS)
+
+    def test_discovery_engine_connected_sync_and_keyless_auto_enroll(self) -> None:
+        orig_data = pool_store.DATA_DIR
+        orig_pool = pool_store.POOL_PATH
+        orig_settings = pool_store.SETTINGS_PATH
+        orig_custom = pool_store.CUSTOM_PROVIDERS_DIR
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                td_p = Path(td)
+                pool_store.DATA_DIR = td_p / "data"
+                pool_store.POOL_PATH = pool_store.DATA_DIR / "pool.json"
+                pool_store.SETTINGS_PATH = pool_store.DATA_DIR / "settings.json"
+                pool_store.CUSTOM_PROVIDERS_DIR = td_p / "custom.d"
+                pool_store.DATA_DIR.mkdir(parents=True, exist_ok=True)
+                pool_store.CUSTOM_PROVIDERS_DIR.mkdir(parents=True, exist_ok=True)
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                pool_store.upsert_account({
+                    "providerId": "groq",
+                    "apiKey": "gsk_" + "disc1234567890abcdef12345678",
+                    "defaultModel": "llama-3.3-70b-versatile",
+                    "models": ["llama-3.3-70b-versatile"],
+                    "inPool": True,
+                })
+                # Paid-only deepseek must NEVER be auto-synced with discovered models
+                pool_store.upsert_account({
+                    "providerId": "deepseek",
+                    "apiKey": "sk-" + "paid1234567890abcdef12345678",
+                    "defaultModel": "deepseek-chat",
+                    "models": ["deepseek-chat"],
+                    "inPool": True,
+                })
+
+                fake_catalogs = {
+                    "mvalentsev_catalog": {
+                        "ok": True,
+                        "count": 3,
+                        "providers": {
+                            "groq": {
+                                "providerId": "groq",
+                                "name": "Groq",
+                                "baseUrl": "https://api.groq.com/openai/v1",
+                                "isKeyless": False,
+                                "cnDirect": False,
+                                "envKeys": ["GROQ_API_KEY"],
+                                "models": ["qwen/qwen3.8-27b", "openai/gpt-oss-120b"],
+                                "sources": ["mvalentsev"],
+                            },
+                            "demo-keyless-cloud": {
+                                "providerId": "demo-keyless-cloud",
+                                "name": "Demo Keyless Cloud",
+                                "baseUrl": "https://keyless.demo.example/v1",
+                                "isKeyless": True,
+                                "cnDirect": False,
+                                "envKeys": [],
+                                "models": ["deepseek-v4.1-flash-free"],
+                                "sources": ["mvalentsev"],
+                            },
+                            "demo-cn-free": {
+                                "providerId": "demo-cn-free",
+                                "name": "Demo CN Free",
+                                "baseUrl": "https://api.demo.cn/v1",
+                                "isKeyless": False,
+                                "cnDirect": True,
+                                "envKeys": ["DEMO_CN_KEY"],
+                                "models": ["glm-5.3-flash"],
+                                "sources": ["mvalentsev"],
+                            },
+                        },
+                    },
+                    "openrouter_free": {"ok": True, "count": 1, "models": [{"id": "google/gemma-4-31b-it:free", "name": "Gemma 4", "contextLength": 262144, "supportsTools": True, "ageDays": 2.0, "isNew7d": True}]},
+                    "clawlabs_ranked": {"ok": True, "count": 0, "models": []},
+                    "freellm_status": {"ok": True, "count": 0, "providers": {}},
+                    "radar_overview": {"ok": True, "providers": []},
+                    "sourceStats": [{"id": "mvalentsev_catalog", "ok": True, "count": 3, "error": ""}],
+                }
+                with (
+                    mock.patch.object(discovery_engine, "_fetch_all_catalogs", return_value=fake_catalogs),
+                    mock.patch.object(discovery_engine, "_scan_live_free_models_for_account", return_value=[]),
+                    mock.patch.object(discovery_engine, "_probe_single_model", return_value=(True, 200, 420, "OK")),
+                ):
+                    rep = discovery_engine.run_discovery_cycle(
+                        sync_connected=True,
+                        probe_new_models=True,
+                        auto_enroll_keyless=True,
+                        save_digest=True,
+                    )
+                self.assertTrue(rep["ok"])
+                self.assertEqual(rep["summary"]["connectedModelAdditionsCount"], 2)
+                self.assertEqual(rep["summary"]["keylessAutoEnrolledCount"], 1)
+                self.assertEqual(rep["keylessAutoEnrolled"][0]["providerId"], "demo-keyless-cloud")
+                self.assertTrue(Path(rep["keylessAutoEnrolled"][0]["filePath"]).is_file())
+                self.assertTrue(Path(rep["digestPath"]).is_file())
+                # Verify groq received the new verified models and demo-keyless-cloud was auto-enrolled
+                accs_by_pid = {a["providerId"]: a for a in pool_store.load_pool_raw()["accounts"]}
+                self.assertIn("qwen/qwen3.8-27b", accs_by_pid["groq"]["models"])
+                self.assertIn("demo-keyless-cloud", accs_by_pid)
+                self.assertEqual(accs_by_pid["demo-keyless-cloud"]["apiKey"], "no-key")
+                # Clean up mutated PRESET_BY_ID
+                pool_store.PROVIDER_PRESETS[:] = [x for x in pool_store.PROVIDER_PRESETS if x["providerId"] != "demo-keyless-cloud"]
+                pool_store.PRESET_BY_ID.pop("demo-keyless-cloud", None)
+        finally:
+            pool_store.DATA_DIR = orig_data
+            pool_store.POOL_PATH = orig_pool
+            pool_store.SETTINGS_PATH = orig_settings
+            pool_store.CUSTOM_PROVIDERS_DIR = orig_custom
+
+    def test_model_quality_tiers_filtering_blacklist_and_probe_evaluator(self) -> None:
+        # S / A / B / BLOCK classification checks
+        self.assertEqual(model_quality.classify_model("deepseek-v4.1-flash-1214")["tier"], "S")
+        self.assertEqual(model_quality.classify_model("qwen/qwen3.8-27b")["tier"], "S")
+        self.assertEqual(model_quality.classify_model("reflection/beam-contributor")["tier"], "S")
+        self.assertEqual(model_quality.classify_model("gemini-3.5-flash-lite")["tier"], "A")
+        self.assertEqual(model_quality.classify_model("nvidia/nemotron-3.5-lightning:free")["tier"], "A")
+        self.assertEqual(model_quality.classify_model("THUDM/GLM-4-9B-0414")["tier"], "B")
+        self.assertEqual(model_quality.classify_model("Qwen/Qwen2.5-7B-Instruct")["tier"], "B")
+        self.assertTrue(model_quality.classify_model("tencent/Hunyuan-MT-7B")["blocked"])
+        self.assertTrue(model_quality.classify_model("hy-mt2-lite")["blocked"])
+        self.assertTrue(model_quality.classify_model("nvidia/nemotron-3.5-bolt")["blocked"])
+        self.assertTrue(model_quality.classify_model("particle-ai/particle-1:free")["blocked"])
+        self.assertTrue(model_quality.classify_model("qwen/qwen3.5-0.8b")["blocked"])
+        self.assertTrue(model_quality.classify_model("any-model", claw_health="sick")["blocked"])
+        self.assertTrue(model_quality.classify_model("custom/weak-test", blocked_patterns=["*weak*"])["blocked"])
+
+        # Quality probe JSON + arithmetic evaluator
+        ok1, sc1, _ = model_quality.evaluate_quality_probe_reply('{"ok":true,"ans":17}')
+        self.assertTrue(ok1 and sc1 >= 90)
+        ok2, _, _ = model_quality.evaluate_quality_probe_reply('{"ok":true,"ans":16}')
+        self.assertFalse(ok2)
+        ok3, _, _ = model_quality.evaluate_quality_probe_reply("Hello! Seems like we've been in a bit of a mood.")
+        self.assertFalse(ok3)
+
+        # Gateway auto:free under minModelQualityTier="A" excludes B-tier siliconflow & blocked models when S/A exist
+        fake_pool = {
+            "accounts": [
+                pool_store._normalize_account({
+                    "id": "acc_s",
+                    "providerId": "groq",
+                    "apiKey": "gsk_" + "qual12345678901234567890",
+                    "defaultModel": "qwen/qwen3.8-27b",
+                    "models": ["qwen/qwen3.8-27b"],
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_a",
+                    "providerId": "gemini",
+                    "apiKey": "AIza" + "qual12345678901234567890123456789",
+                    "defaultModel": "gemini-3.5-flash-lite",
+                    "models": ["gemini-3.5-flash-lite"],
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+                pool_store._normalize_account({
+                    "id": "acc_b",
+                    "providerId": "siliconflow",
+                    "apiKey": "pk-" + "qual1234567890123456789012345678",
+                    "defaultModel": "THUDM/GLM-4-9B-0414",
+                    "models": ["THUDM/GLM-4-9B-0414", "tencent/Hunyuan-MT-7B"],
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                }),
+            ]
+        }
+        with (
+            mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool),
+            mock.patch.object(pool_store, "load_settings", return_value={"minModelQualityTier": "A", "blockedModelPatterns": model_quality.DEFAULT_BLOCKED_MODEL_PATTERNS}),
+        ):
+            cands_a = gateway_engine._select_candidates("auto:free", strategy="priority_round_robin")
+            self.assertEqual({c[0]["id"] for c in cands_a}, {"acc_s", "acc_a"})
+            self.assertEqual(cands_a[0][0]["id"], "acc_s")  # S-tier ranks ahead of A-tier
+
+        with (
+            mock.patch.object(pool_store, "load_pool_raw", return_value=fake_pool),
+            mock.patch.object(pool_store, "load_settings", return_value={"minModelQualityTier": "S", "blockedModelPatterns": []}),
+        ):
+            cands_s = gateway_engine._select_candidates("auto:strong", strategy="priority_round_robin")
+            self.assertEqual([c[0]["id"] for c in cands_s], ["acc_s"])
+
+    def test_retired_paid_only_providers_filtered_across_all_surfaces(self) -> None:
+        # 1. pool_store recognizes retired/paid-only providers (Mistral, Runcrate, AIHubMix, DeepSeek, Moonshot)
+        for pid in ("mistral", "runcrate", "aihubmix", "deepseek", "moonshot", "huggingface"):
+            self.assertTrue(pool_store.is_retired_or_paid_provider(pid), f"{pid} must be flagged retired/paid")
+            self.assertTrue(gateway_engine._is_paid_only_provider(pid), f"{pid} must be blocked from auto:free")
+        self.assertFalse(pool_store.is_retired_or_paid_provider("cloudflare-workers-ai"))
+        self.assertFalse(pool_store.is_retired_or_paid_provider("amd-token-factory"))
+        self.assertFalse(pool_store.is_retired_or_paid_provider("cohere"))
+
+        # 2. CDP "claim free key" picker hides retiredFree providers
+        cdp_pids = {p["providerId"] for p in cdp_claim_engine.list_cdp_providers()["providers"]}
+        self.assertNotIn("mistral", cdp_pids)
+        self.assertNotIn("runcrate", cdp_pids)
+        self.assertIn("cloudflare-workers-ai", cdp_pids)
+        self.assertIn("amd-token-factory", cdp_pids)
+
+        # 3. Discovery engine never surfaces mistral/runcrate as free opportunities and rejects activation
+        fake_universe = {
+            "mistral": {"providerId": "mistral", "name": "Mistral", "baseUrl": "https://api.mistral.ai/v1", "models": ["mistral-small-latest"], "quota": "Free", "sources": ["test"]},
+            "runcrate": {"providerId": "runcrate", "name": "Runcrate", "baseUrl": "https://api.runcrate.ai/v1", "models": ["deepseek-ai/DeepSeek-V4.1-Flash"], "quota": "Free", "sources": ["test"]},
+            "freshfree": {"providerId": "freshfree", "name": "FreshFree", "baseUrl": "https://api.freshfree.example/v1", "models": ["qwen3.8-27b"], "quota": "Daily free", "sources": ["test"]},
+        }
+        with mock.patch.object(pool_store, "load_pool_raw", return_value={"accounts": []}):
+            opps, _ = discovery_engine.build_opportunities(fake_universe, {})
+        opp_pids = {o["providerId"] for o in opps}
+        self.assertNotIn("mistral", opp_pids)
+        self.assertNotIn("runcrate", opp_pids)
+        self.assertIn("freshfree", opp_pids)
+
+        act_m = discovery_engine.activate_discovered_provider("mistral")
+        self.assertFalse(act_m.get("ok"))
+        act_r = discovery_engine.activate_discovered_provider("runcrate")
+        self.assertFalse(act_r.get("ok"))
+
+        # 4. Radar bridge filters retired/paid providers out of recommendations
+        fake_mod = mock.MagicMock()
+        fake_mod.get_overview.return_value = {
+            "ok": True,
+            "providers": [
+                {"id": "mistral", "name": "Mistral", "baseUrl": "https://api.mistral.ai/v1"},
+                {"id": "runcrate", "name": "Runcrate", "baseUrl": "https://api.runcrate.ai/v1"},
+                {"id": "cohere", "name": "Cohere", "baseUrl": "https://api.cohere.com/compatibility/v1"},
+            ],
+        }
+        with mock.patch.object(radar_bridge, "_load_radar_module", return_value=fake_mod):
+            ov = radar_bridge.get_radar_overview()
+        radar_pids = {p["id"] for p in ov.get("providers") or []}
+        self.assertNotIn("mistral", radar_pids)
+        self.assertNotIn("runcrate", radar_pids)
+        self.assertIn("cohere", radar_pids)
+        retired_ids = {p["id"] for p in ov.get("filteredRetiredProviders") or []}
+        self.assertEqual(retired_ids, {"mistral", "runcrate"})
+
+        # 5. Free model catalog showcase builder excludes retired/paid providers and emits valid markdown
+        cat = pool_store.build_free_model_catalog(include_markdown=True)
+        self.assertTrue(cat.get("ok"))
+        cat_pids = {p["providerId"] for p in cat.get("platforms") or []}
+        self.assertNotIn("mistral", cat_pids)
+        self.assertNotIn("runcrate", cat_pids)
+        self.assertIn("markdown", cat)
+        self.assertIn("已过滤的付费 / 停用免费平台", cat["markdown"])
+
+    def test_mcp_server_jsonrpc_and_manifest_exposure(self) -> None:
+        # 1. MCP initialize & tools/list
+        init_resp = mcp_server.handle_jsonrpc_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, in_process=True)
+        self.assertEqual(init_resp["result"]["serverInfo"]["name"], "tokenspring-mcp")
+        self.assertEqual(init_resp["result"]["serverInfo"]["repository"], "https://github.com/diankourenxia/tokenspring")
+
+        list_resp = mcp_server.handle_jsonrpc_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, in_process=True)
+        tool_names = {t["name"] for t in list_resp["result"]["tools"]}
+        for req_tool in ("tokenspring_status", "tokenspring_list_models", "tokenspring_chat", "tokenspring_quality_audit", "tokenspring_discover", "tokenspring_retired_providers"):
+            self.assertIn(req_tool, tool_names)
+
+        # 2. MCP tools/call: retired providers & status (in-process)
+        ret_resp = mcp_server.handle_jsonrpc_message({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "tokenspring_retired_providers", "arguments": {}},
+        }, in_process=True)
+        self.assertFalse(ret_resp["result"]["isError"])
+        ret_payload = json.loads(ret_resp["result"]["content"][0]["text"])
+        ret_pids = {x["providerId"] for x in ret_payload["retiredProviders"]}
+        self.assertTrue({"mistral", "runcrate", "aihubmix"}.issubset(ret_pids))
+
+        # 3. Manifest & llms.txt expose MCP, GitHub repo, and public Runtime showcase URL
+        manifest = balance_checker.build_agent_manifest()
+        self.assertEqual(manifest.get("gitRepo"), "https://github.com/diankourenxia/tokenspring")
+        self.assertEqual(manifest.get("publicShowcaseUrl"), "https://tokenspring.wodeapp.cn")
+        self.assertEqual(manifest.get("mcpHttpEndpoint"), "http://127.0.0.1:8789/mcp")
+        llms_txt = balance_checker.render_llms_txt()
+        self.assertIn("https://github.com/diankourenxia/tokenspring", llms_txt)
+        self.assertIn("https://tokenspring.wodeapp.cn", llms_txt)
+        self.assertIn("POST http://127.0.0.1:8789/mcp", llms_txt)
 
 
 if __name__ == "__main__":

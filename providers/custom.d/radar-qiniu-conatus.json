@@ -1,0 +1,28 @@
+{
+  "providerId": "qiniu-conatus",
+  "name": "七牛云 AI (Conatus)",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "国内免费",
+  "planStyle": "plus",
+  "baseUrl": "https://api.qnaigc.com/v1",
+  "portalUrl": "https://portal.qiniu.com/ai-inference/api-key",
+  "defaultModel": "qiniu/conatus-free",
+  "freeModels": [
+    "qiniu/conatus-free"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "七牛云 AI 大模型推理平台国内直连免费模型（qiniu/conatus-free），支持 OpenAI 兼容调用",
+  "localEnvKeys": [
+    "QINIU_CONATUS_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding"
+  ]
+}

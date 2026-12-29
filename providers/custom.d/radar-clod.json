@@ -1,0 +1,31 @@
+{
+  "providerId": "clod",
+  "name": "CLōD",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "50次/天",
+  "planStyle": "individual",
+  "baseUrl": "https://api.clod.io/v1",
+  "portalUrl": "https://app.clod.io",
+  "defaultModel": "clod/gemma-4-31b-it",
+  "freeModels": [
+    "clod/gemma-4-31b-it",
+    "clod/qwen3p5-9b",
+    "clod/trinity-mini"
+  ],
+  "dailyLimit": 50,
+  "rpmLimit": 10,
+  "quotaNote": "永久免费、免绑卡：每天 50 次请求 / 200K Token，提供 Gemma 4 31B 与 Qwen 3.5",
+  "localEnvKeys": [
+    "CLOD_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

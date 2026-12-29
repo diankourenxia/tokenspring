@@ -11,8 +11,11 @@
 
 | 路径 | 职责 |
 |------|------|
-| `serve.py` | 主 HTTP 服务、OpenAI `/v1/*` & Anthropic `/v1/messages` 真流式网关、后台智能退避巡检线程 |
-| `gateway_engine.py` | 虚拟智能路由（`auto:free` / `auto:agent` / `auto:agent-smart` / `auto:cn-free` / `auto:smart` / `auto:paid` / `account:<id>`）、模型名别名映射（`claude-*`/`gpt-5*`/`o3*` → `auto:agent`）、`daily_quota_first` 日清零优先策略、长上下文防撞窗选路、单账号多模型轮转、`tools`/`response_format` 透传、真流式 SSE 透传、402/404 异步模型自愈、批量并发引擎 |
+| `serve.py` | 主 HTTP 服务、OpenAI `/v1/*` & Anthropic `/v1/messages` 真流式网关、HTTP MCP（`POST /mcp`、`GET /api/mcp/tools`）、免费模型全景接口（`/api/models/catalog`）、后台智能退避巡检线程 |
+| `mcp_server.py` | 零依赖 MCP Server（Stdio `python3 mcp_server.py` + 供 `serve.py` 复用的 JSON-RPC 2.0 处理器，暴露状态/模型检索/免费对话/质量审计/发掘/避坑清单 6 个工具） |
+| `publish-runtime.mjs` | 一键发布 WodeApp Runtime 公开展示站（`https://tokenspring.wodeapp.cn`，含脱敏免费模型全景图鉴、MCP 配置、接口路径与 GitHub 仓库入口） |
+| `gateway_engine.py` | 虚拟智能路由（`auto:free` / `auto:strong` / `auto:daily-free` / `auto:agent` / `auto:agent-smart` / `auto:cn-free` / `auto:smart` / `auto:paid` / `account:<id>`）、模型名别名映射（`claude-*`/`gpt-5*`/`o3*` → `auto:agent`）、`daily_quota_first` 日清零优先策略、长上下文防撞窗选路、单账号多模型轮转、`tools`/`response_format` 透传、真流式 SSE 透传、402/404 异步模型自愈、批量并发引擎 |
+| `model_quality.py` | 模型质量分级与过滤引擎（`S/A/B/C/BLOCK` 分级、`minModelQualityTier` 门槛、`blockedModelPatterns` 黑名单、3 合 1 指令+算术+JSON 发掘质检门禁、`GET /api/quality/audit`、`tokenspring quality`） |
 | `scheduler.py` | 零依赖并发流控与优先级调度器（`high`/`normal`/`low` 全局闸门与背压 429、单通道在途并发上限与负载感知路由、60 秒本地 RPM 滑动窗口预限流、全局有界批量任务队列） |
 | `anthropic_adapter.py` | Anthropic `/v1/messages` 协议双向转换（非流式 + 真流式 SSE、`tool_use`/`tool_result`、JSON Schema 清洗），供 `claude-free` 等客户端免改订阅直连 |
 | `alerts.py` | 去重本地告警引擎（macOS 通知 + 飞书/企微/钉钉/通用 Webhook + `/api/alerts` 待办流） |
@@ -24,6 +27,7 @@
 | `sdk/tokenspring.{mjs,py}` | 零依赖 Node ESM / Python 客户端（可直接复制到任意项目或通过本地路径引入） |
 | `scripts/tokenspring_cli.py` | 全局 CLI 主程序（通过 `bash scripts/install_cli.sh` 安装至 `~/.local/bin/tokenspring`，支持 `status`/`ask`/`batch`/`review`/`models`/`llms`） |
 | `radar_bridge.py` | 可选免费羊毛雷达桥接（缺省优雅降级）、后台定时自动扫描与一键生成 `providers/custom.d/radar-*.json` |
+| `discovery_engine.py` / `scripts/free_model_hunter.py` | 持续免费模型与免 Key 渠道自动发掘引擎（汇聚 90+ 实测免费源、已接入渠道新模型安全探活入池、免 Key 渠道自动入池、国内/海外高值机会榜、`GET /api/discovery/status`、`POST /api/discovery/run`、每日定时任务 `com.tokenspring.free-model-hunter`） |
 | `providers/custom.d/` | **热插拔扩展目录**：放入 `*.json` 即可接入新供应商/新渠道，无需改核心代码 |
 | `recipes/providers.json` | 登录与领 Key 配方唯一事实源；修改后运行 `python3 scripts/sync_recipes.py` 一键同步到扩展与 Skill |
 | `app.html` / `index.html` | 独立 Web 控制台（额度卡片、同页领 Key、批量跑数、AI 一键接入、充值与预算护栏） |

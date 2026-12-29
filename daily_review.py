@@ -215,9 +215,11 @@ def generate_daily_review(
         fail_reasons[(reason, str(f.get("requestedModel") or ""))] += 1
 
     hints: list[str] = []
-    dr = tier_map.get("daily_reset") or {"used": 0, "limit": 1}
-    dr_pct = (dr["used"] / max(1, dr["limit"])) * 100.0
-    if dr_pct < 15.0 and dr.get("limit", 0) > 0:
+    dr = tier_map.get("daily_reset") or {"used": 0, "limit": 0, "tokens": 0}
+    dr_used = int(dr.get("used") or 0)
+    dr_limit = int(dr.get("limit") or 0)
+    dr_pct = (dr_used / max(1, dr_limit) * 100.0) if dr_limit else 0.0
+    if dr_pct < 15.0 and dr_limit > 0:
         idle_daily = [r["providerId"] for r in acc_rows if r["tier"] == "daily_reset" and r["inPool"] and r["pct"] < 5.0]
         if idle_daily:
             hints.append(
@@ -266,6 +268,7 @@ def generate_daily_review(
         f"- **请求与成功率**：对外承接 **{len(day_logs)}** 次（较昨日 `{delta_calls:+d}`），成功 **{len(ok_rows)}** 次（**{success_rate:.1f}%**），失败 **{len(fail_rows)}** 次，自动切号救回 **{fo_saved}** 次。",
         f"- **Token 与省钱估算**：累计消耗 **{tot_tokens:,} Token**（较昨日 `{delta_tokens:+,}`），付费兜底实际支出 **¥{paid_spent:.3f}**（{paid_calls} 次），按市场均价保守估算省下约 **¥{est_saved_cny:.2f}**。",
         f"- **号池与日容量利用率**：**{summary.get('healthyAccounts')}/{summary.get('inPoolAccounts')}** 入池通道健康，池内尝试 **{calls_pool} / {daily_cap:,}** 次（**{overall_pct:.2f}%**）。",
+        f"- **日清零真实利用率（核心防浪费指标）**：**{dr_used:,} / {dr_limit:,}** 次（**{dr_pct:.2f}%**，零点清空；限时包与永久免费不计入日浪费）。",
         f"- **流量分布**：高峰时段 {top_hours}；来源分布 {src_str}。",
         "",
         "## 二、配额层级利用率",
@@ -347,6 +350,9 @@ def generate_daily_review(
             "callsPool": calls_pool,
             "dailyCapacity": daily_cap,
             "overallUtilizationPct": round(overall_pct, 2),
+            "dailyResetUsed": dr_used,
+            "dailyResetLimit": dr_limit,
+            "dailyResetUtilizationPct": round(dr_pct, 2),
         },
         "traffic": {
             "topHours": [{"hour": f"{h}:00", "count": c} for h, c in by_hour.most_common(6)],

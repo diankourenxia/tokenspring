@@ -61,11 +61,24 @@ def get_radar_overview() -> dict[str, Any]:
         pid = a.get("providerId") or ""
         pool_prov_counts[pid] = pool_prov_counts.get(pid, 0) + 1
 
+    kept_providers: list[dict[str, Any]] = []
+    filtered_retired: list[dict[str, Any]] = []
     for p in ov.get("providers") or []:
         pid = str(p.get("id") or "")
+        retired_reason = pool_store.get_retired_free_reason(pid)
+        if retired_reason:
+            filtered_retired.append({
+                "id": pid,
+                "name": str(p.get("name") or pid),
+                "reason": retired_reason,
+            })
+            continue
         p["cockpitAccountCount"] = pool_prov_counts.get(pid, 0)
         p["hasPreset"] = pid in pool_store.PRESET_BY_ID
         p["canGenerateDraft"] = bool(p.get("baseUrl") and pid and not p["hasPreset"])
+        kept_providers.append(p)
+    ov["providers"] = kept_providers
+    ov["filteredRetiredProviders"] = filtered_retired
     return ov
 
 

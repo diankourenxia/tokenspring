@@ -1,0 +1,34 @@
+{
+  "providerId": "blockrun",
+  "name": "BlockRun Free",
+  "region": "global",
+  "regionLabel": "海外免Key",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "免Key免费",
+  "planStyle": "pro",
+  "baseUrl": "https://blockrun.ai/api/v1",
+  "portalUrl": "https://blockrun.ai/",
+  "defaultModel": "nvidia/nemotron-3.5-lightning",
+  "freeModels": [
+    "nvidia/nemotron-3.5-lightning",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    "nvidia/nemotron-3-super-120b",
+    "nvidia/nemotron-3-ultra-550b",
+    "nvidia/minimax-m3.1-flash",
+    "poolside/laguna-xs-2.1"
+  ],
+  "dailyLimit": 200,
+  "rpmLimit": 2,
+  "quotaNote": "BlockRun 官方 $0/$0 免费模型通道（免注册免Key直调），共享免费算力池，限速温和轮转",
+  "localEnvKeys": [
+    "BLOCKRUN_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

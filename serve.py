@@ -31,7 +31,10 @@ import balance_checker
 import cdp_claim_engine
 import cli_bridge
 import daily_review
+import discovery_engine
 import gateway_engine
+import mcp_server
+import model_quality
 import pool_store
 import radar_bridge
 import scheduler
@@ -281,6 +284,8 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                     "jobs": gateway_engine.list_batch_jobs(limit=15),
                     "recentLogs": pool_store.read_request_logs(limit=40),
                     "alerts": alerts.list_alerts(limit=20),
+                    "discovery": discovery_engine.get_discovery_status(),
+                    "modelCatalog": pool_store.build_free_model_catalog(include_markdown=False),
                 }
             )
             return
@@ -380,11 +385,15 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
             return
 
         if p == "/api/extension/recipes":
+            active_recipes = [
+                r for r in cdp_claim_engine.load_recipes()
+                if not r.get("retiredFree") and not pool_store.is_retired_or_paid_provider(str(r.get("providerId") or ""))
+            ]
             self._send_json({
                 "ok": True,
                 "service": "tokenspring",
                 "port": 8789,
-                "providers": cdp_claim_engine.load_recipes(),
+                "providers": active_recipes,
             })
             return
 
@@ -403,6 +412,75 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 self._send_json(radar_bridge.get_radar_overview())
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)[:220]}, status=500)
+            return
+
+        if p == "/api/discovery/status":
+            try:
+                self._send_json(discovery_engine.get_discovery_status())
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=500)
+            return
+
+        if p == "/api/quality/audit":
+            settings = pool_store.load_settings()
+            min_t = str(settings.get("minModelQualityTier") or "A").upper()
+            b_pats = settings.get("blockedModelPatterns") or []
+            accs = pool_store.list_accounts_ui()
+            tier_counts = {"S": 0, "A": 0, "B": 0, "C": 0, "BLOCK": 0}
+            rows = []
+            for a in accs:
+                if not a.get("enabled"):
+                    continue
+                mq = a.get("modelsWithQuality") or []
+                passing = [m["id"] for m in mq if not m["blocked"] and model_quality.TIER_RANK.get(m["tier"], 0) >= model_quality.TIER_RANK.get(min_t, 3)]
+                filtered = [{"id": m["id"], "tier": m["tier"], "reason": m["reason"]} for m in mq if m["id"] not in passing]
+                t_def = a.get("qualityTier") or "B"
+                tier_counts[t_def] = tier_counts.get(t_def, 0) + 1
+                rows.append({
+                    "accountId": a["id"],
+                    "providerId": a["providerId"],
+                    "alias": a["alias"],
+                    "inPool": bool(a.get("inPool")),
+                    "defaultModel": a["defaultModel"],
+                    "qualityTier": t_def,
+                    "qualityScore": a.get("qualityScore"),
+                    "qualityReason": a.get("qualityReason"),
+                    "activeInAutoRoute": bool(passing),
+                    "passingModels": passing,
+                    "filteredOutModels": filtered,
+                })
+            self._send_json({
+                "ok": True,
+                "minModelQualityTier": min_t,
+                "blockedModelPatterns": b_pats,
+                "tierCounts": tier_counts,
+                "accounts": rows,
+            })
+            return
+
+        if p == "/api/models/catalog":
+            fmt = ((qs.get("format") or ["json"])[0]).strip().lower()
+            want_md = fmt in ("md", "markdown")
+            cat = pool_store.build_free_model_catalog(include_markdown=want_md)
+            if want_md:
+                self._send_bytes(cat["markdown"].encode("utf-8"), "text/markdown; charset=utf-8")
+            else:
+                self._send_json(cat)
+            return
+
+        if p in ("/api/mcp/tools", "/mcp"):
+            self._send_json({
+                "ok": True,
+                "server": "tokenspring-mcp",
+                "version": "1.2.0",
+                "transport": ["stdio", "http-jsonrpc"],
+                "httpEndpoint": "http://127.0.0.1:8789/mcp",
+                "toolsEndpoint": "http://127.0.0.1:8789/api/mcp/tools",
+                "stdioCommand": ["python3", str(PROJECT_DIR / "mcp_server.py")],
+                "gitRepo": mcp_server.GIT_REPO_URL,
+                "publicShowcaseUrl": mcp_server.PUBLIC_SHOWCASE_URL,
+                "tools": mcp_server.TOOLS,
+            })
             return
 
         if p in ("/", "/index.html", "/app.html", "/cockpit.html"):
@@ -785,6 +863,17 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
             self._send_json(cdp_claim_engine.stop_session())
             return
 
+        if p == "/mcp":
+            if not self._check_gateway_auth():
+                self._send_json({"jsonrpc": "2.0", "id": body.get("id") if isinstance(body, dict) else None, "error": {"code": -32001, "message": "Invalid Gateway API Key"}}, status=401)
+                return
+            resp = mcp_server.handle_jsonrpc_message(body, in_process=True)
+            if resp is None:
+                self._send_bytes(b"", "application/json", status=204)
+            else:
+                self._send_json(resp, status=200)
+            return
+
         if p == "/api/radar/scan":
             try:
                 ov = radar_bridge.trigger_radar_scan(use_ai=bool(body.get("useAi", True)))
@@ -806,6 +895,32 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 res = radar_bridge.generate_custom_provider_draft(
                     str(body.get("providerId") or body.get("id") or "").strip(),
                     activate=bool(body.get("activate", False)),
+                )
+                self._send_json(res, status=200 if res.get("ok") else 400)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
+            return
+
+        if p == "/api/discovery/run":
+            try:
+                res = discovery_engine.run_discovery_cycle(
+                    sync_connected=bool(body.get("syncConnected", True)),
+                    probe_new_models=bool(body.get("probeNewModels", True)),
+                    auto_enroll_keyless=(
+                        bool(body["autoEnrollKeyless"]) if "autoEnrollKeyless" in body else None
+                    ),
+                    save_digest=bool(body.get("saveDigest", False)),
+                )
+                self._send_json(res, status=200 if res.get("ok") else 502)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=502)
+            return
+
+        if p == "/api/discovery/activate":
+            try:
+                res = discovery_engine.activate_discovered_provider(
+                    str(body.get("providerId") or body.get("id") or "").strip(),
+                    enroll_if_keyless=bool(body.get("enrollIfKeyless", True)),
                 )
                 self._send_json(res, status=200 if res.get("ok") else 400)
             except Exception as exc:
@@ -844,6 +959,16 @@ def _auto_maintenance_loop() -> None:
             if not rres.get("skipped") and rres.get("ok"):
                 print(
                     f"[tokenspring][radar-auto] scannedAt={rres.get('scannedAt')} providers={rres.get('providerCount')}",
+                    flush=True,
+                )
+        except Exception:
+            pass
+        try:
+            dres = discovery_engine.maybe_auto_discover()
+            if not dres.get("skipped") and dres.get("ok"):
+                ds = dres.get("summary") or {}
+                print(
+                    f"[tokenspring][discovery-auto] scannedAt={dres.get('scannedAt')} universe={ds.get('universeProviders')} addedModels={ds.get('connectedModelAdditionsCount')} keylessEnrolled={ds.get('keylessAutoEnrolledCount')}",
                     flush=True,
                 )
         except Exception:

@@ -460,7 +460,7 @@ _INSPECT_FN = r"""
     captchaReason = '检测到网易易盾安全点选/滑块验证';
   } else if (cd && isVisible(cd)) {
     captchaReason = '检测到官网图形/滑块安全验证';
-  } else if (/verify you are human|just a moment|cloudflare|安全验证|请完成安全验证|请依次点击|拖动滑块|向右滑动|点击依次|图形验证码/i.test(bodyText)) {
+  } else if (/verify you are human|just a moment|checking your browser|cloudflare.*challenge|attention required.*cloudflare|安全验证|请完成安全验证|请依次点击|拖动滑块|向右滑动|点击依次|图形验证码/i.test(bodyText)) {
     captchaReason = '页面提示需要手动完成人机/滑块安全验证';
   }
 
@@ -1023,6 +1023,7 @@ def list_cdp_providers() -> dict[str, Any]:
                 "keyHint": r.get("keyHint") or "",
             }
             for r in recipes
+            if not r.get("retiredFree") and not pool_store.is_retired_or_paid_provider(str(r.get("providerId") or ""))
         ],
     }
 

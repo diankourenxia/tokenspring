@@ -1,0 +1,35 @@
+{
+  "providerId": "amd-token-factory",
+  "name": "AMD Radeon Cloud (国内免费)",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "每日免费",
+  "planStyle": "pro",
+  "baseUrl": "https://developer.amd.com.cn/radeon/api/v1",
+  "portalUrl": "https://developer.amd.com.cn/radeon/tokenfactory",
+  "defaultModel": "GLM-5.3-Flash",
+  "freeModels": [
+    "GLM-5.3-Flash",
+    "Hy4.1-flash",
+    "Qwen4-35B-A3B",
+    "Qwen3.8-Flash-Next",
+    "DeepSeek-V4.1-Flash",
+    "DeepSeek-V4.1-Flash-1214"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 4,
+  "quotaNote": "AMD 中国开发者平台 Token Factory（国内直连免绑卡），每日赠送免费推理额度，含 DeepSeek V4.1 / GLM 5.3 / Qwen 3.8",
+  "localEnvKeys": [
+    "AMD_TOKEN_FACTORY_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

@@ -136,7 +136,7 @@ async function getRecipes(force = false) {
   try {
     const res = await apiFetch("/api/extension/recipes");
     if (res && Array.isArray(res.providers) && res.providers.length) {
-      _cachedRecipes = res.providers;
+      _cachedRecipes = res.providers.filter((r) => !r.retiredFree);
       return _cachedRecipes;
     }
   } catch {}
@@ -145,7 +145,7 @@ async function getRecipes(force = false) {
     const resp = await fetch(localUrl);
     const data = await resp.json();
     if (Array.isArray(data.providers)) {
-      _cachedRecipes = data.providers;
+      _cachedRecipes = data.providers.filter((r) => !r.retiredFree);
       return _cachedRecipes;
     }
   } catch {}

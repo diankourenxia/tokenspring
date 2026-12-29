@@ -1,0 +1,35 @@
+{
+  "providerId": "aihubmix",
+  "name": "AIHubMix 免费区",
+  "region": "agg",
+  "regionLabel": "聚合免费",
+  "cnDirect": false,
+  "noCard": false,
+  "freeTier": false,
+  "tierBadge": "仅试用10次",
+  "planStyle": "paid",
+  "baseUrl": "https://aihubmix.com/v1",
+  "portalUrl": "https://console.aihubmix.com/token",
+  "defaultModel": "coding-glm-5.4-free",
+  "freeModels": [
+    "coding-glm-5.4-free",
+    "coding-glm-5.3-free",
+    "coding-glm-5.3-flash-free",
+    "coding-glm-5.1-free",
+    "coding-glm-5.2-free",
+    "coding-glm-5-free"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "AIHubMix 官方 -free 专区（36+ 免费编程/推理模型，免绑卡注册即领 Key，严选 -free 尾缀绝不扣费）",
+  "localEnvKeys": [
+    "AIHUBMIX_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

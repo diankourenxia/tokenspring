@@ -553,8 +553,8 @@
         "auth.mistral.ai",
         "login"
       ],
-      "keyRegex": "[A-Za-z0-9]{32}",
-      "keyHint": "32位字母数字",
+      "keyRegex": "(?:[A-Za-z0-9]{1,12}_[A-Za-z0-9_-]{24,80}|[A-Za-z0-9]{32})",
+      "keyHint": "含下划线的 Mistral Studio Key 或 32 位字母数字",
       "tips": "邮箱登录 Mistral 控制台后进入 API Keys 创建免费 Experiment 密钥。",
       "selectors": {
         "emailInput": [
@@ -570,17 +570,23 @@
           "Next"
         ],
         "createKeyBtnText": [
+          "New key",
+          "+ New key",
           "Create new key",
           "Create API key"
         ],
         "keyNameInput": [
-          "input[placeholder*='name' i]"
+          "input[placeholder*='name' i]",
+          "input[name*='name' i]"
         ],
         "confirmCreateBtnText": [
+          "New key",
           "Create new key",
-          "Create"
+          "Create key"
         ]
-      }
+      },
+      "retiredFree": true,
+      "retiredReason": "官方 Free 计划已改为仅限 Vibe，标准 API 需开通 pay-as-you-go 付费（实测 HTTP 402）"
     },
     {
       "providerId": "cerebras",
@@ -786,6 +792,297 @@
           "确定",
           "确认",
           "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "amd-token-factory",
+      "name": "AMD Radeon Cloud (国内免费)",
+      "badge": "国内直连 · 每日免费额度 · DeepSeek/GLM/Qwen",
+      "cnDirect": true,
+      "preferredMode": "sms",
+      "supportedModes": [
+        "sms",
+        "email"
+      ],
+      "loginUrl": "https://developer.amd.com.cn/radeon/tokenfactory",
+      "keyUrl": "https://developer.amd.com.cn/radeon/tokenfactory",
+      "loggedInUrlPatterns": [
+        "developer.amd.com.cn/radeon"
+      ],
+      "loginUrlPatterns": [
+        "/login",
+        "/signin",
+        "auth"
+      ],
+      "keyRegex": "(?:rc-|sk-|amd-)[A-Za-z0-9_-]{24,90}",
+      "keyHint": "rc- 开头 51 位密钥",
+      "tips": "AMD 中国开发者平台国内直连免绑卡，登录后进入 Token Factory 复制 API Key。",
+      "selectors": {
+        "phoneInput": [
+          "input[type='tel']",
+          "input[placeholder*='手机']"
+        ],
+        "emailInput": [
+          "input[type='email']",
+          "input[placeholder*='邮箱']"
+        ],
+        "codeInput": [
+          "input[placeholder*='验证码']"
+        ],
+        "sendCodeBtnText": [
+          "获取验证码",
+          "发送验证码"
+        ],
+        "submitBtnText": [
+          "登录",
+          "立即登录",
+          "确定"
+        ],
+        "createKeyBtnText": [
+          "新建",
+          "创建",
+          "生成",
+          "Create"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']",
+          "input[placeholder*='描述']"
+        ],
+        "confirmCreateBtnText": [
+          "确定",
+          "确认",
+          "创建"
+        ]
+      }
+    },
+    {
+      "providerId": "aihubmix",
+      "name": "AIHubMix 免费区",
+      "badge": "36+ 免费编程/推理模型 · 免绑卡",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://console.aihubmix.com/token",
+      "keyUrl": "https://console.aihubmix.com/token",
+      "loggedInUrlPatterns": [
+        "console.aihubmix.com/token",
+        "console.aihubmix.com/workspaces",
+        "aihubmix.com/token",
+        "aihubmix.com/console"
+      ],
+      "loginUrlPatterns": [
+        "/login",
+        "/register",
+        "auth"
+      ],
+      "keyRegex": "sk-[A-Za-z0-9]{32,80}",
+      "keyHint": "sk- 开头",
+      "tips": "邮箱/GitHub 登录后在令牌页新建 Key，TokenSpring 严格只调用 -free 尾缀模型绝不扣费。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']",
+          "input[placeholder*='邮箱']",
+          "input[placeholder*='email' i]"
+        ],
+        "submitBtnText": [
+          "登录",
+          "Sign in",
+          "Continue"
+        ],
+        "createKeyBtnText": [
+          "Create API key",
+          "添加令牌",
+          "添加新的令牌",
+          "Create Token",
+          "新建"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='名称']",
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "submit",
+          "提交",
+          "确定",
+          "Create",
+          "确认"
+        ]
+      },
+      "retiredFree": true,
+      "retiredReason": "实测未充值账号仅限试用 10 次，满 10 次即返回拒答并要求充值"
+    },
+    {
+      "providerId": "runcrate",
+      "name": "Runcrate",
+      "badge": "GitHub 登录免绑卡 · DeepSeek V4.1 / GLM 5.3",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://www.runcrate.ai/dashboard/api-keys",
+      "keyUrl": "https://www.runcrate.ai/dashboard/api-keys",
+      "loggedInUrlPatterns": [
+        "runcrate.ai/dashboard/api-keys"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "sign-in",
+        "github.com"
+      ],
+      "keyRegex": "rc_live_[A-Za-z0-9_-]{20,90}",
+      "keyHint": "rc_live_ 开头",
+      "tips": "使用 GitHub 账号一键登录即可获得免绑卡 5 款开源主力模型免费调用额度。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Create a key",
+          "Create API Key",
+          "New API Key",
+          "Create Key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='pipeline' i]",
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Create key",
+          "Create",
+          "Generate",
+          "Save"
+        ]
+      },
+      "retiredFree": true,
+      "retiredReason": "实测新号返回 HTTP 402 Free requests are off，需充值 $20 才能调用"
+    },
+    {
+      "providerId": "vaaya",
+      "name": "Vaaya Free API",
+      "badge": "每天 20万 Token 永久免费 · 免绑卡",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://vaaya.ai/free-llm-api/key",
+      "keyUrl": "https://vaaya.ai/free-llm-api/key",
+      "loggedInUrlPatterns": [
+        "vaaya.ai/free-llm-api/key",
+        "vaaya.ai/dashboard"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "sign-in",
+        "auth"
+      ],
+      "keyRegex": "(?:vaaya_|sk-)[A-Za-z0-9_-]{24,90}",
+      "keyHint": "vaaya_ 或 sk- 开头",
+      "tips": "免绑卡每天 200K Token + 30 RPM，登录即可直接生成免费 Key。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']"
+        ],
+        "submitBtnText": [
+          "Continue",
+          "Sign in",
+          "Get Key"
+        ],
+        "createKeyBtnText": [
+          "Show my API key",
+          "Create Key",
+          "Generate Key",
+          "Create API Key"
+        ],
+        "confirmCreateBtnText": [
+          "Create",
+          "Generate"
+        ]
+      }
+    },
+    {
+      "providerId": "cohere",
+      "name": "Cohere Evaluation",
+      "badge": "每月 1,000 次官方免费 · 免绑卡",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://dashboard.cohere.com/api-keys",
+      "keyUrl": "https://dashboard.cohere.com/api-keys",
+      "loggedInUrlPatterns": [
+        "dashboard.cohere.com/api-keys"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "auth",
+        "signup"
+      ],
+      "keyRegex": "[A-Za-z0-9]{40}",
+      "keyHint": "40位字母数字 Trial Key",
+      "tips": "登录 Cohere Dashboard 后直接复制默认 Trial API Key（免绑卡每月 1,000 次）。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']"
+        ],
+        "submitBtnText": [
+          "Log in",
+          "Continue",
+          "Sign in"
+        ],
+        "createKeyBtnText": [
+          "New Trial key",
+          "Create Trial key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Generate Trial key",
+          "Create"
+        ]
+      }
+    },
+    {
+      "providerId": "cloudflare-workers-ai",
+      "name": "Cloudflare Workers AI",
+      "badge": "每天 10,000 Neurons 永久免费 · 免绑卡",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://dash.cloudflare.com/profile/api-tokens",
+      "keyUrl": "https://dash.cloudflare.com/profile/api-tokens",
+      "loggedInUrlPatterns": [
+        "dash.cloudflare.com/profile/api-tokens",
+        "dash.cloudflare.com/"
+      ],
+      "loginUrlPatterns": [
+        "dash.cloudflare.com/login",
+        "dash.cloudflare.com/sign-up"
+      ],
+      "keyRegex": "(?:cfut_|cfat_)[A-Za-z0-9_-]{30,80}|[A-Za-z0-9_-]{40}",
+      "keyHint": "cfut_ 开头或 40 位 API Token",
+      "tips": "登录 Cloudflare 后在 API Tokens 创建 Workers AI Read/Edit Token，并填入 Account ID。",
+      "selectors": {
+        "emailInput": [
+          "input[type='email']",
+          "input[name='email']"
+        ],
+        "submitBtnText": [
+          "Log in",
+          "Continue"
+        ],
+        "createKeyBtnText": [
+          "Create Token",
+          "Create Custom Token"
+        ],
+        "confirmCreateBtnText": [
+          "Create Token",
+          "Continue to summary"
         ]
       }
     }

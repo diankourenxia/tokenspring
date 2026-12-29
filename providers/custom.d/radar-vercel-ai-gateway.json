@@ -1,0 +1,33 @@
+{
+  "providerId": "vercel-ai-gateway",
+  "name": "Vercel AI Gateway (Free)",
+  "region": "agg",
+  "regionLabel": "海外免费网关",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "$0免费模型",
+  "planStyle": "pro",
+  "baseUrl": "https://ai-gateway.vercel.sh/v1",
+  "portalUrl": "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%2Fapi-keys",
+  "defaultModel": "recursive/flint-v1.1",
+  "freeModels": [
+    "recursive/flint-v1.1",
+    "reflection/beam-contributor",
+    "nvidia/nemotron-3.5-lightning-free"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "Vercel AI Gateway 官方 $0/$0 免费模型专区（Flint v1.1 / Beam 501B / Nemotron 3.5 Lightning，严格限定零价模型绝不扣费）",
+  "localEnvKeys": [
+    "AI_GATEWAY_API_KEY",
+    "VERCEL_AI_GATEWAY_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

@@ -1,7 +1,11 @@
 # 算力泉 TokenSpring — 本地多供应商免费 AI API 聚流中枢
 
-> **零第三方依赖（纯 Python 3.10+ 标准库）**，把全网免费大模型额度、免 Key 匿名网关与低价官方通道聚成**一个本地 OpenAI & Anthropic 双协议兼容端点（`http://127.0.0.1:8789`）**。  
-> 内置**日清零配额优先路由、402/404 过期模型自动自愈、优先级队列与本地 RPM 防拥挤流控、双语零依赖 SDK、全局 CLI 与每日利用率复盘**——打开浏览器 3 分钟上手，给 Cursor / Claude Code / Codex CLI / OpenCode / Cherry Studio 及任意本机脚本零成本即插即用。
+- **在线免费模型全景图鉴（WodeApp Runtime）**：https://tokenspring.wodeapp.cn
+- **开源 GitHub 仓库**：https://github.com/diankourenxia/tokenspring
+- **本机双协议网关 + MCP**：OpenAI `http://127.0.0.1:8789/v1` ｜ Anthropic `http://127.0.0.1:8789/v1/messages` ｜ HTTP MCP `POST http://127.0.0.1:8789/mcp` ｜ Stdio MCP `python3 mcp_server.py`
+
+> **零第三方依赖（纯 Python 3.10+ 标准库）**，把全网免费大模型额度、免 Key 匿名网关与国内直连免费 GPU 集群聚成**一个本地 OpenAI + Anthropic + MCP 三合一免费算力中枢（`http://127.0.0.1:8789`）**。  
+> 内置**免费模型全景图鉴（多色家族/场景视图）、S/A/B 质量分级与弱模型过滤、持续免费模型自动发掘、付费/停用平台自动避坑、日清零配额优先路由、402/404 自动自愈、优先级队列防拥挤流控、零依赖 SDK 与全局 CLI**。
 
 ---
 
@@ -38,9 +42,11 @@ bash scripts/install_cli.sh
 
 启动后打开浏览器访问：
 - **主控制台**：http://127.0.0.1:8789/
-- **新手教程与快捷跳转页**：http://127.0.0.1:8789/#guide
-- **交互式流式试调台 & 接入代码**：http://127.0.0.1:8789/#ai
+- **免费模型全景图鉴（多色家族 / 场景筛选 / 一键实测）**：http://127.0.0.1:8789/#models
+- **交互式流式试调台 & MCP / 代码接入**：http://127.0.0.1:8789/#ai
 - **批量跑文案 / 翻译 / 评测台**：http://127.0.0.1:8789/#batch
+- **新手教程与快捷跳转页**：http://127.0.0.1:8789/#guide
+- **在线公开展示站（含模型目录、MCP 配置与路径速查）**：https://tokenspring.wodeapp.cn
 
 ### 第 2 步：接入免费通道（3 种任选）
 
@@ -121,13 +127,34 @@ curl -i -N -s http://127.0.0.1:8789/v1/chat/completions \
 # 响应头自带 X-TokenSpring-Provider / X-TokenSpring-Model / X-TokenSpring-Priority / X-TokenSpring-Queue-Wait-Ms
 ```
 
+### 6. MCP Server 零依赖一键接入（Cursor / Claude Desktop / Windsurf / Antigravity / Cline）
+
+支持 **Stdio** 与 **Streamable HTTP JSON-RPC 2.0** 双传输协议，内置 6 个实用工具：`tokenspring_status`、`tokenspring_list_models`、`tokenspring_chat`、`tokenspring_quality_audit`、`tokenspring_discover`、`tokenspring_retired_providers`。
+
+**方式 A：Stdio MCP（直接写入客户端 `mcp.json`）**
+```json
+{
+  "mcpServers": {
+    "tokenspring": {
+      "command": "python3",
+      "args": ["/path/to/tokenspring/mcp_server.py"]
+    }
+  }
+}
+```
+
+**方式 B：HTTP JSON-RPC MCP（本机常驻网关直连）**
+- 端点：`POST http://127.0.0.1:8789/mcp`
+- 工具清单：`GET http://127.0.0.1:8789/api/mcp/tools`
+
 ---
 
 ## 虚拟路由速查表
 
 | `model` 参数 | 说明 |
 |---|---|
-| `auto:free` | **默认推荐**：全部免费渠道轮询，日清零配额优先，遇 429/超时秒切，严格 0 元 |
+| `auto:free` | **默认推荐**：全部免费渠道轮询（默认 A 级及以上质量门禁），日清零配额优先，遇 429/超时秒切，严格 0 元 |
+| `auto:strong` | **高要求首选**：仅调度 **S 级旗舰免费模型**（如 DeepSeek V4.1 / Qwen 4 / GLM 5.3 / GPT-OSS 120B / Gemma 4 31B），绝不降级到弱模型 |
 | `auto:agent` | 专为 Agent / 代码工具调用精选的高上下文强免费池（`claude-*` / `gpt-5*` / `o3*` 自动别名映射） |
 | `auto:agent-smart` | 强免费 Agent 池优先 + 预算受控的低价付费兜底（需手动开启） |
 | `auto:cn-free` | 仅走国内直连低延迟免费池（免代理） |
@@ -149,8 +176,12 @@ curl -i -N -s http://127.0.0.1:8789/v1/chat/completions \
 | `GET /api/review/daily` | 每日配额利用率复盘（支持 `?date=YYYY-MM-DD&format=json\|md&save=0\|1`） |
 | `POST /api/review/daily` | 生成并归档当日复盘至 `data/daily-reviews/YYYY-MM-DD.md` |
 | `GET /api/reviews` | 列出已归档的历史复盘报告 |
+| `GET /api/models/catalog` | 免费平台与模型全景图鉴 API（支持 `?format=json\|md`，含家族分组、能力标签、余量与已屏蔽付费平台清单） |
+| `GET /api/quality/audit` | 模型质量分级（`S/A/B/C/BLOCK`）与黑名单审计报告 |
+| `GET /api/discovery/status` | 持续免费模型发掘状态与机会榜（`POST /api/discovery/run` 立即触发扫描） |
+| `POST /mcp` / `GET /api/mcp/tools` | 零依赖 MCP JSON-RPC 2.0 端点与 6 个工具清单（同 `python3 mcp_server.py`） |
 | `GET /llms.txt` | 面向 AI Agent 的纯文本能力清单与实时可用通道列表 |
-| `GET /api/agent/manifest` | 机器可读 JSON 清单（端点、路由、SDK 路径、预算护栏） |
+| `GET /api/agent/manifest` | 机器可读 JSON 清单（端点、MCP 配置、GitHub 地址、路由、SDK 路径、预算护栏） |
 
 调度参数均可在 `data/settings.json` 或 `POST /api/settings` 中实时热调整：`maxGlobalInFlight`（默认 `16`）、`maxBatchInFlight`（默认 `4`）、`maxQueueDepth`（默认 `64`）、`maxConcurrentBatchJobs`（默认 `2`）。
 

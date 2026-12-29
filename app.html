@@ -2080,6 +2080,208 @@
       .copy-ai-label { display: none; }
     }
 
+    /* ── Free Model Showcase Directory (`#models`) — Multi-Color Semantic System ── */
+    .mc-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .mc-kpi { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px 17px; box-shadow: var(--shadow-xs); }
+    .mc-kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; }
+    .mc-kpi.k-emerald::before { background: linear-gradient(90deg, #059669, #34d399); }
+    .mc-kpi.k-gold::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+    .mc-kpi.k-sky::before { background: linear-gradient(90deg, #0284c7, #6366f1); }
+    .mc-kpi.k-rose::before { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .mc-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mc-kpi-lbl { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+    .mc-kpi-ico { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+    .k-emerald .mc-kpi-ico { background: rgba(16, 185, 129, 0.14); color: #059669; }
+    .k-gold .mc-kpi-ico { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .k-sky .mc-kpi-ico { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+    .k-rose .mc-kpi-ico { background: rgba(244, 63, 94, 0.14); color: #e11d48; }
+    .mc-kpi-val { font-size: 27px; font-weight: 800; color: var(--ink); letter-spacing: -0.025em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .mc-kpi-sub { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; }
+
+    /* Scenario "我要干嘛？" Quick-Pick Colorful Cards */
+    .mc-scenarios { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .mc-sc-btn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 13px; border-radius: 14px; border: 1.5px solid transparent; background: var(--surface); cursor: pointer; text-align: left; box-shadow: var(--shadow-xs); transition: transform .18s var(--ease-spring), box-shadow .18s ease, border-color .18s ease, background .18s ease; }
+    .mc-sc-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+    .mc-sc-btn .sc-top { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+    .mc-sc-btn .sc-ico { font-size: 17px; line-height: 1; }
+    .mc-sc-btn .sc-cnt { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+    .mc-sc-btn .sc-name { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+    .mc-sc-btn .sc-desc { font-size: 11px; color: var(--ink-3); line-height: 1.3; }
+    .mc-sc-btn[data-sc="strong"] { background: linear-gradient(145deg, rgba(245,158,11,0.12), rgba(217,119,6,0.03)); border-color: rgba(245,158,11,0.28); }
+    .mc-sc-btn[data-sc="strong"] .sc-cnt { background: rgba(245,158,11,0.2); color: #b45309; }
+    .mc-sc-btn[data-sc="strong"].active { border-color: #d97706; box-shadow: 0 0 0 2px rgba(245,158,11,0.28); }
+    .mc-sc-btn[data-sc="coding"] { background: linear-gradient(145deg, rgba(59,130,246,0.12), rgba(79,70,229,0.03)); border-color: rgba(59,130,246,0.26); }
+    .mc-sc-btn[data-sc="coding"] .sc-cnt { background: rgba(59,130,246,0.18); color: #1d4ed8; }
+    .mc-sc-btn[data-sc="coding"].active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(59,130,246,0.28); }
+    .mc-sc-btn[data-sc="reasoning"] { background: linear-gradient(145deg, rgba(139,92,246,0.13), rgba(124,58,237,0.03)); border-color: rgba(139,92,246,0.28); }
+    .mc-sc-btn[data-sc="reasoning"] .sc-cnt { background: rgba(139,92,246,0.18); color: #6d28d9; }
+    .mc-sc-btn[data-sc="reasoning"].active { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(139,92,246,0.28); }
+    .mc-sc-btn[data-sc="cn"] { background: linear-gradient(145deg, rgba(16,185,129,0.13), rgba(5,150,105,0.03)); border-color: rgba(16,185,129,0.28); }
+    .mc-sc-btn[data-sc="cn"] .sc-cnt { background: rgba(16,185,129,0.18); color: #047857; }
+    .mc-sc-btn[data-sc="cn"].active { border-color: #059669; box-shadow: 0 0 0 2px rgba(16,185,129,0.28); }
+    .mc-sc-btn[data-sc="giant"] { background: linear-gradient(145deg, rgba(249,115,22,0.13), rgba(234,88,12,0.03)); border-color: rgba(249,115,22,0.28); }
+    .mc-sc-btn[data-sc="giant"] .sc-cnt { background: rgba(249,115,22,0.2); color: #c2410c; }
+    .mc-sc-btn[data-sc="giant"].active { border-color: #ea580c; box-shadow: 0 0 0 2px rgba(249,115,22,0.28); }
+    .mc-sc-btn[data-sc="vision"] { background: linear-gradient(145deg, rgba(236,72,153,0.12), rgba(219,39,119,0.03)); border-color: rgba(236,72,153,0.28); }
+    .mc-sc-btn[data-sc="vision"] .sc-cnt { background: rgba(236,72,153,0.18); color: #be185d; }
+    .mc-sc-btn[data-sc="vision"].active { border-color: #db2777; box-shadow: 0 0 0 2px rgba(236,72,153,0.28); }
+
+    /* Toolbar + 3-View Switcher */
+    .mc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px 14px; margin-bottom: 14px; box-shadow: var(--shadow-xs); }
+    .mc-view-switch { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+    .mc-vbtn { padding: 6px 11px; border-radius: 7px; border: none; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 700; cursor: pointer; transition: all .15s ease; }
+    .mc-vbtn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
+    .mc-search { flex: 1 1 200px; min-width: 170px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink); font-size: 13px; outline: none; }
+    .mc-search:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.14); }
+    .mc-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .mc-pill { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+    .mc-pill:hover { border-color: var(--border-hover); color: var(--ink); }
+    .mc-pill.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    [data-theme="dark"] .mc-pill.active { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+
+    /* Live Quick-Test Result Banner */
+    .mc-test-bar { display: none; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 16px; border-radius: 14px; margin-bottom: 14px; border: 1px solid rgba(37,99,235,0.3); background: linear-gradient(135deg, rgba(37,99,235,0.08), rgba(16,185,129,0.06)); font-size: 13px; }
+    .mc-test-bar.show { display: flex; }
+    .mc-test-bar.is-ok { border-color: rgba(16,185,129,0.4); background: linear-gradient(135deg, rgba(16,185,129,0.10), rgba(59,130,246,0.05)); }
+    .mc-test-bar.is-err { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+
+    /* Semantic Family Accent Tokens (--fam-c, --fam-bg, --fam-bd) */
+    .fam-deepseek   { --fam-c: #2563eb; --fam-bg: rgba(37,99,235,0.10);  --fam-bd: rgba(37,99,235,0.28); }
+    .fam-glm        { --fam-c: #059669; --fam-bg: rgba(5,150,105,0.10);  --fam-bd: rgba(5,150,105,0.28); }
+    .fam-qwen       { --fam-c: #7c3aed; --fam-bg: rgba(124,58,237,0.10); --fam-bd: rgba(124,58,237,0.28); }
+    .fam-gemini     { --fam-c: #0284c7; --fam-bg: rgba(2,132,199,0.10);  --fam-bd: rgba(2,132,199,0.28); }
+    .fam-gpt-oss    { --fam-c: #ea580c; --fam-bg: rgba(234,88,12,0.10);  --fam-bd: rgba(234,88,12,0.28); }
+    .fam-nemotron   { --fam-c: #65a30d; --fam-bg: rgba(101,163,13,0.11); --fam-bd: rgba(101,163,13,0.30); }
+    .fam-frontier-cn{ --fam-c: #e11d48; --fam-bg: rgba(225,29,72,0.10);  --fam-bd: rgba(225,29,72,0.28); }
+    .fam-llama      { --fam-c: #4f46e5; --fam-bg: rgba(79,70,229,0.10);  --fam-bd: rgba(79,70,229,0.28); }
+    .fam-doubao     { --fam-c: #0891b2; --fam-bg: rgba(8,145,178,0.10);  --fam-bd: rgba(8,145,178,0.28); }
+    .fam-hunyuan    { --fam-c: #d97706; --fam-bg: rgba(217,119,6,0.11);  --fam-bd: rgba(217,119,6,0.28); }
+    .fam-cohere     { --fam-c: #c2410c; --fam-bg: rgba(194,65,12,0.10);  --fam-bd: rgba(194,65,12,0.28); }
+    .fam-other      { --fam-c: #6366f1; --fam-bg: rgba(99,102,241,0.10); --fam-bd: rgba(99,102,241,0.28); }
+    [data-theme="dark"] .fam-deepseek    { --fam-c: #60a5fa; }
+    [data-theme="dark"] .fam-glm         { --fam-c: #34d399; }
+    [data-theme="dark"] .fam-qwen        { --fam-c: #a78bfa; }
+    [data-theme="dark"] .fam-gemini      { --fam-c: #38bdf8; }
+    [data-theme="dark"] .fam-gpt-oss     { --fam-c: #fb923c; }
+    [data-theme="dark"] .fam-nemotron    { --fam-c: #a3e635; }
+    [data-theme="dark"] .fam-frontier-cn { --fam-c: #fb7185; }
+    [data-theme="dark"] .fam-llama       { --fam-c: #818cf8; }
+    [data-theme="dark"] .fam-doubao      { --fam-c: #22d3ee; }
+    [data-theme="dark"] .fam-hunyuan     { --fam-c: #fbbf24; }
+    [data-theme="dark"] .fam-cohere      { --fam-c: #fdba74; }
+
+    /* View 1: Model Family Showcase Cards */
+    .mc-fam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .mc-fam-card { background: var(--surface); border: 1px solid var(--fam-bd, var(--border)); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-xs); display: flex; flex-direction: column; }
+    .mc-fam-head { padding: 13px 16px; background: linear-gradient(135deg, var(--fam-bg), transparent 85%); border-bottom: 1px solid var(--fam-bd, var(--border-soft)); border-left: 5px solid var(--fam-c); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .mc-fam-title { font-size: 15px; font-weight: 800; color: var(--fam-c); display: flex; align-items: center; gap: 7px; }
+    .mc-fam-desc { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+    .mc-fam-counts { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; flex-shrink: 0; }
+    .mc-fam-body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .mc-mitem { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; border-radius: 11px; background: var(--surface-subtle); border: 1px solid var(--border-soft); transition: border-color .15s ease, background .15s ease; }
+    .mc-mitem:hover { border-color: var(--fam-bd); background: var(--fam-bg); }
+    .mc-mitem-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mc-mitem-row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .mc-mitem-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .mc-mitem-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mc-mitem-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .mc-plat-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .mc-plat-tag.cn { background: rgba(16,185,129,0.14); color: #047857; }
+    .mc-plat-tag.keyless { background: rgba(6,182,212,0.14); color: #0e7490; }
+    .mc-plat-tag.global { background: rgba(59,130,246,0.13); color: #1d4ed8; }
+    [data-theme="dark"] .mc-plat-tag.cn { color: #34d399; }
+    [data-theme="dark"] .mc-plat-tag.keyless { color: #22d3ee; }
+    [data-theme="dark"] .mc-plat-tag.global { color: #60a5fa; }
+    .mc-act-btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all .14s ease; }
+    .mc-act-btn:hover { border-color: var(--fam-c); color: var(--fam-c); }
+    .mc-act-btn.test-btn { background: rgba(245,158,11,0.13); border-color: rgba(245,158,11,0.35); color: #b45309; }
+    [data-theme="dark"] .mc-act-btn.test-btn { color: #fbbf24; }
+    .mc-act-btn.test-btn:hover { background: #f59e0b; color: #fff; border-color: #f59e0b; }
+
+    /* Tier & Capability Colorful Badges */
+    .mc-tier { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 19px; padding: 0 6px; border-radius: 6px; font-family: var(--font-sans); font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em; }
+    .mc-tier-S { background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff; box-shadow: 0 1px 4px rgba(217,119,6,0.35); }
+    .mc-tier-A { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; }
+    .mc-tier-B { background: rgba(100,116,139,0.18); color: #475569; }
+    [data-theme="dark"] .mc-tier-B { color: #cbd5e1; }
+    .mc-cap { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600; }
+    .mc-cap-coding    { background: rgba(234,88,12,0.13);  color: #c2410c; }
+    .mc-cap-reasoning { background: rgba(124,58,237,0.13); color: #6d28d9; }
+    .mc-cap-fast      { background: rgba(16,185,129,0.13); color: #047857; }
+    .mc-cap-vision    { background: rgba(219,39,119,0.13); color: #be185d; }
+    .mc-cap-giant     { background: rgba(217,119,6,0.16);  color: #b45309; }
+    .mc-cap-longctx   { background: rgba(2,132,199,0.13);  color: #0369a1; }
+    [data-theme="dark"] .mc-cap-coding    { color: #fb923c; }
+    [data-theme="dark"] .mc-cap-reasoning { color: #a78bfa; }
+    [data-theme="dark"] .mc-cap-fast      { color: #34d399; }
+    [data-theme="dark"] .mc-cap-vision    { color: #f472b6; }
+    [data-theme="dark"] .mc-cap-giant     { color: #fbbf24; }
+    [data-theme="dark"] .mc-cap-longctx   { color: #38bdf8; }
+
+    /* View 2: Platform Cards Grid with Quota Water Bar */
+    .mc-plat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .mc-row { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; box-shadow: var(--shadow-xs); transition: border-color .18s ease, box-shadow .18s ease; }
+    .mc-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #3b82f6, #6366f1); }
+    .mc-row.is-cn::before { background: linear-gradient(180deg, #059669, #34d399); }
+    .mc-row.is-keyless::before { background: linear-gradient(180deg, #06b6d4, #22d3ee); }
+    .mc-row:hover { border-color: var(--border-hover); box-shadow: var(--shadow-sm); }
+    .mc-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .mc-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .mc-plat-name { font-size: 15.5px; font-weight: 800; color: var(--ink); }
+    .mc-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .mc-badge-cn { background: rgba(16,185,129,0.14); color: #047857; }
+    .mc-badge-global { background: rgba(59,130,246,0.13); color: #1d4ed8; }
+    .mc-badge-keyless { background: rgba(6,182,212,0.15); color: #0e7490; }
+    .mc-badge-ok { background: rgba(16,185,129,0.14); color: #059669; }
+    .mc-badge-warn { background: rgba(245,158,11,0.16); color: #b45309; }
+    .mc-badge-danger { background: rgba(239,68,68,0.14); color: #dc2626; }
+    [data-theme="dark"] .mc-badge-cn, [data-theme="dark"] .mc-badge-ok { color: #34d399; }
+    [data-theme="dark"] .mc-badge-global { color: #60a5fa; }
+    [data-theme="dark"] .mc-badge-keyless { color: #22d3ee; }
+    [data-theme="dark"] .mc-badge-warn { color: #fbbf24; }
+    [data-theme="dark"] .mc-badge-danger { color: #f87171; }
+    .mc-quota-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .mc-qtrack { flex: 1; height: 6px; border-radius: 999px; background: var(--surface-tint); overflow: hidden; }
+    .mc-qfill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+    .mc-qfill.high { background: linear-gradient(90deg, #10b981, #34d399); }
+    .mc-qfill.mid  { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .mc-qfill.low  { background: linear-gradient(90deg, #ef4444, #fb7185); }
+    .mc-note { font-size: 12px; color: var(--ink-2); margin-bottom: 10px; line-height: 1.45; }
+    .mc-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .mc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 10px; border: 1px solid var(--fam-bd, var(--border)); background: var(--fam-bg, var(--surface-subtle)); color: var(--ink); font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all .15s ease; }
+    .mc-chip:hover { transform: translateY(-1px); box-shadow: 0 3px 10px -2px var(--fam-bd); }
+    .mc-chip.is-default { box-shadow: 0 0 0 1.5px var(--fam-c); }
+    .mc-chip.is-b { opacity: 0.72; border-style: dashed; }
+    .mc-fam-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fam-c); flex-shrink: 0; }
+    .mc-star { color: #d97706; font-size: 11px; }
+    .mc-filtered-hint { margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }
+
+    /* View 3: Compact Multi-Color Comparison Table */
+    .mc-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; box-shadow: var(--shadow-xs); }
+    .mc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .mc-table th { text-align: left; padding: 11px 14px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); background: var(--surface-subtle); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .mc-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+    .mc-table tr:last-child td { border-bottom: none; }
+    .mc-table tr:hover td { background: var(--surface-subtle); }
+
+    /* Footer Extra Cards */
+    .mc-extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .mc-extra-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+    .mc-extra-card.is-retired { border-color: rgba(239,68,68,0.24); background: linear-gradient(180deg, rgba(239,68,68,0.04), var(--surface) 42%); }
+    .mc-extra-card.is-unclaimed { border-color: rgba(59,130,246,0.24); background: linear-gradient(180deg, rgba(59,130,246,0.04), var(--surface) 42%); }
+    .mc-extra-card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+    .mc-extra-item { padding: 8px 0; border-top: 1px solid var(--border-soft); font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+    .mc-extra-item:first-of-type { border-top: none; padding-top: 0; }
+    @media (max-width: 1080px) {
+      .mc-scenarios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .mc-fam-grid, .mc-plat-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .mc-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mc-scenarios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mc-extra-grid { grid-template-columns: 1fr; }
+    }
+
     /* Full Accessibility: Respect Reduced Motion */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -2124,15 +2326,20 @@
           <span>我的额度</span>
           <span class="seg-count num" id="navLiveBadge">0</span>
         </button>
-        <button class="seg-btn" role="tab" aria-selected="false" data-tab="batch" data-idx="1">
+        <button class="seg-btn" role="tab" aria-selected="false" data-tab="models" data-idx="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+          <span>免费模型表</span>
+          <span class="seg-count num" id="navModelsBadge">0</span>
+        </button>
+        <button class="seg-btn" role="tab" aria-selected="false" data-tab="batch" data-idx="2">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           <span>批量去跑</span>
         </button>
-        <button class="seg-btn" role="tab" aria-selected="false" data-tab="ai" data-idx="2">
+        <button class="seg-btn" role="tab" aria-selected="false" data-tab="ai" data-idx="3">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M12 8V4H8"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M9 13v2"/><path d="M15 13v2"/></svg>
           <span>给 AI 用</span>
         </button>
-        <button class="seg-btn" role="tab" aria-selected="false" data-tab="guide" data-idx="3">
+        <button class="seg-btn" role="tab" aria-selected="false" data-tab="guide" data-idx="4">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
           <span>使用教程</span>
         </button>
@@ -2335,7 +2542,7 @@
         </div>
         <button class="btn btn-sm" id="btnBenchAllLive" title="并发实测所有已连通免费通道的真实响应延迟">⚡ 并发测速</button>
       </div>
-      <div class="channel-filter-bar" id="channelFilterBar">
+      <div class="channel-filter-bar" id="channelFilterBar" style="flex-wrap:wrap;gap:10px;justify-content:space-between;">
         <div class="filter-chips" id="channelFilterChips">
           <button type="button" class="filter-chip active" data-cf="all">全部 <span class="chip-n" id="cfCntAll">0</span></button>
           <button type="button" class="filter-chip" data-cf="permanent">永久免费 <span class="chip-n" id="cfCntPerm">0</span></button>
@@ -2343,6 +2550,17 @@
           <button type="button" class="filter-chip" data-cf="global">海外主力 <span class="chip-n" id="cfCntGlobal">0</span></button>
           <button type="button" class="filter-chip" data-cf="keyless">免 Key 匿名 <span class="chip-n" id="cfCntKeyless">0</span></button>
         </div>
+        <div class="filter-chips" id="qualityTierChips" title="控制 auto:free 自动路由的最低模型质量门槛（S/A/B），翻译/审核/超小/异常模型默认永久屏蔽">
+          <span style="font-size:12px;color:var(--ink-3);padding:0 4px;">质量过滤:</span>
+          <button type="button" class="filter-chip" data-qt="S">S 仅旗舰</button>
+          <button type="button" class="filter-chip active" data-qt="A">A 主力推荐</button>
+          <button type="button" class="filter-chip" data-qt="B">B 含轻量</button>
+        </div>
+      </div>
+      <div id="qualityBlacklistBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-size:12px;color:var(--ink-3);">
+        <span>屏蔽黑名单（通配符，逗号分隔）：</span>
+        <input id="qualityBlacklistInput" type="text" style="flex:1;min-width:220px;max-width:480px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;font-size:12px;font-family:var(--mono);background:var(--card);color:var(--ink-1);" placeholder="*hunyuan-mt*, *particle-1*, *bolt*" />
+        <button type="button" class="btn btn-xs" id="btnSaveQualityBlacklist">保存屏蔽规则</button>
       </div>
       <div class="cards-grid animate-cards" id="liveAccountsGrid"></div>
 
@@ -2374,19 +2592,84 @@
       </div>
       <div class="cards-grid animate-cards" id="unclaimedProvidersGrid"></div>
 
-      <!-- Section C: Today's Live Flash Freebies & Free Video Compute -->
+      <!-- Section C: Continuous Free Model Discovery & Today's Live Flash Freebies -->
       <div class="sec-head">
         <div>
-          <div class="sec-title">今日全网临期羊毛 &amp; 免费视频算力</div>
-          <div class="sec-sub" id="radarSubNote">同步全网 9 路免费模型与视频算力雷达，自动过滤过期与广告</div>
+          <div class="sec-title">持续免费模型发掘 · 全网临期羊毛 &amp; 视频算力</div>
+          <div class="sec-sub" id="radarSubNote">自动监测 90+ 实测免费渠道，持续同步新免费模型与免 Key 通道</div>
         </div>
-        <button class="btn btn-sm" id="btnScanRadar">扫全网最新羊毛</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-cta" id="btnRunDiscovery">🔍 立即发掘新模型</button>
+          <button class="btn btn-sm" id="btnScanRadar">扫全网最新羊毛</button>
+        </div>
       </div>
+      <div id="discoverySummaryBar" style="margin-bottom:10px;font-size:12.5px;color:var(--ink-2);display:none;"></div>
       <div class="cards-grid animate-cards" id="flashFreebiesGrid"></div>
     </section>
 
     <!-- ================================================================
-         TAB 2: 批量去跑（极简 2 步小白批量并发台）
+         TAB 2: 免费模型表（全平台 × 免费模型全景清单，点一下复制调用名）
+         ================================================================ -->
+    <section id="view-models" class="view-pane">
+      <div class="page-intro">
+        <div>
+          <h2>免费模型全景图鉴</h2>
+          <p>按<strong>模型家族着色</strong>、按<strong>「我要干嘛」场景</strong> 3 秒找模型：<strong>鎏金 S 级</strong>为旗舰、<strong>宝石蓝 A 级</strong>为主力；点模型名复制 <code>provider::model</code> 精确调用名，点 <strong>⚡ 实测</strong> 立刻看真实回复与延迟。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-sm btn-brand-soft" id="btnCopyCatalogMd">复制 Markdown 表格</button>
+          <a class="btn btn-sm" href="/api/models/catalog?format=md" target="_blank" rel="noopener">纯文本清单 ↗</a>
+        </div>
+      </div>
+
+      <div class="mc-kpi-row" id="mcKpiRow"></div>
+
+      <!-- 3-Second "我要干嘛？" Colorful Scenario Quick-Pick Strip -->
+      <div class="mc-scenarios" id="mcScenarioBar" role="group" aria-label="按使用场景快速选模型"></div>
+
+      <div class="mc-toolbar">
+        <div class="mc-view-switch" id="mcViewSwitch" role="group" aria-label="展示视图切换">
+          <button class="mc-vbtn active" data-mc-view="family">✨ 按模型家族</button>
+          <button class="mc-vbtn" data-mc-view="platform">🏢 按平台卡片</button>
+          <button class="mc-vbtn" data-mc-view="table">📊 横向对比表</button>
+        </div>
+        <input class="mc-search" id="mcSearchInput" type="search" placeholder="搜模型或平台（deepseek / glm / qwen / 120b）" autocomplete="off" />
+        <div class="mc-pills" id="mcRegionPills" role="group" aria-label="线路筛选">
+          <button class="mc-pill active" data-mc-region="all">全部线路</button>
+          <button class="mc-pill" data-mc-region="cn">🇨🇳 国内直连</button>
+          <button class="mc-pill" data-mc-region="global">🌐 海外 &amp; 聚合</button>
+          <button class="mc-pill" data-mc-region="keyless">✨ 免 Key</button>
+        </div>
+        <div class="mc-pills" id="mcTierPills" role="group" aria-label="质量分级">
+          <button class="mc-pill active" data-mc-tier="SA">S / A 可用</button>
+          <button class="mc-pill" data-mc-tier="S">👑 仅 S 级</button>
+          <button class="mc-pill" data-mc-tier="ALL">含 B 级兜底</button>
+        </div>
+        <button class="mc-pill" id="mcHealthyToggle" title="只展示当前健康在线的平台">仅看健康在线</button>
+      </div>
+
+      <!-- Live 1-Click Model Test Result Banner -->
+      <div class="mc-test-bar" id="mcLiveTestBar" role="status" aria-live="polite">
+        <div id="mcLiveTestContent" style="flex:1;line-height:1.5;"></div>
+        <button class="mc-act-btn" id="btnCloseLiveTest">关闭</button>
+      </div>
+
+      <div id="mcShowcaseRoot"></div>
+
+      <div class="mc-extra-grid">
+        <div class="mc-extra-card is-retired">
+          <h3><span>🚫 已屏蔽的付费 / 限次平台（防浪费时间）</span><span class="mc-badge mc-badge-danger" id="mcRetiredCount">0 家</span></h3>
+          <div id="mcRetiredList"></div>
+        </div>
+        <div class="mc-extra-card is-unclaimed">
+          <h3><span>✨ 未接入的真免费备选平台</span><span class="mc-badge mc-badge-global" id="mcUnclaimedCount">0 家</span></h3>
+          <div id="mcUnclaimedList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 3: 批量去跑（极简 2 步小白批量并发台）
          ================================================================ -->
     <section id="view-batch" class="view-pane">
       <div class="page-intro">
@@ -2534,6 +2817,34 @@
               <button class="btn btn-xs btn-brand-soft" id="btnCopyAiCode">复制代码</button>
             </div>
             <pre class="code-box" id="aiCodeBox"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:15px;">MCP 接入 · 核心路径暴露 · GitHub 与在线展示站</strong>
+            <div style="font-size:12px;color:var(--ink-2);margin-top:2px;">支持 Stdio（<code>python3 mcp_server.py</code>）与 HTTP JSON-RPC（<code>POST /mcp</code>）双协议零依赖接入任意 AI 客户端</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-xs btn-brand-soft" href="https://tokenspring.wodeapp.cn" target="_blank" rel="noopener">在线展示站 ↗</a>
+            <a class="btn btn-xs" href="https://github.com/diankourenxia/tokenspring" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+            <button class="btn btn-xs" id="btnCopyGitClone">复制 git clone</button>
+            <a class="btn btn-xs" href="/api/mcp/tools" target="_blank" rel="noopener">查看 MCP 工具 JSON ↗</a>
+          </div>
+        </div>
+        <div class="split-2">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:12.5px;font-weight:700;color:var(--ink);">MCP 客户端配置（Cursor / Claude / Windsurf / Antigravity）</span>
+              <button class="btn btn-xs btn-brand-soft" id="btnCopyMcpConfig">一键复制 mcp.json</button>
+            </div>
+            <pre class="code-box" id="aiMcpConfigBox" style="max-height:190px;"></pre>
+          </div>
+          <div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px;">对外暴露路径速查（点击路径一键复制）</div>
+            <div id="aiEndpointsList" style="display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
           </div>
         </div>
       </div>
@@ -2730,7 +3041,7 @@
   <script>
     const PALETTES = ["jade", "cinnabar", "amber"];
     const PALETTE_LABELS = { jade: "松烟翠", cinnabar: "朱砂墨", amber: "琥珀金" };
-    const TAB_ORDER = ["home", "batch", "ai", "guide"];
+    const TAB_ORDER = ["home", "models", "batch", "ai", "guide"];
 
     const SCENARIOS = {
       title: {
@@ -2770,6 +3081,7 @@
       tab: "home",
       data: null,
       radar: null,
+      discovery: null,
       codeTab: "python",
       channelFilter: "all",
       benchingAll: false,
@@ -2782,6 +3094,7 @@
       activeJobId: null,
       activeJob: null,
       scanningRadar: false,
+      scanningDiscovery: false,
       hasAnimatedHome: false,
       odoValues: {},
       cdpOpen: false,
@@ -2795,6 +3108,12 @@
       rowCodeDrafts: {},
       rowBusy: new Set(),
       shotOpenPid: "",
+      mcView: "family",
+      mcScenario: "",
+      mcSearch: "",
+      mcRegion: "all",
+      mcTier: "SA",
+      mcHealthyOnly: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -3006,6 +3325,7 @@
         }
       });
 
+      if (tab === "models") renderModelsCatalog();
       if (tab === "ai") {
         renderAiPage();
         requestAnimationFrame(() => syncAllPills(true));
@@ -3017,7 +3337,9 @@
     async function loadAll(quiet = false) {
       try {
         state.data = await api("/api/bootstrap");
+        if (state.data?.discovery) state.discovery = state.data.discovery;
         renderAll(!state.hasAnimatedHome);
+        renderFlashFreebies(false);
         state.hasAnimatedHome = true;
         if (!quiet) toast("已同步最新状态");
       } catch (e) {
@@ -3071,6 +3393,7 @@
       $("liveAccountsGrid").classList.toggle("is-refreshing", state.refreshingAll);
 
       renderHome(live, unavail, triggerCascade);
+      renderModelsCatalog();
       renderBillingDrawer();
       syncCdpConnectBtn();
       requestAnimationFrame(() => syncAllPills(false));
@@ -3079,10 +3402,369 @@
       if (state.tab === "guide") renderGuidePage();
     }
 
+    const MC_CAP_META = {
+      coding:    { label: "💻 代码",   cls: "mc-cap-coding" },
+      reasoning: { label: "🧠 推理",   cls: "mc-cap-reasoning" },
+      fast:      { label: "⚡ 极速",   cls: "mc-cap-fast" },
+      vision:    { label: "👁 视觉",   cls: "mc-cap-vision" },
+      giant:     { label: "🐋 超大杯", cls: "mc-cap-giant" },
+      longctx:   { label: "📄 长文",   cls: "mc-cap-longctx" },
+    };
+
+    const MC_SCENARIOS = [
+      { id: "strong",    ico: "👑", name: "全能最强旗舰", desc: "只看 S 级顶尖大脑" },
+      { id: "coding",    ico: "💻", name: "写代码 / Agent", desc: "编程与工具调用强" },
+      { id: "reasoning", ico: "🧠", name: "深度推理思考", desc: "数学逻辑与复杂分析" },
+      { id: "cn",        ico: "🇨🇳", name: "国内直连秒回", desc: "免代理低延迟直连" },
+      { id: "giant",     ico: "🐋", name: "超大参数重器", desc: "120B–550B 顶级体量" },
+      { id: "vision",    ico: "👁", name: "视觉 & 长文本", desc: "多模态看图与 1M 长文" },
+    ];
+
+    function mcMatchesScenario(m, pl, sc) {
+      if (!sc) return true;
+      const tags = m.tags || [];
+      if (sc === "strong") return m.tier === "S";
+      if (sc === "coding") return tags.includes("coding");
+      if (sc === "reasoning") return tags.includes("reasoning");
+      if (sc === "cn") return Boolean(pl ? pl.cnDirect : m.cnDirect);
+      if (sc === "giant") return tags.includes("giant");
+      if (sc === "vision") return tags.includes("vision") || tags.includes("longctx");
+      return true;
+    }
+
+    function renderCapBadges(tags, limit = 3) {
+      return (tags || []).slice(0, limit).map((t) => {
+        const meta = MC_CAP_META[t];
+        return meta ? `<span class="mc-cap ${meta.cls}">${meta.label}</span>` : "";
+      }).join("");
+    }
+
+    async function runQuickModelTest(callModel, displayLabel) {
+      const bar = $("mcLiveTestBar");
+      const content = $("mcLiveTestContent");
+      if (!bar || !content) return;
+      bar.className = "mc-test-bar show";
+      content.innerHTML = `<strong>⚡ 正在实测</strong> <code>${esc(callModel)}</code>（${esc(displayLabel)}），请稍候…`;
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer ts-local" },
+          body: JSON.stringify({
+            model: callModel,
+            messages: [{ role: "user", content: "直接输出一句不超过18字的中文打招呼（不要思考过程），并报出你的模型名。" }],
+            max_tokens: 260,
+            temperature: 0.2,
+          }),
+        });
+        const ms = Math.round(performance.now() - t0);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error((data.error && (data.error.message || data.error)) || `HTTP ${res.status}`);
+        }
+        const msgObj = (data.choices && data.choices[0] && data.choices[0].message) || {};
+        const mainTxt = String(msgObj.content || "").trim();
+        const thinkTxt = String(msgObj.reasoning_content || msgObj.reasoning || "").trim();
+        const reply = mainTxt || (thinkTxt ? `[思考片段] ${thinkTxt.slice(0, 72)}…` : "（已返回 HTTP 200，模型正常响应）");
+        bar.className = "mc-test-bar show is-ok";
+        content.innerHTML = `<div><strong style="color:#059669;">✅ 实测畅通 · ${ms}ms</strong> · <code>${esc(callModel)}</code></div><div style="margin-top:4px;color:var(--ink);">回复：「${esc(reply)}」</div>`;
+      } catch (err) {
+        const ms = Math.round(performance.now() - t0);
+        bar.className = "mc-test-bar show is-err";
+        content.innerHTML = `<strong style="color:#dc2626;">⚠️ 实测未通过 · ${ms}ms</strong> · <code>${esc(callModel)}</code><div style="margin-top:3px;color:var(--ink-2);">${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderModelsCatalog() {
+      const cat = state.data?.modelCatalog;
+      const rootEl = $("mcShowcaseRoot");
+      if (!cat || !rootEl) return;
+      const sum = cat.summary || {};
+      if ($("navModelsBadge")) $("navModelsBadge").textContent = String(sum.activeModelCount || 0);
+
+      // 1. Multi-color KPI Row
+      const kpiEl = $("mcKpiRow");
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <div class="mc-kpi k-emerald">
+            <div class="mc-kpi-top"><span class="mc-kpi-lbl">已接入免费平台</span><span class="mc-kpi-ico">🌊</span></div>
+            <div class="mc-kpi-val">${sum.platformCount || 0} 家</div>
+            <div class="mc-kpi-sub">健康在线 ${sum.healthyPlatformCount || 0} 家 · 国内直连 ${sum.cnPlatformCount || 0} 家</div>
+          </div>
+          <div class="mc-kpi k-gold">
+            <div class="mc-kpi-top"><span class="mc-kpi-lbl">可用 S / A 级模型</span><span class="mc-kpi-ico">👑</span></div>
+            <div class="mc-kpi-val">${sum.activeModelCount || 0} 个</div>
+            <div class="mc-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} · A 级主力 ${sum.aTierModelCount || 0}</div>
+          </div>
+          <div class="mc-kpi k-sky">
+            <div class="mc-kpi-top"><span class="mc-kpi-lbl">模型家族 / 免 Key</span><span class="mc-kpi-ico">✨</span></div>
+            <div class="mc-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div>
+            <div class="mc-kpi-sub">海外官方与聚合网关共 ${sum.globalPlatformCount || 0} 家</div>
+          </div>
+          <div class="mc-kpi k-rose">
+            <div class="mc-kpi-top"><span class="mc-kpi-lbl">已自动拦截防踩坑</span><span class="mc-kpi-ico">🛡️</span></div>
+            <div class="mc-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div>
+            <div class="mc-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div>
+          </div>
+        `;
+      }
+
+      // 2. Colorful "我要干嘛？" Scenario Strip with live match counts
+      const scBar = $("mcScenarioBar");
+      const allActiveFlat = [];
+      (cat.platforms || []).forEach((pl) => {
+        (pl.activeModels || []).forEach((m) => allActiveFlat.push({ m, pl }));
+      });
+      if (scBar) {
+        scBar.innerHTML = MC_SCENARIOS.map((sc) => {
+          const cnt = allActiveFlat.filter(({ m, pl }) => mcMatchesScenario(m, pl, sc.id)).length;
+          const active = state.mcScenario === sc.id ? "active" : "";
+          return `
+            <button class="mc-sc-btn ${active}" data-sc="${sc.id}" title="点击筛选「${sc.name}」，再次点击取消">
+              <div class="sc-top"><span class="sc-ico">${sc.ico}</span><span class="sc-cnt">${cnt} 个</span></div>
+              <div class="sc-name">${sc.name}</div>
+              <div class="sc-desc">${sc.desc}</div>
+            </button>`;
+        }).join("");
+      }
+
+      // Common filter predicates
+      const q = (state.mcSearch || "").trim().toLowerCase();
+      const region = state.mcRegion || "all";
+      const tierMode = state.mcTier || "SA";
+      const onlyHealthy = Boolean(state.mcHealthyOnly);
+      const sc = state.mcScenario || "";
+      const view = state.mcView || "family";
+
+      function filterPlatformModels(pl) {
+        if (onlyHealthy && !pl.healthy) return null;
+        if (region === "cn" && !pl.cnDirect) return null;
+        if (region === "global" && pl.cnDirect) return null;
+        if (region === "keyless" && !pl.isKeyless) return null;
+
+        let models = [];
+        if (tierMode === "S") {
+          models = (pl.activeModels || []).filter((m) => m.tier === "S");
+        } else if (tierMode === "ALL") {
+          models = [...(pl.activeModels || []), ...(pl.filteredModels || []).filter((m) => m.tier === "B")];
+        } else {
+          models = (pl.activeModels || []).slice();
+        }
+        if (sc) models = models.filter((m) => mcMatchesScenario(m, pl, sc));
+
+        const platHit = !q || pl.name.toLowerCase().includes(q) || pl.providerId.toLowerCase().includes(q) || (pl.quotaNote || "").toLowerCase().includes(q);
+        const matchedModels = q ? models.filter((m) =>
+          m.id.toLowerCase().includes(q) ||
+          (m.humanName || "").toLowerCase().includes(q) ||
+          (m.familyLabel || "").toLowerCase().includes(q) ||
+          (m.tagline || "").toLowerCase().includes(q)
+        ) : models;
+        if (q && !platHit && matchedModels.length === 0) return null;
+        const displayModels = (q && !platHit) ? matchedModels : models;
+        if ((sc || tierMode === "S") && displayModels.length === 0) return null;
+        return { pl, displayModels };
+      }
+
+      // 3. Render selected view
+      if (view === "family") {
+        // View 1: Model Family Showcase Cards (colorful by family!)
+        const famCards = (cat.families || []).map((fam) => {
+          let items = (fam.models || []).filter((m) => {
+            if (onlyHealthy && !m.healthy) return false;
+            if (region === "cn" && !m.cnDirect) return false;
+            if (region === "global" && m.cnDirect) return false;
+            if (region === "keyless" && !m.isKeyless) return false;
+            if (tierMode === "S" && m.tier !== "S") return false;
+            if (sc && !mcMatchesScenario(m, null, sc)) return false;
+            if (q) {
+              const hay = `${fam.familyLabel} ${fam.familyDesc} ${m.id} ${m.humanName} ${m.providerName} ${m.providerId} ${m.tagline}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+          if (!items.length) return null;
+          const platSet = new Set(items.map((x) => x.providerId));
+          const sCnt = items.filter((x) => x.tier === "S").length;
+          return { fam, items, platCnt: platSet.size, sCnt };
+        }).filter(Boolean);
+
+        if (!famCards.length) {
+          rootEl.innerHTML = `<div class="mc-row" style="text-align:center;color:var(--ink-3);padding:32px;">没有匹配当前筛选条件的模型，点击上方高亮场景卡可取消筛选。</div>`;
+        } else {
+          rootEl.innerHTML = `<div class="mc-fam-grid">${famCards.map(({ fam, items, platCnt, sCnt }) => `
+            <article class="mc-fam-card fam-${esc(fam.family)}">
+              <div class="mc-fam-head">
+                <div>
+                  <div class="mc-fam-title"><span>${esc(fam.familyLabel)}</span></div>
+                  <div class="mc-fam-desc">${esc(fam.familyDesc)}</div>
+                </div>
+                <div class="mc-fam-counts">
+                  <span class="mc-badge mc-badge-global">跨 ${platCnt} 平台</span>
+                  ${sCnt ? `<span class="mc-tier mc-tier-S">${sCnt} 个 S 级</span>` : ""}
+                  <span class="mc-badge mc-badge-ok">${items.length} 模型</span>
+                </div>
+              </div>
+              <div class="mc-fam-body">
+                ${items.map((m) => {
+                  const pCls = m.cnDirect ? "cn" : (m.isKeyless ? "keyless" : "global");
+                  const pPre = m.cnDirect ? "🇨🇳 " : (m.isKeyless ? "✨ " : "🌐 ");
+                  const stDot = m.healthy ? "" : " (待恢复)";
+                  return `
+                    <div class="mc-mitem">
+                      <div class="mc-mitem-row1">
+                        <div class="mc-mitem-left">
+                          <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
+                          <span class="mc-mitem-name" title="${esc(m.id)}">${esc(m.humanName || m.id)}${m.isDefault ? `<span class="mc-star" title="平台首选"> ★</span>` : ""}</span>
+                        </div>
+                        <div class="mc-mitem-right">
+                          <button class="mc-act-btn" data-mc-copy="${esc(m.callModel)}" title="复制精确调用名 ${esc(m.callModel)}">复制</button>
+                          <button class="mc-act-btn test-btn" data-mc-test="${esc(m.callModel)}" data-mc-label="${esc(m.providerName + " · " + (m.humanName || m.id))}" title="发一句真实对话秒测可用性与延迟">⚡ 实测</button>
+                        </div>
+                      </div>
+                      <div class="mc-mitem-row2">
+                        <span class="mc-plat-tag ${pCls}" title="剩余 ${m.remainingToday}/${m.dailyLimit} 次 · ${m.rpmLimit} RPM">${pPre}${esc(m.providerName)}${stDot}</span>
+                        ${renderCapBadges(m.tags, 3)}
+                        <span style="margin-left:auto;font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;">余 ${m.remainingToday}/${m.dailyLimit}</span>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </article>`).join("")}</div>`;
+        }
+      } else if (view === "platform") {
+        // View 2: Platform Panorama Cards with Quota Water Bars & Family-Colored Chips
+        const rows = (cat.platforms || []).map(filterPlatformModels).filter(Boolean);
+        if (!rows.length) {
+          rootEl.innerHTML = `<div class="mc-row" style="text-align:center;color:var(--ink-3);padding:32px;">没有匹配当前筛选条件的平台或模型。</div>`;
+        } else {
+          rootEl.innerHTML = `<div class="mc-plat-grid">${rows.map(({ pl, displayModels }) => {
+            const cardCls = pl.cnDirect ? "is-cn" : (pl.isKeyless ? "is-keyless" : "");
+            const regionBadge = pl.cnDirect
+              ? `<span class="mc-badge mc-badge-cn">🇨🇳 国内直连</span>`
+              : (pl.isKeyless ? `<span class="mc-badge mc-badge-keyless">✨ 免 Key 免费</span>` : `<span class="mc-badge mc-badge-global">🌐 ${esc(pl.regionLabel || "海外免费")}</span>`);
+            const statusBadge = pl.healthy
+              ? `<span class="mc-badge mc-badge-ok">● 健康在线</span>`
+              : (pl.status === "cooldown" || pl.status === "untested"
+                ? `<span class="mc-badge mc-badge-warn">● 冷却/待检</span>`
+                : `<span class="mc-badge mc-badge-danger">● 暂不可用</span>`);
+            const pct = Math.max(0, Math.min(100, Number(pl.remainingPct || 0)));
+            const qCls = pct >= 50 ? "high" : (pct >= 20 ? "mid" : "low");
+            const chips = displayModels.length
+              ? displayModels.map((m) => `
+                  <button class="mc-chip fam-${esc(m.family || "other")} ${m.isDefault ? "is-default" : ""} ${m.tier === "B" ? "is-b" : ""}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}（${esc(m.tagline || "")}）">
+                    <span class="mc-fam-dot"></span>
+                    <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
+                    <span>${esc(m.humanName || m.id)}</span>
+                    ${m.isDefault ? `<span class="mc-star">★</span>` : ""}
+                  </button>`).join("")
+              : `<span style="font-size:12px;color:var(--ink-3);">当前门槛下仅作兜底（含 ${(pl.filteredModels || []).length} 个 B 级小模型）</span>`;
+            const filtHint = (tierMode !== "ALL" && (pl.filteredModels || []).length > 0)
+              ? `<div class="mc-filtered-hint">已按质量门槛自动隐藏 ${pl.filteredModels.length} 个较弱模型：${pl.filteredModels.slice(0, 3).map((m) => `${esc(m.id)}(${esc(m.tier)})`).join("、")}${pl.filteredModels.length > 3 ? " 等" : ""}</div>`
+              : "";
+            const errHint = (!pl.healthy && pl.lastError)
+              ? `<div class="mc-filtered-hint" style="color:#d97706;">状态说明：${esc(pl.lastError)}</div>`
+              : "";
+            const testBtn = pl.healthy && displayModels[0]
+              ? `<button class="mc-act-btn test-btn" data-mc-test="${esc(displayModels[0].callModel)}" data-mc-label="${esc(pl.name + " · " + (displayModels[0].humanName || displayModels[0].id))}">⚡ 测首选</button>`
+              : "";
+            return `
+              <article class="mc-row ${cardCls}">
+                <div class="mc-row-head">
+                  <div class="mc-row-title">
+                    <span class="mc-plat-name">${esc(pl.name)}</span>
+                    ${regionBadge}
+                    ${statusBadge}
+                  </div>
+                  ${testBtn}
+                </div>
+                <div class="mc-quota-bar">
+                  <div class="mc-qtrack"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
+                  <span>剩余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit} · ${pl.rpmLimit || 0} RPM</span>
+                </div>
+                ${pl.quotaNote ? `<div class="mc-note">${esc(pl.quotaNote)}</div>` : ""}
+                <div class="mc-chips">${chips}</div>
+                ${filtHint}${errHint}
+              </article>`;
+          }).join("")}</div>`;
+        }
+      } else {
+        // View 3: Compact Multi-Color Comparison Table
+        const rows = (cat.platforms || []).map(filterPlatformModels).filter(Boolean);
+        if (!rows.length) {
+          rootEl.innerHTML = `<div class="mc-row" style="text-align:center;color:var(--ink-3);padding:32px;">没有匹配当前筛选条件的平台或模型。</div>`;
+        } else {
+          rootEl.innerHTML = `
+            <div class="mc-table-wrap">
+              <table class="mc-table">
+                <thead>
+                  <tr>
+                    <th>平台</th>
+                    <th>线路 / 状态</th>
+                    <th style="min-width:140px;">今日余量 &amp; 限速</th>
+                    <th>可用免费模型（按家族着色 · 点击复制调用名）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map(({ pl, displayModels }) => {
+                    const pct = Math.max(0, Math.min(100, Number(pl.remainingPct || 0)));
+                    const qCls = pct >= 50 ? "high" : (pct >= 20 ? "mid" : "low");
+                    const reg = pl.cnDirect ? `<span class="mc-badge mc-badge-cn">🇨🇳 国内</span>` : (pl.isKeyless ? `<span class="mc-badge mc-badge-keyless">✨ 免Key</span>` : `<span class="mc-badge mc-badge-global">🌐 海外</span>`);
+                    const st = pl.healthy ? `<span class="mc-badge mc-badge-ok">健康</span>` : `<span class="mc-badge mc-badge-warn">${pl.status === "error" ? "暂不可用" : "冷却/待检"}</span>`;
+                    const chips = displayModels.length
+                      ? `<div class="mc-chips">${displayModels.map((m) => `
+                          <button class="mc-chip fam-${esc(m.family || "other")} ${m.isDefault ? "is-default" : ""}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
+                            <span class="mc-fam-dot"></span>
+                            <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
+                            <span>${esc(m.humanName || m.id)}</span>
+                            ${m.isDefault ? `<span class="mc-star">★</span>` : ""}
+                          </button>`).join("")}</div>`
+                      : `<span style="color:var(--ink-3);">仅 B 级兜底 (${(pl.filteredModels || []).length})</span>`;
+                    return `
+                      <tr>
+                        <td style="white-space:nowrap;"><strong>${esc(pl.name)}</strong><div style="font-size:11px;color:var(--ink-3);">${esc(pl.tierBadge || pl.providerId)}</div></td>
+                        <td style="white-space:nowrap;"><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">${reg}${st}</div></td>
+                        <td>
+                          <div style="font-weight:700;font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit}</div>
+                          <div class="mc-qtrack" style="margin:4px 0;"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
+                          <div style="font-size:11px;color:var(--ink-3);">${pl.rpmLimit || 0} RPM</div>
+                        </td>
+                        <td>${chips}</td>
+                      </tr>`;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>`;
+        }
+      }
+
+      const retList = cat.retiredProviders || [];
+      if ($("mcRetiredCount")) $("mcRetiredCount").textContent = `${retList.length} 家`;
+      if ($("mcRetiredList")) {
+        $("mcRetiredList").innerHTML = retList.map((r) => `
+          <div class="mc-extra-item">
+            <div><strong>${esc(r.name)}</strong> <code style="font-size:11px;color:var(--ink-3);">${esc(r.providerId)}</code></div>
+            <div style="color:var(--ink-3);">${esc(r.reason)}</div>
+          </div>`).join("");
+      }
+
+      const unclList = cat.unclaimedPresets || [];
+      if ($("mcUnclaimedCount")) $("mcUnclaimedCount").textContent = `${unclList.length} 家`;
+      if ($("mcUnclaimedList")) {
+        $("mcUnclaimedList").innerHTML = unclList.length
+          ? unclList.slice(0, 8).map((u) => `
+              <div class="mc-extra-item">
+                <div><strong>${esc(u.name)}</strong> <span class="mc-badge ${u.cnDirect ? "mc-badge-cn" : "mc-badge-global"}">${esc(u.regionLabel)}</span></div>
+                <div style="color:var(--ink-3);">${esc(u.quotaNote || (u.models || []).slice(0, 4).join(" / "))}</div>
+              </div>`).join("")
+          : `<div class="mc-extra-item" style="color:var(--ink-3);">内置真免费平台已全部接入完毕。</div>`;
+      }
+    }
+
     // ── TAB 1: 我的额度 ─────────────────────────────────────────────────────
     const PERMANENT_FREE_PIDS = new Set([
       "openrouter", "modelscope", "zhipu", "siliconflow", "nvidia-nim",
       "groq", "gemini", "cloudflare-workers-ai", "kilo-code", "ovhcloud-ai-endpoints",
+      "blockrun", "pollinations", "vercel-ai-gateway", "amd-token-factory", "aihubmix", "cohere", "vaaya",
     ]);
 
     function isKeylessAccount(a) {
@@ -3105,6 +3787,14 @@
       if ($("cfCntGlobal")) $("cfCntGlobal").textContent = String(live.filter((a) => matchesChannelFilter(a, "global")).length);
       if ($("cfCntKeyless")) $("cfCntKeyless").textContent = String(live.filter((a) => matchesChannelFilter(a, "keyless")).length);
       if ($("channelFilterBar")) $("channelFilterBar").style.display = live.length > 0 ? "flex" : "none";
+      const curMinQt = String(state.data?.settings?.minModelQualityTier || "A").toUpperCase();
+      document.querySelectorAll("#qualityTierChips [data-qt]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.qt === curMinQt);
+      });
+      const qInp = $("qualityBlacklistInput");
+      if (qInp && document.activeElement !== qInp) {
+        qInp.value = (state.data?.settings?.blockedModelPatterns || []).join(", ");
+      }
       const benchBtn = $("btnBenchAllLive");
       if (benchBtn) {
         benchBtn.disabled = state.benchingAll || live.length === 0;
@@ -3151,6 +3841,13 @@
       const lat = Number(a.lastLatencyMs || 0);
       const latBadgeCls = !isLive ? "badge-warn" : (lat > 3500 ? "badge-warn" : "badge-good");
       const routeSpec = `${a.providerId}::${a.defaultModel}`;
+      const qTier = String(a.qualityTier || "A");
+      const qBadgeStyle = qTier === "S"
+        ? "background:rgba(16,185,129,.16);color:#047857;font-weight:700;"
+        : (qTier === "A"
+          ? "background:rgba(14,165,233,.14);color:#0369a1;font-weight:650;"
+          : "background:rgba(245,158,11,.15);color:#b45309;");
+      const qModelsMap = Object.fromEntries((a.modelsWithQuality || []).map((x) => [x.id, x]));
 
       return `
         <article class="card ${isLive ? "live" : "muted-card"}" style="--i:${idx}">
@@ -3166,6 +3863,7 @@
           </div>
 
           <div class="card-tags-row">
+            <span class="mini-tag" style="${qBadgeStyle}" title="${esc(a.qualityReason || "")}">${esc(qTier)}级模型</span>
             ${isPerm ? `<span class="mini-tag perm">永久免费</span>` : `<span class="mini-tag">体验额度</span>`}
             ${isKeyless ? `<span class="mini-tag keyless">免 Key 匿名</span>` : ""}
             <span class="mini-tag">${a.cnDirect ? "国内直连" : "海外节点"}</span>
@@ -3185,7 +3883,11 @@
           <div class="inline-model-row">
             <span style="white-space:nowrap;">当前模型</span>
             <select class="inline-select" data-model-acc="${esc(a.id)}">
-              ${models.map((m) => `<option value="${esc(m)}" ${m === a.defaultModel ? "selected" : ""}>${esc(m)}</option>`).join("")}
+              ${models.map((m) => {
+                const qi = qModelsMap[m];
+                const tag = qi ? `[${qi.tier}] ` : "";
+                return `<option value="${esc(m)}" ${m === a.defaultModel ? "selected" : ""}>${esc(tag + m)}</option>`;
+              }).join("")}
             </select>
             <button type="button" class="route-copy-btn" data-copy-route="${esc(routeSpec)}" title="复制该模型直连路由：${esc(routeSpec)}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -3296,8 +3998,8 @@
       const guides = d.providerGuides || {};
       const cdpSet = new Set((d.cdpProviders || []).map((x) => x.providerId));
       const connectedPids = new Set((d.accounts || []).filter(isAccountAvailable).map((a) => a.providerId));
-      const order = ["siliconflow", "modelscope", "dashscope", "volcengine-ark", "nvidia-nim", "cloudflare-workers-ai", "groq", "openrouter", "zhipu", "gemini", "mistral", "cerebras", "opencode-zen"];
-      const presets = (d.presets || []).filter((p) => order.includes(p.providerId) && !connectedPids.has(p.providerId));
+      const order = ["siliconflow", "modelscope", "dashscope", "volcengine-ark", "amd-token-factory", "nvidia-nim", "cloudflare-workers-ai", "groq", "openrouter", "zhipu", "gemini", "aihubmix", "cohere", "vaaya"];
+      const presets = (d.presets || []).filter((p) => p.freeTier !== false && order.includes(p.providerId) && !connectedPids.has(p.providerId));
       presets.sort((a, b) => order.indexOf(a.providerId) - order.indexOf(b.providerId));
 
       $("cntUnclaimed").textContent = `${presets.length} 家`;
@@ -3379,23 +4081,69 @@
 
     function renderFlashFreebies(triggerCascade = false) {
       const r = state.radar;
+      const disc = state.discovery;
       const grid = $("flashFreebiesGrid");
       const btn = $("btnScanRadar");
+      const dBtn = $("btnRunDiscovery");
+      const dBar = $("discoverySummaryBar");
       btn.disabled = state.scanningRadar;
       btn.textContent = state.scanningRadar ? "全网扫描中…" : "扫全网最新羊毛";
-      if (!r) {
-        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">正在同步全网 9 路临期福利…</div>`;
+      if (dBtn) {
+        dBtn.disabled = state.scanningDiscovery;
+        dBtn.textContent = state.scanningDiscovery ? "全网发掘中…" : "🔍 立即发掘新模型";
+      }
+      if (dBar) {
+        if (disc && disc.scannedAt) {
+          const ds = disc.summary || {};
+          dBar.style.display = "block";
+          dBar.innerHTML = `<span class="badge badge-good">持续发掘引擎</span> ${esc(ds.headline || "")} <span style="color:var(--ink-3);">（每 6 小时自动巡检 + 每日 09:15/21:15 定时深挖 · 上次 ${esc(String(disc.scannedAt).slice(5, 16).replace("T", " "))}）</span>`;
+        } else {
+          dBar.style.display = "none";
+        }
+      }
+      if (!r && !disc) {
+        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">正在同步全网 10 路免费模型雷达与持续发掘引擎…</div>`;
         return;
       }
-      const s = r.summary || {};
-      $("radarSubNote").textContent = `${s.okSources || 0}/${s.totalSources || 9} 路全网源在线 · 上次扫描 ${s.scannedLabel || "—"} · ${r.aiBrief?.headline || ""}`;
+      const s = (r && r.summary) || {};
+      if (r) {
+        $("radarSubNote").textContent = `${s.okSources || 0}/${s.totalSources || 10} 路全网源在线 · 上次扫描 ${s.scannedLabel || "—"} · ${r.aiBrief?.headline || ""}`;
+      }
 
-      const picks = (r.aiBrief?.picks || []).slice(0, 6);
-      const urgentDrops = (r.freshDrops || []).filter((x) => !x.isMemberPerk && x.userStatus !== "ignored").slice(0, 6);
-      const videos = (r.videoQuotas || []).slice(0, 3);
+      const picks = ((r && r.aiBrief?.picks) || []).slice(0, 4);
+      const urgentDrops = ((r && r.freshDrops) || []).filter((x) => !x.isMemberPerk && x.userStatus !== "ignored").slice(0, 4);
+      const videos = ((r && r.videoQuotas) || []).slice(0, 2);
 
       const cards = [];
       let idx = 0;
+
+      // Surface top continuous-discovery opportunities (CN-direct first, then top Global no-card)
+      const discOpps = ((disc && disc.opportunities) || []).filter((o) => !o.hasPreset || o.isKeyless || o.cnDirect);
+      const topCnOpps = discOpps.filter((o) => o.cnDirect).slice(0, 2);
+      const topGlobalOpps = discOpps.filter((o) => !o.cnDirect && o.noCard).slice(0, 4);
+      [...topCnOpps, ...topGlobalOpps].forEach((o) => {
+        const badgeCls = o.isKeyless ? "badge-good" : (o.cnDirect ? "badge-brand" : "badge-soft");
+        const badgeTxt = o.isKeyless ? "免Key直调" : (o.cnDirect ? "国内直连" : `免卡·${o.modelCount || 0}模型`);
+        const modsTxt = (o.models || []).slice(0, 3).join(" / ");
+        cards.push(`
+          <article class="card" style="--i:${idx++}">
+            <div class="card-head">
+              <div class="card-name" style="font-size:14.5px;">${esc(o.name)}</div>
+              <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-2);line-height:1.5;">${esc(o.quota || modsTxt || "OpenAI 兼容免费渠道")}</div>
+            ${modsTxt ? `<div style="font-size:11.5px;color:var(--ink-3);font-family:var(--mono);">${esc(modsTxt)}</div>` : ""}
+            <div class="card-foot">
+              <span class="badge badge-soft">${o.hasPreset ? "预设已就绪" : `发掘 ${o.score}分`}</span>
+              <div style="display:flex;gap:6px;">
+                ${o.portalUrl ? `<a class="btn btn-xs" href="${esc(o.portalUrl)}" target="_blank" rel="noopener">领Key ↗</a>` : ""}
+                ${o.hasPreset ? "" : `<button type="button" class="btn btn-xs btn-brand-soft" data-disc-activate="${esc(o.providerId)}">⚡ 激活预设</button>`}
+              </div>
+            </div>
+          </article>
+        `);
+      });
+
       picks.forEach((pk) => {
         cards.push(`
           <article class="card" style="--i:${idx++}">
@@ -3445,7 +4193,7 @@
         `);
       });
       // Also surface top radar-discovered OpenAI-compatible permanent-free gateways that can be drafted in 1 click
-      const draftable = (r.providers || [])
+      const draftable = ((r && r.providers) || [])
         .filter((p) => p.canGenerateDraft && p.noCard && p.kind === "permanent" && !p.cockpitAccountCount)
         .slice(0, 3);
       draftable.forEach((p) => {
@@ -3468,6 +4216,24 @@
       });
       grid.classList.toggle("animate-cards", triggerCascade);
       grid.innerHTML = cards.join("");
+      grid.querySelectorAll("[data-disc-activate]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const pid = btn.dataset.discActivate;
+          btn.disabled = true;
+          btn.textContent = "激活中…";
+          try {
+            const res = await api("/api/discovery/activate", "POST", { providerId: pid, enrollIfKeyless: true });
+            if (!res.ok) throw new Error(res.error || "激活失败");
+            toast(`✓ 已激活渠道预设 ${res.providerId}，可直接粘 Key 或免密调用！`);
+            await loadAll(true);
+            loadRadar();
+          } catch (e) {
+            toast(e.message, true);
+            btn.disabled = false;
+            btn.textContent = "⚡ 激活预设";
+          }
+        });
+      });
       grid.querySelectorAll("[data-radar-draft]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const rid = btn.dataset.radarDraft;
@@ -3605,6 +4371,31 @@
     function renderAiPage() {
       const m = state.data?.agentManifest || {};
       $("aiPromptPreview").textContent = m.copyPromptForAi || "加载中…";
+      const mcpBox = $("aiMcpConfigBox");
+      if (mcpBox) {
+        const snippet = m.mcp?.cursorConfigSnippet || {
+          mcpServers: { tokenspring: { command: "python3", args: ["/path/to/tokenspring/mcp_server.py"] } },
+        };
+        mcpBox.textContent = JSON.stringify(snippet, null, 2);
+      }
+      const epList = $("aiEndpointsList");
+      if (epList) {
+        const rows = [
+          ["OpenAI 兼容网关", m.gatewayBaseUrl || "http://127.0.0.1:8789/v1"],
+          ["Anthropic 协议", m.anthropicMessagesEndpoint || "http://127.0.0.1:8789/v1/messages"],
+          ["MCP HTTP 端点", m.mcpHttpEndpoint || "http://127.0.0.1:8789/mcp"],
+          ["MCP 工具清单", m.mcpToolsEndpoint || "http://127.0.0.1:8789/api/mcp/tools"],
+          ["免费模型图鉴 API", m.modelCatalogEndpoint || "http://127.0.0.1:8789/api/models/catalog"],
+          ["AI 能力发现", m.llmsTxtUrl || "http://127.0.0.1:8789/llms.txt"],
+          ["在线公开展示站", m.publicShowcaseUrl || "https://tokenspring.wodeapp.cn"],
+          ["GitHub 开源仓库", m.gitRepo || "https://github.com/diankourenxia/tokenspring"],
+        ];
+        epList.innerHTML = rows.map(([lbl, val]) => `
+          <button type="button" data-ep-copy="${esc(val)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface-subtle);cursor:pointer;text-align:left;width:100%;">
+            <span style="color:var(--ink-2);font-weight:600;white-space:nowrap;">${esc(lbl)}</span>
+            <code style="color:var(--brand);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(val)}</code>
+          </button>`).join("");
+      }
       populatePlaygroundRoutes();
       renderAiCode();
       renderRecentLogs();
@@ -3773,12 +4564,94 @@ Model   : ${model}
         runQuickJump(btn.dataset.jump, btn.dataset.jumpArg || "", btn);
       });
 
-      // Main 3-tab FLIP switcher
+      // Main 5-tab FLIP switcher
       document.querySelectorAll(".seg-btn[data-tab]").forEach((b) => {
         b.addEventListener("click", () => switchTab(b.dataset.tab));
       });
       window.addEventListener("resize", () => syncAllPills(true));
       requestAnimationFrame(() => syncAllPills(true));
+
+      // Free Model Catalog Showcase: scenario quick-pick, 3-view switcher, filters, copy, live quick-test & Markdown export
+      if ($("mcScenarioBar")) {
+        $("mcScenarioBar").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-sc]") : null;
+          if (!b) return;
+          const sid = b.dataset.sc || "";
+          state.mcScenario = (state.mcScenario === sid) ? "" : sid;
+          renderModelsCatalog();
+        });
+      }
+      if ($("mcViewSwitch")) {
+        $("mcViewSwitch").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-mc-view]") : null;
+          if (!b) return;
+          state.mcView = b.dataset.mcView || "family";
+          $("mcViewSwitch").querySelectorAll(".mc-vbtn").forEach((el) => el.classList.toggle("active", el === b));
+          renderModelsCatalog();
+        });
+      }
+      if ($("mcSearchInput")) {
+        $("mcSearchInput").addEventListener("input", (e) => {
+          state.mcSearch = e.target.value || "";
+          renderModelsCatalog();
+        });
+      }
+      if ($("mcRegionPills")) {
+        $("mcRegionPills").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-mc-region]") : null;
+          if (!b) return;
+          state.mcRegion = b.dataset.mcRegion || "all";
+          $("mcRegionPills").querySelectorAll(".mc-pill").forEach((el) => el.classList.toggle("active", el === b));
+          renderModelsCatalog();
+        });
+      }
+      if ($("mcTierPills")) {
+        $("mcTierPills").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-mc-tier]") : null;
+          if (!b) return;
+          state.mcTier = b.dataset.mcTier || "SA";
+          $("mcTierPills").querySelectorAll(".mc-pill").forEach((el) => el.classList.toggle("active", el === b));
+          renderModelsCatalog();
+        });
+      }
+      if ($("mcHealthyToggle")) {
+        $("mcHealthyToggle").addEventListener("click", (e) => {
+          state.mcHealthyOnly = !state.mcHealthyOnly;
+          e.currentTarget.classList.toggle("active", state.mcHealthyOnly);
+          renderModelsCatalog();
+        });
+      }
+      if ($("mcShowcaseRoot")) {
+        $("mcShowcaseRoot").addEventListener("click", (e) => {
+          const testBtn = e.target?.closest ? e.target.closest("[data-mc-test]") : null;
+          if (testBtn) {
+            e.stopPropagation();
+            runQuickModelTest(testBtn.dataset.mcTest, testBtn.dataset.mcLabel || testBtn.dataset.mcTest);
+            return;
+          }
+          const chip = e.target?.closest ? e.target.closest("[data-mc-copy]") : null;
+          if (chip) {
+            copy(chip.dataset.mcCopy, `精确调用名 ${chip.dataset.mcCopy}`);
+          }
+        });
+      }
+      if ($("btnCloseLiveTest")) {
+        $("btnCloseLiveTest").addEventListener("click", () => {
+          if ($("mcLiveTestBar")) $("mcLiveTestBar").classList.remove("show");
+        });
+      }
+      if ($("btnCopyCatalogMd")) {
+        $("btnCopyCatalogMd").addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          try {
+            const resp = await fetch("/api/models/catalog?format=md", { cache: "no-store" });
+            const md = await resp.text();
+            await copy(md, "完整平台与免费模型 Markdown 表", btn);
+          } catch (err) {
+            toast("导出 Markdown 失败：" + err.message, true);
+          }
+        });
+      }
 
       // Copy for AI / Base URL
       const doCopyForAi = (e) => copy(
@@ -3789,6 +4662,22 @@ Model   : ${model}
       $("btnCopyForAi").addEventListener("click", doCopyForAi);
       $("btnCopyAiPromptBig").addEventListener("click", doCopyForAi);
       $("btnCopyBaseUrl").addEventListener("click", (e) => copy("http://127.0.0.1:8789/v1", "接口地址", e.currentTarget));
+      if ($("btnCopyGitClone")) {
+        $("btnCopyGitClone").addEventListener("click", (e) => copy("git clone https://github.com/diankourenxia/tokenspring.git && cd tokenspring && python3 serve.py", "git clone 命令", e.currentTarget));
+      }
+      if ($("btnCopyMcpConfig")) {
+        $("btnCopyMcpConfig").addEventListener("click", (e) => {
+          const box = $("aiMcpConfigBox");
+          copy((box && box.textContent) || "", "MCP JSON 配置", e.currentTarget);
+        });
+      }
+      if ($("aiEndpointsList")) {
+        $("aiEndpointsList").addEventListener("click", (e) => {
+          const btn = e.target?.closest ? e.target.closest("[data-ep-copy]") : null;
+          if (!btn) return;
+          copy(btn.dataset.epCopy, `接口路径 ${btn.dataset.epCopy}`);
+        });
+      }
       $("btnMastEndpoint").addEventListener("click", () => copy("http://127.0.0.1:8789/v1", "统一接口地址"));
 
       // Refresh All Real Balances (with auto-import & model self-healing)
@@ -3941,6 +4830,49 @@ Model   : ${model}
           renderAll(false);
         } catch (e) { toast(e.message, true); }
         finally { btn.disabled = false; btn.textContent = "立即授权并查余额"; }
+      });
+
+      document.querySelectorAll("#qualityTierChips [data-qt]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const qt = b.dataset.qt;
+          try {
+            const res = await api("/api/settings", "POST", { minModelQualityTier: qt });
+            if (state.data) state.data.settings = res.settings;
+            toast(`✓ 自动路由最低质量门槛已设为 ${qt} 级及以上`);
+            await loadAll(true);
+          } catch (e) { toast(e.message, true); }
+        });
+      });
+
+      $("btnSaveQualityBlacklist")?.addEventListener("click", async () => {
+        const raw = ($("qualityBlacklistInput")?.value || "").trim();
+        const pats = raw ? raw.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+        try {
+          const res = await api("/api/settings", "POST", { blockedModelPatterns: pats });
+          if (state.data) state.data.settings = res.settings;
+          toast(`✓ 已保存 ${pats.length} 条模型黑名单规则`);
+          await loadAll(true);
+        } catch (e) { toast(e.message, true); }
+      });
+
+      $("btnRunDiscovery")?.addEventListener("click", async () => {
+        if (state.scanningDiscovery) return;
+        state.scanningDiscovery = true;
+        renderFlashFreebies(false);
+        toast("正在全网发掘新免费模型并实测验证…");
+        try {
+          const rep = await api("/api/discovery/run", "POST", {
+            syncConnected: true,
+            probeNewModels: true,
+            autoEnrollKeyless: true,
+            saveDigest: true,
+          });
+          state.discovery = rep;
+          const ds = rep.summary || {};
+          toast(`✓ 发掘完成：监测 ${ds.universeProviders || 0} 家源，新验证 ${ds.connectedModelAdditionsCount || 0} 个模型 + ${ds.keylessAutoEnrolledCount || 0} 免Key通道`);
+          await loadAll(true);
+        } catch (e) { toast(e.message, true); }
+        finally { state.scanningDiscovery = false; renderFlashFreebies(true); }
       });
 
       $("btnScanRadar").addEventListener("click", async () => {
@@ -4262,15 +5194,15 @@ Model   : ${model}
       if (!d) return { presets: [], cdpSet: new Set() };
       const cdpSet = new Set((d.cdpProviders || []).map((x) => x.providerId));
       const connectedPids = new Set((d.accounts || []).filter(isAccountAvailable).map((a) => a.providerId));
-      const order = ["siliconflow", "modelscope", "dashscope", "volcengine-ark", "zhipu", "nvidia-nim", "groq", "openrouter", "gemini", "mistral", "cerebras", "opencode-zen"];
-      const presets = (d.presets || []).filter((p) => order.includes(p.providerId) && !connectedPids.has(p.providerId));
+      const order = ["siliconflow", "modelscope", "dashscope", "volcengine-ark", "amd-token-factory", "zhipu", "nvidia-nim", "cloudflare-workers-ai", "groq", "openrouter", "gemini", "aihubmix", "cohere", "vaaya"];
+      const presets = (d.presets || []).filter((p) => p.freeTier !== false && order.includes(p.providerId) && !connectedPids.has(p.providerId));
       presets.sort((a, b) => order.indexOf(a.providerId) - order.indexOf(b.providerId));
       return { presets, cdpSet };
     }
 
     function getOrderedCdpProviders() {
       const list = (state.data?.cdpProviders || []).slice();
-      const order = ["siliconflow", "modelscope", "dashscope", "volcengine-ark", "zhipu", "nvidia-nim", "groq", "openrouter", "gemini", "mistral", "cerebras"];
+      const order = ["siliconflow", "modelscope", "dashscope", "volcengine-ark", "amd-token-factory", "zhipu", "nvidia-nim", "cloudflare-workers-ai", "groq", "openrouter", "gemini", "aihubmix", "cohere", "vaaya"];
       list.sort((a, b) => {
         const ia = order.indexOf(a.providerId);
         const ib = order.indexOf(b.providerId);

@@ -21,6 +21,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import model_quality
+
 PROJECT_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.environ.get("TOKENSPRING_DATA_DIR") or (PROJECT_DIR / "data")).expanduser()
 CUSTOM_PROVIDERS_DIR = PROJECT_DIR / "providers" / "custom.d"
@@ -51,14 +53,14 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "defaultModel": "nvidia/nemotron-3.5-lightning:free",
         "freeModels": [
             "nvidia/nemotron-3.5-lightning:free",
-            "nvidia/nemotron-3.5-super-vl:free",
-            "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "recursive/flint-v1.1:free",
+            "openrouter/free",
             "google/gemma-4-31b-it:free",
             "google/gemma-4-26b-a4b-it:free",
             "z-ai/glm-5.3:free",
+            "prime-intellect/intellect-4:free",
             "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-            "recursive/flint-v1.1:free",
-            "scaledown/toolcall-fast:free",
+            "nvidia/nemotron-3.5-super-vl:free",
         ],
         "dailyLimit": 50,
         "rpmLimit": 20,
@@ -78,13 +80,16 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "planStyle": "ultra",
         "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
         "portalUrl": "https://aistudio.google.com/apikey",
-        "defaultModel": "gemini-3.1-flash-lite",
+        "defaultModel": "gemini-3.5-flash-lite",
         "freeModels": [
+            "gemini-3.5-flash-lite",
             "gemini-3.1-flash-lite",
-            "gemini-3-flash-preview",
+            "gemini-3.6-flash",
+            "gemma-4-31b-it",
+            "gemma-4-26b-a4b-it",
+            "gemini-4-hydrogen",
             "gemini-flash-lite-latest",
             "gemini-flash-latest",
-            "gemma-3-27b-it",
         ],
         "dailyLimit": 1000,
         "rpmLimit": 15,
@@ -100,7 +105,7 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "regionLabel": "国内直连",
         "cnDirect": True,
         "noCard": True,
-        "tierBadge": "2000/天",
+        "tierBadge": "200/天",
         "planStyle": "plus",
         "baseUrl": "https://api-inference.modelscope.cn/v1",
         "portalUrl": "https://modelscope.cn/my/settings/token",
@@ -111,9 +116,9 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
             "deepseek-ai/DeepSeek-V4.1-Flash-1214",
             "ZhipuAI/GLM-4.7-Flash",
         ],
-        "dailyLimit": 2000,
+        "dailyLimit": 200,
         "rpmLimit": 30,
-        "quotaNote": "国内直连，每天 2,000 次免费 API 推理额度，支持 Qwen / DeepSeek",
+        "quotaNote": "国内直连，单模型/日实测有效免费额度约 200 次，支持 Qwen / DeepSeek",
         "localEnvKeys": ["MODELSCOPE_API_KEY", "MODELSCOPE_TOKEN"],
         "extraHeaders": {},
         "capabilities": ["chat", "coding", "tools", "agent"],
@@ -129,12 +134,12 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "planStyle": "individual",
         "baseUrl": "https://integrate.api.nvidia.com/v1",
         "portalUrl": "https://build.nvidia.com/settings/api-keys",
-        "defaultModel": "qwen/qwen4-35b-a3b",
+        "defaultModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "freeModels": [
-            "qwen/qwen4-35b-a3b",
-            "nvidia/nemotron-3.5-lightning-30b-a3b",
-            "nvidia/nemotron-3.5-super-vl-120b-a12b",
             "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "nvidia/nemotron-3.5-lightning-30b-a3b",
+            "qwen/qwen4-35b-a3b",
+            "nvidia/nemotron-3.5-super-vl-120b-a12b",
             "z-ai/glm-5.3-flash",
             "moonshotai/kimi-k3.1-pro",
             "minimaxai/minimax-m3.1-flash",
@@ -157,12 +162,12 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "planStyle": "business",
         "baseUrl": "https://api.groq.com/openai/v1",
         "portalUrl": "https://console.groq.com/keys",
-        "defaultModel": "llama-3.3-70b-versatile",
+        "defaultModel": "qwen/qwen3.8-27b",
         "freeModels": [
-            "llama-3.3-70b-versatile",
-            "llama-3.1-8b-instant",
+            "qwen/qwen3.8-27b",
+            "openai/gpt-oss-120b",
             "openai/gpt-oss-20b",
-            "qwen/qwen3-32b",
+            "llama-3.3-70b-versatile",
         ],
         "dailyLimit": 1000,
         "rpmLimit": 30,
@@ -182,10 +187,12 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "planStyle": "plus",
         "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
         "portalUrl": "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
-        "defaultModel": "glm-4-flash",
+        "defaultModel": "glm-5.3-flash",
         "freeModels": [
-            "glm-4-flash",
+            "glm-5.3-flash",
             "glm-4.5-flash",
+            "glm-4-flash",
+            "glm-4.7-flash",
             "glm-4v-flash",
             "cogvideox-flash",
         ],
@@ -207,11 +214,13 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "planStyle": "plus",
         "baseUrl": "https://api.siliconflow.cn/v1",
         "portalUrl": "https://cloud.siliconflow.cn/account/ak",
-        "defaultModel": "Qwen/Qwen2.5-7B-Instruct",
+        "defaultModel": "THUDM/GLM-4-9B-0414",
         "freeModels": [
+            "THUDM/GLM-4-9B-0414",
+            "Qwen/Qwen3-8B",
+            "THUDM/GLM-Z1-9B-0414",
+            "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
             "Qwen/Qwen2.5-7B-Instruct",
-            "THUDM/glm-4-9b-chat",
-            "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
         ],
         "dailyLimit": 3000,
         "rpmLimit": 60,
@@ -321,20 +330,21 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
     },
     {
         "providerId": "mistral",
-        "name": "Mistral Experiment",
+        "name": "Mistral Studio",
         "region": "global",
         "regionLabel": "海外官方",
         "cnDirect": False,
-        "noCard": True,
-        "tierBadge": "免费层",
-        "planStyle": "individual",
+        "noCard": False,
+        "freeTier": False,
+        "tierBadge": "API需付费",
+        "planStyle": "paid",
         "baseUrl": "https://api.mistral.ai/v1",
         "portalUrl": "https://console.mistral.ai/api-keys",
         "defaultModel": "mistral-small-latest",
         "freeModels": ["mistral-small-latest", "codestral-latest", "open-mistral-nemo"],
         "dailyLimit": 500,
         "rpmLimit": 10,
-        "quotaNote": "Mistral Experiment 免费计划，支持 Codestral 编程模型",
+        "quotaNote": "官方 Free 计划现仅含 Vibe 额度，调用 API 需开启 pay-as-you-go 付费（已严格隔离出 auto:free）",
         "localEnvKeys": ["MISTRAL_API_KEY"],
         "extraHeaders": {},
         "capabilities": ["chat", "coding", "tools", "agent"],
@@ -345,9 +355,10 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "region": "global",
         "regionLabel": "海外开源",
         "cnDirect": False,
-        "noCard": True,
-        "tierBadge": "开源免费",
-        "planStyle": "free",
+        "noCard": False,
+        "freeTier": False,
+        "tierBadge": "付费/PRO",
+        "planStyle": "paid",
         "baseUrl": "https://router.huggingface.co/v1",
         "portalUrl": "https://huggingface.co/settings/tokens",
         "defaultModel": "Qwen/Qwen2.5-72B-Instruct",
@@ -358,7 +369,7 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         ],
         "dailyLimit": 300,
         "rpmLimit": 15,
-        "quotaNote": "HF 账号免费月度 Inference 额度 + ZeroGPU Spaces",
+        "quotaNote": "HF Inference Router 现需付费额度或 PRO 订阅（已隔离出 auto:free）",
         "localEnvKeys": ["HUGGINGFACE_API_KEY", "HF_TOKEN"],
         "extraHeaders": {},
         "capabilities": ["chat", "coding"],
@@ -374,17 +385,21 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "planStyle": "individual",
         "baseUrl": "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1",
         "portalUrl": "https://dash.cloudflare.com/profile/api-tokens",
-        "defaultModel": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "defaultModel": "@cf/openai/gpt-oss-120b",
         "freeModels": [
+            "@cf/openai/gpt-oss-120b",
+            "@cf/qwen/qwen3.8-27b",
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-            "@cf/qwen/qwen2.5-coder-32b-instruct",
+            "@cf/zai-org/glm-4.7-flash",
+            "@cf/meta/llama-4-scout-17b-16e-instruct",
+            "@cf/google/gemma-4-26b-a4b-it",
         ],
         "dailyLimit": 500,
         "rpmLimit": 30,
-        "quotaNote": "每天 10,000 Neurons 永久免费，含文本/生图/ASR",
+        "quotaNote": "每天 10,000 Neurons 永久免费，含 Qwen3.8-27B / Llama 4 / GPT-OSS 120B / Gemma 4",
         "localEnvKeys": ["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"],
         "extraHeaders": {},
-        "capabilities": ["chat", "coding"],
+        "capabilities": ["chat", "coding", "tools", "agent"],
     },
     {
         "providerId": "opencode-zen",
@@ -398,7 +413,12 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "baseUrl": "https://opencode.ai/zen/v1",
         "portalUrl": "https://opencode.ai/auth",
         "defaultModel": "big-pickle",
-        "freeModels": ["big-pickle", "glm-5-free", "nemotron-3-super-free"],
+        "freeModels": [
+            "big-pickle",
+            "mimo-v2.6-flash-free",
+            "deepseek-v4.1-flash-free",
+            "nemotron-3.5-lightning-free",
+        ],
         "dailyLimit": 500,
         "rpmLimit": 20,
         "quotaNote": "免绑卡编程与推理免费模型集合，终端友好",
@@ -853,6 +873,12 @@ PER_MODEL_QUOTA_PROVIDERS: frozenset[str] = frozenset({
     "ovhcloud-ai-endpoints",
     "openrouter",
     "modelscope",
+    "gemini",
+    "groq",
+    "nvidia-nim",
+    "kilo-code",
+    "blockrun",
+    "vercel-ai-gateway",
 })
 
 # Quota reset lifecycle tiers (used by `daily_quota_first` scheduling so use-it-or-lose-it daily quotas are consumed first!)
@@ -864,19 +890,60 @@ QUOTA_RESET_TIER: dict[str, str] = {
     "nvidia-nim": "daily_reset",
     "kilo-code": "daily_reset",
     "ovhcloud-ai-endpoints": "daily_reset",
+    "blockrun": "daily_reset",
+    "pollinations": "daily_reset",
+    "vercel-ai-gateway": "daily_reset",
     "cerebras": "daily_reset",
-    "mistral": "daily_reset",
     "cloudflare-workers-ai": "daily_reset",
     "opencode-zen": "daily_reset",
+    "amd-token-factory": "daily_reset",
+    "sensenova": "daily_reset",
+    "qiniu-conatus": "daily_reset",
+    "moark": "daily_reset",
+    "aihubmix": "paid",
+    "vaaya": "daily_reset",
+    "crowllm": "daily_reset",
+    "freeinference": "daily_reset",
+    "supertoken": "daily_reset",
+    "clod": "daily_reset",
+    "cohere": "daily_reset",
     "tencent-tokenhub": "expiring_grant",
     "dashscope": "expiring_grant",
     "volcengine-ark": "expiring_grant",
     "zhipu": "permanent_free",
     "siliconflow": "permanent_free",
+    "iflytek-spark": "permanent_free",
     "deepseek": "paid",
     "moonshot": "paid",
     "huggingface": "paid",
+    "mistral": "paid",
+    "runcrate": "paid",
 }
+
+# Verified retired / paid-only API providers: never surface as free-tier opportunities,
+# never show in "claim free key" pickers, and never allow in auto:free.
+RETIRED_FREE_PROVIDER_REASONS: dict[str, str] = {
+    "mistral": "官方 Free 计划已改为仅限 Vibe，标准 API 必须开启 pay-as-you-go 付费（实测 HTTP 402）",
+    "runcrate": "实测新号返回 HTTP 402 Free requests are off，需充值 $20 才能调用",
+    "aihubmix": "实测未充值账号仅限试用 10 次，满 10 次即返回拒答并要求充值（非持续免费额度）",
+    "deepseek": "纯付费充值渠道，无永久免费 API 额度",
+    "moonshot": "纯付费充值渠道，无永久免费 API 额度",
+    "huggingface": "Serverless 推理需付费额度或 PRO 订阅",
+}
+
+
+def get_retired_free_reason(provider_id: str) -> str:
+    pid = str(provider_id or "").strip().lower()
+    if pid in RETIRED_FREE_PROVIDER_REASONS:
+        return RETIRED_FREE_PROVIDER_REASONS[pid]
+    preset = PRESET_BY_ID.get(pid) or PRESET_BY_ID.get(str(provider_id or "").strip())
+    if isinstance(preset, dict) and preset.get("freeTier") is False:
+        return str(preset.get("quotaNote") or "该渠道已标记为付费/无免费 API 额度")
+    return ""
+
+
+def is_retired_or_paid_provider(provider_id: str) -> bool:
+    return bool(get_retired_free_reason(provider_id))
 
 
 def get_quota_reset_tier(provider_id: str) -> str:
@@ -969,6 +1036,10 @@ def load_settings() -> dict[str, Any]:
             "alertWebhookUrl": "",
             "healthyRefreshMinutes": 90,
             "radarAutoScanHours": 12,
+            "discoveryAutoScanHours": 6,
+            "discoveryAutoEnrollKeyless": True,
+            "minModelQualityTier": "A",  # S | A | B
+            "blockedModelPatterns": list(model_quality.DEFAULT_BLOCKED_MODEL_PATTERNS),
             "autoHealOnChat404": True,
             "fallbackOnExplicitModelError": True,
             "maxGlobalInFlight": 16,
@@ -1010,6 +1081,10 @@ def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
             "alertWebhookUrl",
             "healthyRefreshMinutes",
             "radarAutoScanHours",
+            "discoveryAutoScanHours",
+            "discoveryAutoEnrollKeyless",
+            "minModelQualityTier",
+            "blockedModelPatterns",
             "autoHealOnChat404",
             "fallbackOnExplicitModelError",
             "maxGlobalInFlight",
@@ -1042,6 +1117,17 @@ def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
         cur["alertWebhookUrl"] = str(cur.get("alertWebhookUrl") or "").strip()[:400]
         cur["healthyRefreshMinutes"] = max(15, min(1440, int(cur.get("healthyRefreshMinutes") or 90)))
         cur["radarAutoScanHours"] = max(1, min(168, int(cur.get("radarAutoScanHours") or 12)))
+        cur["discoveryAutoScanHours"] = max(1, min(168, int(cur.get("discoveryAutoScanHours") or 6)))
+        cur["discoveryAutoEnrollKeyless"] = bool(cur.get("discoveryAutoEnrollKeyless", True))
+        mt = str(cur.get("minModelQualityTier") or "A").strip().upper()
+        cur["minModelQualityTier"] = mt if mt in model_quality.VALID_MIN_TIERS else "A"
+        raw_bp = cur.get("blockedModelPatterns")
+        if isinstance(raw_bp, str):
+            raw_bp = [x.strip() for x in re.split(r"[,;\n]+", raw_bp) if x.strip()]
+        if isinstance(raw_bp, list):
+            cur["blockedModelPatterns"] = [str(x).strip() for x in raw_bp if str(x).strip()][:60]
+        else:
+            cur["blockedModelPatterns"] = list(model_quality.DEFAULT_BLOCKED_MODEL_PATTERNS)
         cur["autoHealOnChat404"] = bool(cur.get("autoHealOnChat404", True))
         try:
             cur["dailyPaidBudgetCny"] = round(max(0.5, min(500.0, float(cur.get("dailyPaidBudgetCny") or 5.0))), 2)
@@ -1198,6 +1284,21 @@ def sanitize_account_for_ui(acc: dict[str, Any]) -> dict[str, Any]:
     avail_models = get_available_models(acc, now_ts=now_ts)
     out["activeModelCount"] = len(avail_models)
     out["exhaustedModelsCount"] = len([k for k, v in (acc.get("exhaustedModels") or {}).items() if float(v or 0.0) > now_ts])
+    s_cfg = load_settings()
+    b_pats = s_cfg.get("blockedModelPatterns") or []
+    q_default = model_quality.classify_model(
+        acc.get("defaultModel") or "",
+        provider_id=acc.get("providerId") or "",
+        blocked_patterns=b_pats,
+    )
+    out["qualityTier"] = q_default["tier"]
+    out["qualityScore"] = q_default["score"]
+    out["qualityReason"] = q_default["reason"]
+    out["qualityBlocked"] = q_default["blocked"]
+    out["modelsWithQuality"] = [
+        {"id": m, **model_quality.classify_model(m, provider_id=acc.get("providerId") or "", blocked_patterns=b_pats)}
+        for m in (acc.get("models") or [])
+    ]
     return out
 
 
@@ -1678,3 +1779,330 @@ def compute_pool_summary() -> dict[str, Any]:
         "remainingCapacity": remaining_capacity,
         "remainingPct": round((remaining_capacity / daily_capacity) * 100, 1) if daily_capacity > 0 else 0.0,
     }
+
+
+def _describe_model_for_humans(model_id: str, provider_id: str = "", tier: str = "A") -> dict[str, Any]:
+    """Classify a model into a colorful visual family, human-friendly short name, and capability tags."""
+    raw = str(model_id or "").strip()
+    low = raw.lower()
+    # Short human-readable name (strip org prefix like nvidia/, @cf/openai/, deepseek-ai/)
+    short = raw
+    for pref in ("@cf/openai/", "@cf/qwen/", "@cf/google/", "@cf/meta/", "@cf/zai-org/", "deepseek-ai/", "nvidia/", "google/", "openai/", "z-ai/", "qwen/", "moonshotai/", "minimaxai/", "prime-intellect/", "recursive/", "reflection/", "upstage/", "poolside/", "ZhipuAI/", "THUDM/", "Qwen/"):
+        if short.lower().startswith(pref.lower()):
+            short = short[len(pref):]
+            break
+
+    # 1. Model family detection
+    if "deepseek" in low:
+        fam, fam_lbl, fam_desc = "deepseek", "DeepSeek 深度求索", "推理、代码与中文写作全能王者"
+    elif "glm" in low:
+        fam, fam_lbl, fam_desc = "glm", "智谱 GLM", "中文理解强、工具调用稳、响应丝滑"
+    elif "qwen" in low:
+        fam, fam_lbl, fam_desc = "qwen", "通义千问 Qwen", "中英双语均衡、编程与逻辑极强"
+    elif "gemini" in low or "gemma" in low:
+        fam, fam_lbl, fam_desc = "gemini", "Google Gemini / Gemma", "百万级超长上下文、多模态全能"
+    elif "gpt-oss" in low or low == "openai-fast":
+        fam, fam_lbl, fam_desc = "gpt-oss", "OpenAI GPT-OSS", "OpenAI 开源旗舰架构，逻辑清晰"
+    elif "nemotron" in low:
+        fam, fam_lbl, fam_desc = "nemotron", "NVIDIA Nemotron", "英伟达大参数推理 & 视觉重器"
+    elif "llama" in low:
+        fam, fam_lbl, fam_desc = "llama", "Meta Llama", "经典高速开源主力，英文与代码极快"
+    elif "kimi" in low or "minimax" in low or "step-" in low or "mimo" in low:
+        fam, fam_lbl, fam_desc = "frontier-cn", "国产新锐旗舰 (Kimi / MiniMax / MiMo / Step)", "国产新一代高智商旗舰，长文本与创意出色"
+    elif "doubao" in low or "coze" in low:
+        fam, fam_lbl, fam_desc = "doubao", "字节豆包 / Coze", "国内极速响应，口语化中文与日常任务很顺"
+    elif "hy4" in low or "hunyuan" in low:
+        fam, fam_lbl, fam_desc = "hunyuan", "腾讯混元", "国内直连高并发，中文摘要与改写利器"
+    elif "command-a" in low or "north-" in low:
+        fam, fam_lbl, fam_desc = "cohere", "Cohere Command-A", "企业级 RAG、检索总结与精准指令遵循"
+    else:
+        fam, fam_lbl, fam_desc = "other", "高潜力开源 / 聚合路由", "社区高口碑免费旗舰与智能路由"
+
+    # 2. Capability tags
+    tags: list[str] = []
+    if any(k in low for k in ("coding", "code", "coder", "qwen4", "qwen3.8", "deepseek-v4", "glm-5", "gpt-oss-120b", "flint", "intellect-4")):
+        tags.append("coding")
+    if any(k in low for k in ("reason", "r1", "v4", "kimi-k3", "minimax-m4", "step-5", "ultra", "super", "beam", "intellect-4", "120b", "397b", "550b", "glm-5.4", "glm-5.3", "qwen4", "gemma-4-31b")):
+        tags.append("reasoning")
+    if any(k in low for k in ("flash", "turbo", "fast", "lightning", "lite", "20b", "27b", "solar-mini")) or provider_id in ("groq",):
+        tags.append("fast")
+    if any(k in low for k in ("vl", "4v", "4.6v", "omni", "gemma-4", "gemini-", "vision", "mimo-v2.6")):
+        tags.append("vision")
+    if any(k in low for k in ("120b", "397b", "550b", "beam-contributor", "minimax-m4", "kimi-k3", "deepseek-v4-pro")):
+        tags.append("giant")
+    if any(k in low for k in ("gemini-", "kimi-k3", "qwen3.8-flash-next", "command-a")):
+        tags.append("longctx")
+    if not tags:
+        tags.append("fast" if tier == "A" else "reasoning")
+
+    # 3. Concise human tagline
+    tag_phrases = {
+        "giant": "超大参数重器",
+        "coding": "写代码强",
+        "reasoning": "深度思考",
+        "vision": "支持视觉",
+        "longctx": "超长上下文",
+        "fast": "极速响应",
+    }
+    tagline = " · ".join(tag_phrases[t] for t in tags[:2])
+    return {
+        "family": fam,
+        "familyLabel": fam_lbl,
+        "familyDesc": fam_desc,
+        "humanName": short,
+        "tags": tags,
+        "tagline": tagline,
+    }
+
+
+def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any]:
+    """Build a structured, live Platform x Free Models showcase directory."""
+    import model_quality
+
+    settings = load_settings()
+    min_tier = str(settings.get("minModelQualityTier") or "A").strip().upper()
+    min_rank = model_quality.TIER_RANK.get(min_tier, model_quality.TIER_RANK["A"])
+    accs = list_accounts_ui()
+
+    platforms: list[dict[str, Any]] = []
+    connected_pids: set[str] = set()
+    family_map: dict[str, dict[str, Any]] = {}
+    s_count = 0
+    a_count = 0
+    b_count = 0
+    filtered_count = 0
+
+    for a in accs:
+        pid = str(a.get("providerId") or "")
+        if not a.get("enabled") or not a.get("inPool") or is_retired_or_paid_provider(pid):
+            continue
+        connected_pids.add(pid)
+        preset = PRESET_BY_ID.get(pid) or {}
+        default_m = str(a.get("defaultModel") or "")
+        mq = a.get("modelsWithQuality") or []
+        active_models: list[dict[str, Any]] = []
+        filtered_models: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        cn_direct = bool(preset.get("cnDirect"))
+        is_keyless = bool(preset.get("isKeyless") or str(preset.get("tierBadge") or "").find("免Key") >= 0)
+        eff_status = str(a.get("effectiveStatus") or "untested")
+        plat_name = str(preset.get("name") or a.get("alias") or pid)
+        plat_region = str(preset.get("regionLabel") or ("国内直连" if cn_direct else "海外免费"))
+        daily_lim = int(a.get("dailyLimit") or 0)
+        rem_today = int(a.get("remainingToday") or 0)
+        rpm_lim = int(a.get("rpmLimit") or 0)
+
+        for m in mq:
+            mid = str(m.get("id") or "").strip()
+            if not mid or mid in seen_ids:
+                continue
+            seen_ids.add(mid)
+            tier = str(m.get("tier") or "B").upper()
+            blocked = bool(m.get("blocked"))
+            meta = _describe_model_for_humans(mid, pid, tier)
+            item = {
+                "id": mid,
+                "humanName": meta["humanName"],
+                "family": meta["family"],
+                "familyLabel": meta["familyLabel"],
+                "tags": meta["tags"],
+                "tagline": meta["tagline"],
+                "tier": tier,
+                "score": int(m.get("score") or 0),
+                "reason": str(m.get("reason") or ""),
+                "isDefault": mid == default_m,
+                "callModel": f"{pid}::{mid}",
+            }
+            if not blocked and model_quality.TIER_RANK.get(tier, 0) >= min_rank:
+                active_models.append(item)
+                if tier == "S":
+                    s_count += 1
+                elif tier == "A":
+                    a_count += 1
+                elif tier == "B":
+                    b_count += 1
+                # Aggregate into family showcase
+                fk = meta["family"]
+                f_entry = family_map.setdefault(fk, {
+                    "family": fk,
+                    "familyLabel": meta["familyLabel"],
+                    "familyDesc": meta["familyDesc"],
+                    "models": [],
+                    "platformIds": set(),
+                    "sCount": 0,
+                    "aCount": 0,
+                    "cnCount": 0,
+                })
+                f_entry["platformIds"].add(pid)
+                if tier == "S":
+                    f_entry["sCount"] += 1
+                elif tier == "A":
+                    f_entry["aCount"] += 1
+                if cn_direct:
+                    f_entry["cnCount"] += 1
+                f_entry["models"].append({
+                    **item,
+                    "providerId": pid,
+                    "providerName": plat_name,
+                    "cnDirect": cn_direct,
+                    "isKeyless": is_keyless,
+                    "regionLabel": plat_region,
+                    "healthy": eff_status == "healthy",
+                    "remainingToday": rem_today,
+                    "dailyLimit": daily_lim,
+                    "rpmLimit": rpm_lim,
+                })
+            else:
+                filtered_models.append(item)
+                filtered_count += 1
+
+        # Sort active models: default first, then S > A > B, then score desc
+        active_models.sort(
+            key=lambda x: (
+                0 if x["isDefault"] else 1,
+                -model_quality.TIER_RANK.get(x["tier"], 0),
+                -x["score"],
+                x["id"].lower(),
+            )
+        )
+        pct_rem = round((rem_today / daily_lim) * 100, 1) if daily_lim > 0 else 0.0
+        platforms.append({
+            "accountId": a["id"],
+            "providerId": pid,
+            "name": plat_name,
+            "alias": str(a.get("alias") or ""),
+            "cnDirect": cn_direct,
+            "isKeyless": is_keyless,
+            "regionLabel": plat_region,
+            "tierBadge": str(preset.get("tierBadge") or ""),
+            "portalUrl": str(preset.get("portalUrl") or ""),
+            "status": eff_status,
+            "healthy": eff_status == "healthy",
+            "defaultModel": default_m,
+            "dailyLimit": daily_lim,
+            "remainingToday": rem_today,
+            "remainingPct": pct_rem,
+            "rpmLimit": rpm_lim,
+            "quotaNote": str(preset.get("quotaNote") or ""),
+            "lastError": str(a.get("lastError") or "")[:140] if eff_status != "healthy" else "",
+            "activeModels": active_models,
+            "filteredModels": filtered_models,
+            "sCount": sum(1 for x in active_models if x["tier"] == "S"),
+            "aCount": sum(1 for x in active_models if x["tier"] == "A"),
+            "families": sorted({x["family"] for x in active_models}),
+        })
+
+    # Sort platforms: healthy first, CN-direct first, more active S/A models first
+    platforms.sort(
+        key=lambda p: (
+            0 if p["healthy"] else 1,
+            0 if p["activeModels"] else 1,
+            0 if p["cnDirect"] else 1,
+            -p["sCount"],
+            -len(p["activeModels"]),
+            p["name"].lower(),
+        )
+    )
+
+    families: list[dict[str, Any]] = []
+    fam_order = ["deepseek", "glm", "qwen", "gemini", "gpt-oss", "nemotron", "frontier-cn", "llama", "doubao", "hunyuan", "cohere", "other"]
+    for fk, fv in family_map.items():
+        fv["models"].sort(key=lambda x: (0 if x["healthy"] else 1, 0 if x["cnDirect"] else 1, -model_quality.TIER_RANK.get(x["tier"], 0), -x["score"], x["humanName"].lower()))
+        families.append({
+            "family": fv["family"],
+            "familyLabel": fv["familyLabel"],
+            "familyDesc": fv["familyDesc"],
+            "platformCount": len(fv["platformIds"]),
+            "modelCount": len(fv["models"]),
+            "sCount": fv["sCount"],
+            "aCount": fv["aCount"],
+            "cnCount": fv["cnCount"],
+            "models": fv["models"],
+        })
+    families.sort(key=lambda f: (fam_order.index(f["family"]) if f["family"] in fam_order else 99, -f["sCount"], -f["modelCount"]))
+
+    unclaimed_presets: list[dict[str, Any]] = []
+    for p in PROVIDER_PRESETS:
+        pid = str(p.get("providerId") or "")
+        if not pid or pid in connected_pids or is_retired_or_paid_provider(pid):
+            continue
+        models = [str(m) for m in (p.get("freeModels") or []) if m]
+        unclaimed_presets.append({
+            "providerId": pid,
+            "name": str(p.get("name") or pid),
+            "cnDirect": bool(p.get("cnDirect")),
+            "regionLabel": str(p.get("regionLabel") or ("国内直连" if p.get("cnDirect") else "海外免费")),
+            "tierBadge": str(p.get("tierBadge") or ""),
+            "portalUrl": str(p.get("portalUrl") or ""),
+            "quotaNote": str(p.get("quotaNote") or ""),
+            "models": models[:8],
+        })
+    unclaimed_presets.sort(key=lambda x: (0 if x["cnDirect"] else 1, x["name"].lower()))
+
+    retired_providers = [
+        {
+            "providerId": pid,
+            "name": str((PRESET_BY_ID.get(pid) or {}).get("name") or pid),
+            "reason": reason,
+        }
+        for pid, reason in RETIRED_FREE_PROVIDER_REASONS.items()
+    ]
+
+    summary = {
+        "platformCount": len(platforms),
+        "healthyPlatformCount": sum(1 for p in platforms if p["healthy"]),
+        "cnPlatformCount": sum(1 for p in platforms if p["cnDirect"]),
+        "globalPlatformCount": sum(1 for p in platforms if not p["cnDirect"]),
+        "keylessPlatformCount": sum(1 for p in platforms if p["isKeyless"]),
+        "activeModelCount": s_count + a_count + b_count,
+        "sTierModelCount": s_count,
+        "aTierModelCount": a_count,
+        "bTierModelCount": b_count,
+        "filteredModelCount": filtered_count,
+        "unclaimedPresetCount": len(unclaimed_presets),
+        "retiredPlatformCount": len(retired_providers),
+    }
+
+    out: dict[str, Any] = {
+        "ok": True,
+        "generatedAt": iso_now(),
+        "minModelQualityTier": min_tier,
+        "summary": summary,
+        "families": families,
+        "platforms": platforms,
+        "unclaimedPresets": unclaimed_presets,
+        "retiredProviders": retired_providers,
+    }
+
+    if include_markdown:
+        lines = [
+            f"# 算力泉 TokenSpring · 免费平台与模型全景清单",
+            f"> 当前质量门槛：`{min_tier}` 级及以上 ｜ 已接入免费平台：**{summary['platformCount']} 家**（健康 **{summary['healthyPlatformCount']}** 家，国内直连 **{summary['cnPlatformCount']}** 家）｜ 可用高质量免费模型：**{summary['activeModelCount']} 个**（S 级 **{s_count}** / A 级 **{a_count}**）",
+            "",
+            "| 平台 | 线路 | 状态 | 剩余/日额度 | 可用免费模型（★为首选） |",
+            "|------|------|------|-------------|--------------------------|",
+        ]
+        for pl in platforms:
+            st = "健康" if pl["healthy"] else ("冷却/待检" if pl["status"] in ("cooldown", "untested") else "暂不可用")
+            reg = "国内直连" if pl["cnDirect"] else ("免Key" if pl["isKeyless"] else pl["regionLabel"])
+            if pl["activeModels"]:
+                m_str = "、".join(
+                    f"`[{m['tier']}] {m['id']}{' ★' if m['isDefault'] else ''}`"
+                    for m in pl["activeModels"]
+                )
+            else:
+                m_str = f"（仅 B 级兜底：{len(pl['filteredModels'])} 个）"
+            lines.append(f"| **{pl['name']}** | {reg} | {st} | {pl['remainingToday']}/{pl['dailyLimit']} ({pl['rpmLimit']} RPM) | {m_str} |")
+        if retired_providers:
+            lines.extend([
+                "",
+                "## 已过滤的付费 / 停用免费平台",
+                "",
+                "| 平台 | 过滤原因 |",
+                "|------|----------|",
+            ])
+            for rp in retired_providers:
+                lines.append(f"| {rp['name']} (`{rp['providerId']}`) | {rp['reason']} |")
+        out["markdown"] = "\n".join(lines) + "\n"
+
+    return out

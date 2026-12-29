@@ -29,6 +29,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable
 
+import model_quality
 import pool_store
 import scheduler
 
@@ -47,9 +48,11 @@ PROVIDER_SAFE_INPUT_TOKENS: dict[str, int] = {
     "groq": 5000,
     "siliconflow": 12000,
     "ovhcloud-ai-endpoints": 16000,
+    "pollinations": 24000,
     "zhipu": 24000,
     "cerebras": 24000,
     "mistral": 32000,
+    "blockrun": 64000,
     "modelscope": 64000,
     "openrouter": 96000,
     "nvidia-nim": 96000,
@@ -100,29 +103,49 @@ def _pick_live_model_for_account(
     agent_only: bool = False,
     rotate: bool = False,
     now_ts: float | None = None,
+    min_tier: str = "",
+    blocked_patterns: list[str] | None = None,
+    strict_quality: bool = False,
 ) -> str:
-    """Select an active non-exhausted model for an account, rotating across sibling models for per-model quota providers."""
+    """Select an active non-exhausted model for an account, filtering out weak/blocked models
+    and rotating across top quality-ranked sibling models for per-model quota providers.
+    """
+    pid = str(acc.get("providerId") or "")
     avail = pool_store.get_available_models(acc, now_ts=now_ts)
     if agent_only:
         avail = [m for m in avail if not _is_weak_agent_model(m)]
-    if not avail:
-        fallback = str(acc.get("defaultModel") or "").strip()
-        if agent_only and _is_weak_agent_model(fallback):
-            return ""
-        return fallback
 
-    pid = str(acc.get("providerId") or "")
-    # For per-model quota/RPM providers (e.g. OVHcloud 2 RPM/model, Tencent/DashScope/Ark per-model grants),
-    # rotate across top chat models on auto:* routes so every free model pool gets utilized!
-    if rotate and acc.get("modelRotation") and pid in pool_store.PER_MODEL_QUOTA_PROVIDERS and len(avail) > 1:
-        chat_avail = [m for m in avail if not _NON_CHAT_ROTATE_RE.search(m)] or avail
+    # Always strip hard-blocked / C-tier / user-blacklisted models on auto routes
+    eff_min = str(min_tier or ("A" if agent_only else "B")).strip().upper()
+    ranked = model_quality.rank_models_for_account(
+        avail,
+        provider_id=pid,
+        min_tier=eff_min,
+        blocked_patterns=blocked_patterns,
+        allow_fallback_to_b=not strict_quality,
+    )
+    if not ranked:
+        if strict_quality:
+            return ""
+        # Last-resort non-blocked fallback
+        non_blocked = [
+            m for m in avail
+            if not model_quality.classify_model(m, provider_id=pid, blocked_patterns=blocked_patterns)["blocked"]
+        ]
+        if non_blocked:
+            return non_blocked[0]
+        return ""
+
+    # For per-model quota/RPM providers, rotate across top quality-passing chat models
+    if rotate and acc.get("modelRotation") and pid in pool_store.PER_MODEL_QUOTA_PROVIDERS and len(ranked) > 1:
+        chat_avail = [m for m in ranked if not _NON_CHAT_ROTATE_RE.search(m)] or ranked
         pool_slice = chat_avail[:6]
         if len(pool_slice) > 1:
             with _RR_LOCK:
                 idx = _MODEL_RR_MAP.get(acc["id"], 0)
                 _MODEL_RR_MAP[acc["id"]] = (idx + 1) % len(pool_slice)
             return pool_slice[idx % len(pool_slice)]
-    return avail[0]
+    return ranked[0]
 
 _JOBS_LOCK = threading.RLock()
 _BATCH_JOBS: dict[str, dict[str, Any]] = {}
@@ -162,12 +185,19 @@ DIRECT_CN_HOSTS = (
     "baidubce.com",
     "hunyuan.cloud.tencent.com",
     "tencentmaas.com",
+    "developer.amd.com.cn",
+    "xf-yun.com",
+    "sensenova.cn",
+    "qnaigc.com",
+    "moark.com",
     "127.0.0.1",
     "localhost",
 )
 
 VIRTUAL_MODELS: list[dict[str, str]] = [
-    {"id": "auto:free", "label": "纯免费智能路由（绝不花钱，自动轮询 + 429 切号）", "owned_by": "tokenspring"},
+    {"id": "auto:free", "label": "纯免费智能路由（绝不花钱，按质量门槛过滤弱模型 + 429 切号）", "owned_by": "tokenspring"},
+    {"id": "auto:strong", "label": "高质量强模型免费池（严格只选 S/A 级主力模型，屏蔽 7B–9B 弱小/异常模型）", "owned_by": "tokenspring"},
+    {"id": "auto:daily-free", "label": "纯日清零免费池（仅消耗零点清空通道，绝不碰限时包与付费）", "owned_by": "tokenspring"},
     {"id": "auto:agent", "label": "Agent 强工具调用免费池（高上下文 + 强 Function Calling，剔除小模型）", "owned_by": "tokenspring"},
     {"id": "auto:agent-smart", "label": "Agent 强工具池 + 低价付费兜底（受每日预算限额保护）", "owned_by": "tokenspring"},
     {"id": "auto:smart", "label": "免费优先 + 低价付费余额兜底（受每日预算限额保护）", "owned_by": "tokenspring"},
@@ -537,8 +567,7 @@ def _extract_reply_and_tokens(resp: dict[str, Any]) -> tuple[str, int, int, int]
 
 
 def _is_paid_only_provider(provider_id: str) -> bool:
-    preset = pool_store.PRESET_BY_ID.get(provider_id) or {}
-    return preset.get("freeTier") is False
+    return pool_store.is_retired_or_paid_provider(provider_id)
 
 
 def _select_candidates(
@@ -558,8 +587,53 @@ def _select_candidates(
     now_ts = time.time()
 
     req = resolve_model_alias(requested_model or "auto:free", all_accs)
+    settings_q = pool_store.load_settings()
+    min_q_tier = str(settings_q.get("minModelQualityTier") or "A").strip().upper()
+    if min_q_tier not in model_quality.VALID_MIN_TIERS:
+        min_q_tier = "A"
+    blocked_pats = settings_q.get("blockedModelPatterns") or []
+    strong_min_tier = "S" if min_q_tier == "S" else "A"
+
     free_matched: list[tuple[dict[str, Any], str, bool]] = []
     paid_matched: list[tuple[dict[str, Any], str, bool]] = []
+
+    def _collect_auto_free(
+        accs_iter: list[dict[str, Any]],
+        *,
+        target_min_tier: str,
+        agent_only: bool = False,
+        allow_graceful_b_fallback: bool = True,
+    ) -> list[tuple[dict[str, Any], str, bool]]:
+        strict_hits: list[tuple[dict[str, Any], str, bool]] = []
+        for a in accs_iter:
+            m = _pick_live_model_for_account(
+                a,
+                agent_only=agent_only,
+                rotate=True,
+                now_ts=now_ts,
+                min_tier=target_min_tier,
+                blocked_patterns=blocked_pats,
+                strict_quality=True,
+            )
+            if m:
+                strict_hits.append((a, m, False))
+        if strict_hits or not allow_graceful_b_fallback:
+            return strict_hits
+        # Graceful fallback to B-tier ONLY when zero accounts satisfy target_min_tier (still strictly excludes BLOCK!)
+        fb_hits: list[tuple[dict[str, Any], str, bool]] = []
+        for a in accs_iter:
+            m = _pick_live_model_for_account(
+                a,
+                agent_only=agent_only,
+                rotate=True,
+                now_ts=now_ts,
+                min_tier="B",
+                blocked_patterns=blocked_pats,
+                strict_quality=True,
+            )
+            if m:
+                fb_hits.append((a, m, False))
+        return fb_hits
 
     if req.startswith("account:"):
         target_aid = req.split(":", 1)[1].strip()
@@ -572,24 +646,38 @@ def _select_candidates(
         target_pid = req.split(":", 1)[1].strip()
         for a in all_accs:
             if a["providerId"] == target_pid:
-                free_matched.append((a, _pick_live_model_for_account(a, rotate=False, now_ts=now_ts), _is_paid_only_provider(a["providerId"])))
+                m = _pick_live_model_for_account(a, rotate=False, now_ts=now_ts, min_tier="B", blocked_patterns=blocked_pats, strict_quality=False) or a["defaultModel"]
+                free_matched.append((a, m, _is_paid_only_provider(a["providerId"])))
     elif req in ("auto:free", "auto", "free"):
-        # STRICTLY pure free: never routes to paid-only providers (deepseek / moonshot)
-        for a in all_accs:
-            if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"]):
-                free_matched.append((a, _pick_live_model_for_account(a, rotate=True, now_ts=now_ts), False))
+        # STRICTLY pure free + respects configured minModelQualityTier (never routes to paid-only or BLOCK models)
+        elig = [a for a in all_accs if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"])]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=min_q_tier, allow_graceful_b_fallback=True))
+    elif req == "auto:strong":
+        # Strictly S/A flagship models only — never drops down to B/C/BLOCK
+        elig = [a for a in all_accs if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"])]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=strong_min_tier, allow_graceful_b_fallback=False))
+    elif req == "auto:daily-free":
+        # STRICTLY daily_reset free channels only + quality gated
+        elig = [
+            a for a in all_accs
+            if (a.get("inPool") or account_ids)
+            and not _is_paid_only_provider(a["providerId"])
+            and pool_store.get_quota_reset_tier(a["providerId"]) == "daily_reset"
+        ]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=min_q_tier, allow_graceful_b_fallback=True))
     elif req in ("auto:agent", "auto:agent-smart"):
-        # Strong tool-calling + large-context free pool; excludes small 7B/glm-4-flash models
-        for a in all_accs:
-            if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"]) and _is_agent_capable_account(a):
-                am = _pick_live_model_for_account(a, agent_only=True, rotate=True, now_ts=now_ts) or _pick_agent_model(a)
-                if am:
-                    free_matched.append((a, am, False))
+        # Strong tool-calling + large-context S/A free pool; excludes 7B–9B/weak/BLOCK models
+        elig = [
+            a for a in all_accs
+            if (a.get("inPool") or account_ids)
+            and not _is_paid_only_provider(a["providerId"])
+            and _is_agent_capable_account(a)
+        ]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=strong_min_tier, agent_only=True, allow_graceful_b_fallback=False))
         # Graceful fallback ONLY if user has zero strong agent channels enabled
         if not free_matched:
-            for a in all_accs:
-                if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"]):
-                    free_matched.append((a, _pick_live_model_for_account(a, rotate=True, now_ts=now_ts), False))
+            elig_all = [a for a in all_accs if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"])]
+            free_matched.extend(_collect_auto_free(elig_all, target_min_tier="A", allow_graceful_b_fallback=True))
         if req == "auto:agent-smart":
             budget = pool_store.get_budget_status()
             if budget["withinGuard"] and budget["paidFallbackEnabled"]:
@@ -607,9 +695,8 @@ def _select_candidates(
     elif req in ("auto:smart", "auto:paid"):
         # Free-first (for auto:smart), then paid-fallback accounts sorted by cheapest estCnyPer1MTokens
         if req == "auto:smart":
-            for a in all_accs:
-                if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"]):
-                    free_matched.append((a, _pick_live_model_for_account(a, rotate=True, now_ts=now_ts), False))
+            elig = [a for a in all_accs if (a.get("inPool") or account_ids) and not _is_paid_only_provider(a["providerId"])]
+            free_matched.extend(_collect_auto_free(elig, target_min_tier=min_q_tier, allow_graceful_b_fallback=True))
         budget = pool_store.get_budget_status()
         allow_paid = budget["withinGuard"] and (req == "auto:paid" or budget["paidFallbackEnabled"])
         if allow_paid:
@@ -625,17 +712,14 @@ def _select_candidates(
                 paid_matched.append((a, paid_model, True))
             paid_matched.sort(key=lambda x: float(pool_store.get_provider_billing(x[0]["providerId"]).get("estCnyPer1MTokens") or 9.9))
     elif req == "auto:cn-free":
-        for a in all_accs:
-            if (a.get("inPool") or account_ids) and a.get("cnDirect") and not _is_paid_only_provider(a["providerId"]):
-                free_matched.append((a, _pick_live_model_for_account(a, rotate=True, now_ts=now_ts), False))
+        elig = [a for a in all_accs if (a.get("inPool") or account_ids) and a.get("cnDirect") and not _is_paid_only_provider(a["providerId"])]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=min_q_tier, allow_graceful_b_fallback=True))
     elif req == "auto:global-free":
-        for a in all_accs:
-            if (a.get("inPool") or account_ids) and not a.get("cnDirect") and not _is_paid_only_provider(a["providerId"]):
-                free_matched.append((a, _pick_live_model_for_account(a, rotate=True, now_ts=now_ts), False))
+        elig = [a for a in all_accs if (a.get("inPool") or account_ids) and not a.get("cnDirect") and not _is_paid_only_provider(a["providerId"])]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=min_q_tier, allow_graceful_b_fallback=True))
     elif req == "auto:coding-free":
-        for a in all_accs:
-            if (a.get("inPool") or account_ids) and "coding" in (a.get("capabilities") or []) and not _is_paid_only_provider(a["providerId"]):
-                free_matched.append((a, _pick_live_model_for_account(a, rotate=True, now_ts=now_ts), False))
+        elig = [a for a in all_accs if (a.get("inPool") or account_ids) and "coding" in (a.get("capabilities") or []) and not _is_paid_only_provider(a["providerId"])]
+        free_matched.extend(_collect_auto_free(elig, target_min_tier=strong_min_tier, allow_graceful_b_fallback=True))
     elif req == "auto:vision-free":
         for a in all_accs:
             if (a.get("inPool") or account_ids) and "vision" in (a.get("capabilities") or []) and not _is_paid_only_provider(a["providerId"]):
@@ -696,6 +780,7 @@ def _select_candidates(
 
         def sort_key(triple: tuple[dict[str, Any], str, bool]):
             a = triple[0]
+            m_sel = triple[1]
             st = a.get("lastStatus")
             # Treat expired cooldown (already filtered into `ready`) as rank 1 so recovered channels rejoin smoothly
             healthy_rank = 0 if st == "healthy" else (1 if st in ("untested", "cooldown") else 2)
@@ -704,16 +789,18 @@ def _select_candidates(
             slow_tier = 1 if (healthy_rank == 0 and lat > 15000) else 0
             oversize_pen = _is_oversized(a)
             congested, inf = _load_tuple(a)
+            q_info = model_quality.classify_model(m_sel, provider_id=a.get("providerId") or "", blocked_patterns=blocked_pats)
+            q_pen = 4 - int(q_info.get("rank") or 2)  # S=0, A=1, B=2
             if strategy == "daily_quota_first":
-                return (oversize_pen, healthy_rank, slow_tier, congested, _quota_rank(a), inf, fail_pen, lat, int(a.get("usedToday") or 0))
+                return (oversize_pen, healthy_rank, slow_tier, congested, _quota_rank(a), inf, fail_pen, q_pen, lat, int(a.get("usedToday") or 0))
             if strategy == "lowest_latency":
-                return (oversize_pen, healthy_rank, congested, inf, fail_pen, lat, -int(a.get("priority") or 50))
+                return (oversize_pen, healthy_rank, congested, inf, fail_pen, lat, q_pen, -int(a.get("priority") or 50))
             if strategy == "least_used":
                 ratio = float(a.get("usedToday") or 0) / max(1, int(a.get("dailyLimit") or 1))
-                return (oversize_pen, healthy_rank, slow_tier, congested, inf, fail_pen, ratio, -int(a.get("priority") or 50))
+                return (oversize_pen, healthy_rank, slow_tier, congested, inf, fail_pen, ratio, q_pen, -int(a.get("priority") or 50))
             if strategy == "cn_first":
-                return (oversize_pen, 0 if a.get("cnDirect") else 1, healthy_rank, slow_tier, congested, inf, fail_pen, lat, -int(a.get("priority") or 50))
-            return (oversize_pen, healthy_rank, slow_tier, congested, inf, fail_pen, -int(a.get("priority") or 50), lat, int(a.get("usedToday") or 0))
+                return (oversize_pen, 0 if a.get("cnDirect") else 1, healthy_rank, slow_tier, congested, inf, fail_pen, q_pen, lat, -int(a.get("priority") or 50))
+            return (oversize_pen, healthy_rank, slow_tier, congested, inf, fail_pen, q_pen, -int(a.get("priority") or 50), lat, int(a.get("usedToday") or 0))
 
         ready.sort(key=sort_key)
         if strategy in ("priority_round_robin", "daily_quota_first") and len(ready) > 1:

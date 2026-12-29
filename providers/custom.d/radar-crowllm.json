@@ -1,0 +1,32 @@
+{
+  "providerId": "crowllm",
+  "name": "CrowLLM Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "14免费模型",
+  "planStyle": "pro",
+  "baseUrl": "https://crowllm.com/v1",
+  "portalUrl": "https://crowllm.com/",
+  "defaultModel": "nemotron-3-ultra-550b-a55b:free",
+  "freeModels": [
+    "nemotron-3-ultra-550b-a55b:free",
+    "glm-4.6v-flash:free",
+    "laguna-xs-2.1:free",
+    "nemotron-3.5-bolt-e4b:free"
+  ],
+  "dailyLimit": 400,
+  "rpmLimit": 15,
+  "quotaNote": "CrowLLM 免费专区（14 款 :free 开源大模型，含 Nemotron 3 Ultra 550B / GLM 4.6V Flash）",
+  "localEnvKeys": [
+    "CROWLLM_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

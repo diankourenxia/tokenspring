@@ -11,6 +11,8 @@ Subcommands:
   tokenspring batch [OPTIONS]      Run parallel batch prompts from a file or stdin
   tokenspring review [OPTIONS]     Show today's (or --date) quota utilization review
   tokenspring models               List available virtual routes & live models
+  tokenspring discover [OPTIONS]   Discover new free models & keyless/no-card providers
+  tokenspring quality [OPTIONS]    Audit or configure model quality tier (S/A/B) & blacklist
   tokenspring llms                 Print machine-readable /llms.txt manifest
 """
 from __future__ import annotations
@@ -241,6 +243,100 @@ def _cmd_llms(client: tokenspring.TokenSpringClient, _args: argparse.Namespace) 
     return 0
 
 
+def _cmd_quality(client: tokenspring.TokenSpringClient, args: argparse.Namespace) -> int:
+    patch: dict[str, object] = {}
+    if args.set_tier or args.block or args.unblock:
+        cur_settings, _ = client._request("GET", "/api/settings", timeout=8.0)
+        cur_s = (cur_settings or {}).get("settings") or {}
+        if args.set_tier:
+            patch["minModelQualityTier"] = args.set_tier.upper()
+        pats = list(cur_s.get("blockedModelPatterns") or [])
+        for b in (args.block or []):
+            if b not in pats:
+                pats.append(b)
+        for u in (args.unblock or []):
+            pats = [p for p in pats if p != u]
+        if args.block or args.unblock:
+            patch["blockedModelPatterns"] = pats
+        client._request("POST", "/api/settings", body=patch, timeout=8.0)
+
+    audit, _ = client._request("GET", "/api/quality/audit", timeout=10.0)
+    if args.json:
+        print(json.dumps(audit, ensure_ascii=False, indent=2))
+        return 0
+    print(f"TokenSpring 模型质量过滤 · 当前门槛: {audit.get('minModelQualityTier')} 级及以上")
+    print("黑名单规则:", ", ".join(audit.get("blockedModelPatterns") or []) or "(无)")
+    print("\n各通道质量分级:")
+    for r in audit.get("accounts") or []:
+        mark = "参与自动路由" if (r.get("inPool") and r.get("activeInAutoRoute")) else "已过滤/仅兜底"
+        filt = [f"{x['id']}({x['tier']})" for x in (r.get("filteredOutModels") or [])[:4]]
+        print(
+            f"  [{r.get('qualityTier'):<5}] {r.get('providerId'):<22} {r.get('defaultModel'):<40} "
+            f"| {mark:<8} | 保留{len(r.get('passingModels') or []):>2} 剔除{len(r.get('filteredOutModels') or []):>2}"
+            + (f"  剔除样例: {', '.join(filt)}" if filt else "")
+        )
+    return 0
+
+
+def _cmd_discover(client: tokenspring.TokenSpringClient, args: argparse.Namespace) -> int:
+    if args.activate:
+        res = client.activate_discovered(args.activate, enroll_if_keyless=not args.no_auto_enroll)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(f"已激活渠道预设: {res.get('providerId')} -> {res.get('filePath')}")
+        return 0 if res.get("ok") else 1
+
+    try:
+        if args.run:
+            rep = client.run_discovery(
+                sync_connected=not args.no_sync,
+                probe_new_models=not args.no_probe,
+                auto_enroll_keyless=not args.no_auto_enroll,
+                save_digest=args.save_digest,
+            )
+        else:
+            rep = client.discovery_status()
+    except tokenspring.TokenSpringError:
+        import discovery_engine  # local fallback if gateway offline
+
+        rep = (
+            discovery_engine.run_discovery_cycle(
+                sync_connected=not args.no_sync,
+                probe_new_models=not args.no_probe,
+                auto_enroll_keyless=not args.no_auto_enroll,
+                save_digest=args.save_digest,
+            )
+            if args.run
+            else discovery_engine.get_discovery_status()
+        )
+
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return 0
+    s = rep.get("summary") or {}
+    print(f"TokenSpring 持续免费模型发掘 · 上次扫描: {rep.get('scannedAt') or '未扫描'}")
+    print(s.get("headline") or "")
+    for item in (rep.get("connectedModelAdditions") or []):
+        print(f"  + [{item['providerId']}] 新验证模型: {', '.join(item.get('addedModels') or [])}")
+    for k in (rep.get("keylessAutoEnrolled") or []):
+        print(f"  + [免Key自动入池] {k['name']} ({k['providerId']}) -> {k['verifiedModel']} ({k['latencyMs']}ms)")
+    opps = rep.get("opportunities") or []
+    cn_list = [x for x in opps if x.get("cnDirect")][:5]
+    gl_list = [x for x in opps if not x.get("cnDirect") and x.get("noCard")][:8]
+    if cn_list:
+        print("\n国内直连待接入 (Top 5):")
+        for x in cn_list:
+            tag = "已建预设" if x.get("hasPreset") else "可激活"
+            print(f"  - {x['providerId']:<20} [{tag} {x['score']}分] {x['name']} · {', '.join((x.get('models') or [])[:3])}")
+    if gl_list:
+        print("\n海外免绑卡待接入 (Top 8):")
+        for x in gl_list:
+            tag = "免Key" if x.get("isKeyless") else ("已建预设" if x.get("hasPreset") else "可激活")
+            print(f"  - {x['providerId']:<20} [{tag} {x['score']}分] {x['name']} ({x.get('modelCount',0)}模型) · {', '.join((x.get('models') or [])[:3])}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="tokenspring",
@@ -295,6 +391,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_llms = sub.add_parser("llms", help="Print /llms.txt machine-readable manifest")
     p_llms.set_defaults(func=_cmd_llms)
+
+    p_disc = sub.add_parser("discover", help="Discover new free models & keyless/no-card providers")
+    p_disc.add_argument("--run", action="store_true", help="Trigger a live full-web discovery scan now")
+    p_disc.add_argument("--no-sync", action="store_true", help="Skip syncing new models onto connected accounts")
+    p_disc.add_argument("--no-probe", action="store_true", help="Skip live probing candidate models")
+    p_disc.add_argument("--no-auto-enroll", action="store_true", help="Do not auto-enroll newly discovered keyless channels")
+    p_disc.add_argument("--save-digest", action="store_true", help="Save Markdown digest to data/discovery-digests/")
+    p_disc.add_argument("--activate", default="", help="Activate a discovered providerId into providers/custom.d/")
+    p_disc.add_argument("--json", action="store_true", help="Output raw JSON")
+    p_disc.set_defaults(func=_cmd_discover)
+
+    p_qual = sub.add_parser("quality", help="Audit or configure model quality tier (S/A/B) & blacklist")
+    p_qual.add_argument("--set-tier", choices=("S", "A", "B", "s", "a", "b"), default="", help="Set minimum auto-route quality tier (S/A/B)")
+    p_qual.add_argument("--block", action="append", default=[], help="Add wildcard pattern to blockedModelPatterns (repeatable)")
+    p_qual.add_argument("--unblock", action="append", default=[], help="Remove pattern from blockedModelPatterns (repeatable)")
+    p_qual.add_argument("--json", action="store_true", help="Output raw JSON")
+    p_qual.set_defaults(func=_cmd_quality)
 
     return ap
 

@@ -1,0 +1,28 @@
+{
+  "providerId": "sensenova",
+  "name": "商汤日日新 SenseNova",
+  "region": "cn",
+  "regionLabel": "国内直连",
+  "cnDirect": true,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "国内免费",
+  "planStyle": "plus",
+  "baseUrl": "https://token.sensenova.cn/v1",
+  "portalUrl": "https://console.sensecore.cn/aistudio/management/api-key",
+  "defaultModel": "sensenova-6.8-flash-lite",
+  "freeModels": [
+    "sensenova-6.8-flash-lite"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "商汤科技官方日日新 OpenAI 兼容接口，国内直连低延迟，含免费额度",
+  "localEnvKeys": [
+    "SENSENOVA_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding"
+  ]
+}

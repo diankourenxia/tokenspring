@@ -1,0 +1,33 @@
+{
+  "providerId": "supertoken",
+  "name": "SuperToken Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "双协议免费",
+  "planStyle": "pro",
+  "baseUrl": "https://std.ai.id/v1",
+  "portalUrl": "https://std.ai.id/en/free/",
+  "defaultModel": "st/deepseek-v4.1-flash-free",
+  "freeModels": [
+    "st/deepseek-v4.1-flash-free",
+    "st/zai-org/GLM-5.3-Flash:FREE",
+    "st/MiniMaxAI/MiniMax-M2.7:FREE",
+    "st/auto"
+  ],
+  "dailyLimit": 400,
+  "rpmLimit": 15,
+  "quotaNote": "SuperToken 个人免费 Key（同时兼容 Chat Completions 与 Messages，含 DeepSeek V4.1 / GLM 5.3 / MiniMax）",
+  "localEnvKeys": [
+    "SUPERTOKEN_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}

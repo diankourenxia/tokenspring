@@ -1,0 +1,34 @@
+{
+  "providerId": "runcrate",
+  "name": "Runcrate",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": false,
+  "freeTier": false,
+  "tierBadge": "免费暂关(需充值)",
+  "planStyle": "paid",
+  "baseUrl": "https://api.runcrate.ai/v1",
+  "portalUrl": "https://www.runcrate.ai/dashboard/api-keys",
+  "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash",
+  "freeModels": [
+    "deepseek-ai/DeepSeek-V4.1-Flash",
+    "zai-org/GLM-5.3-Flash",
+    "zai-org/GLM-5.3",
+    "Qwen/Qwen3.8-Flash",
+    "openai/gpt-oss-120b"
+  ],
+  "dailyLimit": 500,
+  "rpmLimit": 20,
+  "quotaNote": "GitHub 一键登录免绑卡永久免费 5 款主力开源模型（Key 以 rc_live_ 开头）",
+  "localEnvKeys": [
+    "RUNCRATE_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}
