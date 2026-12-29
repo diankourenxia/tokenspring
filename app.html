@@ -2080,23 +2080,52 @@
       .copy-ai-label { display: none; }
     }
 
-    /* ── Free Model Showcase Directory (`#models`) — Restrained Editorial System ── */
-    .mc-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .mc-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow-xs); }
-    .mc-kpi-lbl { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+    /* ── Free Model Showcase Directory (`#models`) — Calm Semantic Multi-Color System (Zero Emojis) ── */
+    .mc-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .mc-kpi { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow-xs); }
+    .mc-kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--border-hover); }
+    .mc-kpi.k-emerald::before { background: #059669; }
+    .mc-kpi.k-gold::before { background: #d97706; }
+    .mc-kpi.k-cobalt::before { background: #2563eb; }
+    .mc-kpi.k-rose::before { background: #dc2626; }
+    .mc-kpi-lbl { font-size: 12px; color: var(--ink-3); font-weight: 600; }
     .mc-kpi-val { font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .mc-kpi.k-emerald .mc-kpi-val { color: #047857; }
+    .mc-kpi.k-gold .mc-kpi-val { color: #b45309; }
+    .mc-kpi.k-cobalt .mc-kpi-val { color: #1d4ed8; }
+    .mc-kpi.k-rose .mc-kpi-val { color: #b91c1c; }
+    [data-theme="dark"] .mc-kpi.k-emerald .mc-kpi-val { color: #34d399; }
+    [data-theme="dark"] .mc-kpi.k-gold .mc-kpi-val { color: #fbbf24; }
+    [data-theme="dark"] .mc-kpi.k-cobalt .mc-kpi-val { color: #60a5fa; }
+    [data-theme="dark"] .mc-kpi.k-rose .mc-kpi-val { color: #f87171; }
     .mc-kpi-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
 
-    /* Scenario Filter Strip — Clean Hairline Tabs (No Rainbow Boxes, No Emojis) */
+    /* Scenario Filter Strip — Clean Hairline Tabs with Subtle Semantic Dot */
     .mc-scenarios { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .mc-sc-btn { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+    .mc-sc-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
     .mc-sc-btn:hover { border-color: var(--border-hover); color: var(--ink); }
     .mc-sc-btn.active { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
+    .mc-sc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--ink-3); }
+    .mc-sc-btn[data-sc=""] .mc-sc-dot { background: #0f766e; }
+    .mc-sc-btn[data-sc="strong"] .mc-sc-dot { background: #d97706; }
+    .mc-sc-btn[data-sc="coding"] .mc-sc-dot { background: #ea580c; }
+    .mc-sc-btn[data-sc="reasoning"] .mc-sc-dot { background: #7c3aed; }
+    .mc-sc-btn[data-sc="cn"] .mc-sc-dot { background: #059669; }
+    .mc-sc-btn[data-sc="giant"] .mc-sc-dot { background: #b45309; }
+    .mc-sc-btn[data-sc="vision"] .mc-sc-dot { background: #db2777; }
+    .mc-sc-btn.active .mc-sc-dot { background: currentColor; }
     .mc-sc-btn .sc-cnt { font-size: 11.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
     .mc-sc-btn.active .sc-cnt { color: inherit; opacity: 0.78; }
 
+    /* Compact Color Legend */
+    .mc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 12px; padding: 0 2px; }
+    .mc-legend-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .mc-leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .mc-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .mc-leg-bar { width: 10px; height: 4px; border-radius: 99px; flex-shrink: 0; }
+
     /* Toolbar + 3-View Switcher */
-    .mc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow-xs); }
+    .mc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; box-shadow: var(--shadow-xs); }
     .mc-view-switch { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
     .mc-vbtn { padding: 5px 11px; border-radius: 6px; border: none; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
     .mc-vbtn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
@@ -2113,27 +2142,40 @@
     .mc-test-bar.is-ok { border-color: rgba(10, 109, 73, 0.34); background: var(--ok-soft); }
     .mc-test-bar.is-err { border-color: rgba(184, 43, 36, 0.34); background: var(--danger-soft); }
 
-    /* Subtle Mineral Dot Only (Restrained — No Screaming Rainbow Borders/Backgrounds) */
-    .mc-fam-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--ink-3); }
-    .fam-deepseek    .mc-fam-dot { background: #3b6ea5; }
-    .fam-glm         .mc-fam-dot { background: #1e7f5c; }
-    .fam-qwen        .mc-fam-dot { background: #6b5ca5; }
-    .fam-gemini      .mc-fam-dot { background: #2b7a9b; }
-    .fam-gpt-oss     .mc-fam-dot { background: #b46535; }
-    .fam-nemotron    .mc-fam-dot { background: #5a7d3a; }
-    .fam-frontier-cn .mc-fam-dot { background: #a8485a; }
-    .fam-llama       .mc-fam-dot { background: #4b5d9a; }
-    .fam-doubao      .mc-fam-dot { background: #2d7d82; }
-    .fam-hunyuan     .mc-fam-dot { background: #a67628; }
-    .fam-cohere      .mc-fam-dot { background: #9c5838; }
+    /* Semantic Soft-Tinted Family Palette (Clean, Calm & Clearly Differentiated) */
+    .fam-deepseek    { --fam-c: #2563eb; --fam-bg: rgba(37, 99, 235, 0.08);  --fam-bd: rgba(37, 99, 235, 0.24); }
+    .fam-glm         { --fam-c: #059669; --fam-bg: rgba(5, 150, 105, 0.08);  --fam-bd: rgba(5, 150, 105, 0.24); }
+    .fam-qwen        { --fam-c: #7c3aed; --fam-bg: rgba(124, 58, 237, 0.08); --fam-bd: rgba(124, 58, 237, 0.24); }
+    .fam-gemini      { --fam-c: #0284c7; --fam-bg: rgba(2, 132, 199, 0.08);  --fam-bd: rgba(2, 132, 199, 0.24); }
+    .fam-gpt-oss     { --fam-c: #ea580c; --fam-bg: rgba(234, 88, 12, 0.08);  --fam-bd: rgba(234, 88, 12, 0.24); }
+    .fam-nemotron    { --fam-c: #5b8c15; --fam-bg: rgba(101, 163, 13, 0.09); --fam-bd: rgba(101, 163, 13, 0.26); }
+    .fam-frontier-cn { --fam-c: #d6285a; --fam-bg: rgba(225, 29, 72, 0.08);  --fam-bd: rgba(225, 29, 72, 0.24); }
+    .fam-llama       { --fam-c: #4f46e5; --fam-bg: rgba(79, 70, 229, 0.08);  --fam-bd: rgba(79, 70, 229, 0.24); }
+    .fam-doubao      { --fam-c: #0891b2; --fam-bg: rgba(8, 145, 178, 0.08);  --fam-bd: rgba(8, 145, 178, 0.24); }
+    .fam-hunyuan     { --fam-c: #d97706; --fam-bg: rgba(217, 119, 6, 0.09);  --fam-bd: rgba(217, 119, 6, 0.26); }
+    .fam-cohere      { --fam-c: #c2410c; --fam-bg: rgba(194, 65, 12, 0.08);  --fam-bd: rgba(194, 65, 12, 0.24); }
+    .fam-other       { --fam-c: #475569; --fam-bg: rgba(71, 85, 105, 0.07);  --fam-bd: rgba(71, 85, 105, 0.20); }
+    [data-theme="dark"] .fam-deepseek    { --fam-c: #60a5fa; --fam-bg: rgba(59, 130, 246, 0.14); --fam-bd: rgba(96, 165, 250, 0.28); }
+    [data-theme="dark"] .fam-glm         { --fam-c: #34d399; --fam-bg: rgba(16, 185, 129, 0.14); --fam-bd: rgba(52, 211, 153, 0.28); }
+    [data-theme="dark"] .fam-qwen        { --fam-c: #a78bfa; --fam-bg: rgba(139, 92, 246, 0.14); --fam-bd: rgba(167, 139, 250, 0.28); }
+    [data-theme="dark"] .fam-gemini      { --fam-c: #38bdf8; --fam-bg: rgba(14, 165, 233, 0.14); --fam-bd: rgba(56, 189, 248, 0.28); }
+    [data-theme="dark"] .fam-gpt-oss     { --fam-c: #fb923c; --fam-bg: rgba(249, 115, 22, 0.14); --fam-bd: rgba(251, 146, 60, 0.28); }
+    [data-theme="dark"] .fam-nemotron    { --fam-c: #a3e635; --fam-bg: rgba(132, 204, 22, 0.14); --fam-bd: rgba(163, 230, 53, 0.28); }
+    [data-theme="dark"] .fam-frontier-cn { --fam-c: #fb7185; --fam-bg: rgba(244, 63, 94, 0.14);  --fam-bd: rgba(251, 113, 133, 0.28); }
+    [data-theme="dark"] .fam-llama       { --fam-c: #818cf8; --fam-bg: rgba(99, 102, 241, 0.14); --fam-bd: rgba(129, 140, 248, 0.28); }
+    [data-theme="dark"] .fam-doubao      { --fam-c: #22d3ee; --fam-bg: rgba(6, 182, 212, 0.14);  --fam-bd: rgba(34, 211, 238, 0.28); }
+    [data-theme="dark"] .fam-hunyuan     { --fam-c: #fbbf24; --fam-bg: rgba(245, 158, 11, 0.14); --fam-bd: rgba(251, 191, 36, 0.28); }
+    [data-theme="dark"] .fam-cohere      { --fam-c: #fdba74; --fam-bg: rgba(234, 88, 12, 0.14);  --fam-bd: rgba(253, 186, 116, 0.28); }
+    [data-theme="dark"] .fam-other       { --fam-c: #94a3b8; --fam-bg: rgba(148, 163, 184, 0.12); --fam-bd: rgba(148, 163, 184, 0.24); }
+    .mc-fam-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--fam-c, var(--ink-3)); }
 
-    /* View 1: Clean Family Cards */
+    /* View 2: Clean Family Cards */
     .mc-fam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .mc-fam-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-xs); display: flex; flex-direction: column; }
-    .mc-fam-head { padding: 13px 16px; background: var(--surface-subtle); border-bottom: 1px solid var(--border-soft); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .mc-fam-title { font-size: 14.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-    .mc-fam-desc { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
-    .mc-fam-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex-shrink: 0; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .mc-fam-card { background: var(--surface); border: 1px solid var(--fam-bd, var(--border)); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-xs); display: flex; flex-direction: column; }
+    .mc-fam-head { padding: 13px 16px; background: var(--fam-bg, var(--surface-subtle)); border-bottom: 1px solid var(--fam-bd, var(--border-soft)); border-left: 4px solid var(--fam-c, var(--border-hover)); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .mc-fam-title { font-size: 14.5px; font-weight: 700; color: var(--fam-c, var(--ink)); display: flex; align-items: center; gap: 8px; }
+    .mc-fam-desc { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+    .mc-fam-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex-shrink: 0; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
     .mc-fam-body { padding: 6px 14px 10px; display: flex; flex-direction: column; }
     .mc-mitem { display: flex; flex-direction: column; gap: 5px; padding: 9px 2px; border-bottom: 1px solid var(--border-soft); }
     .mc-mitem:last-child { border-bottom: none; }
@@ -2143,38 +2185,61 @@
     .mc-mitem-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mc-mitem-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
-    /* Only 3 Semantic Accents: Gold (S-tier), Emerald (CN Direct / Live), Neutral Slate (Everything Else) */
+    /* Tier Badges (Warm Amber S-tier / Cobalt Blue A-tier) */
     .mc-tier { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 19px; padding: 0 6px; border-radius: 5px; font-family: var(--font-sans); font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .mc-tier-S { background: rgba(180, 110, 10, 0.13); color: #9a5b04; border: 1px solid rgba(180, 110, 10, 0.26); }
-    .mc-tier-A { background: rgba(51, 92, 145, 0.10); color: #2b5486; border: 1px solid rgba(51, 92, 145, 0.20); }
+    .mc-tier-S { background: rgba(245, 158, 11, 0.18); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.36); }
+    .mc-tier-A { background: rgba(37, 99, 235, 0.13); color: #1d4ed8; border: 1px solid rgba(37, 99, 235, 0.28); }
     .mc-tier-B { background: var(--surface-subtle); color: var(--ink-3); border: 1px dashed var(--border); }
-    [data-theme="dark"] .mc-tier-S { background: rgba(245, 158, 11, 0.16); color: #f6c453; border-color: rgba(245, 158, 11, 0.30); }
-    [data-theme="dark"] .mc-tier-A { background: rgba(96, 165, 250, 0.14); color: #93c5fd; border-color: rgba(96, 165, 250, 0.26); }
+    [data-theme="dark"] .mc-tier-S { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: rgba(251, 191, 36, 0.38); }
+    [data-theme="dark"] .mc-tier-A { background: rgba(59, 130, 246, 0.20); color: #93c5fd; border-color: rgba(96, 165, 250, 0.36); }
 
     .mc-plat-tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
-    .mc-plat-tag.cn { background: var(--ok-soft); color: var(--ok); }
-    .mc-plat-tag.keyless { background: var(--brand-soft); color: var(--brand); }
-    .mc-plat-tag.global { background: var(--surface-tint); color: var(--ink-2); }
+    .mc-plat-tag.cn { background: rgba(5, 150, 105, 0.12); color: #047857; }
+    .mc-plat-tag.keyless { background: rgba(8, 145, 178, 0.12); color: #0e7490; }
+    .mc-plat-tag.global { background: rgba(37, 99, 235, 0.11); color: #1d4ed8; }
+    [data-theme="dark"] .mc-plat-tag.cn { color: #34d399; }
+    [data-theme="dark"] .mc-plat-tag.keyless { color: #22d3ee; }
+    [data-theme="dark"] .mc-plat-tag.global { color: #60a5fa; }
 
-    .mc-cap { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 500; background: var(--surface-subtle); color: var(--ink-3); border: 1px solid var(--border-soft); }
+    .mc-cap { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; background: var(--surface-subtle); color: var(--ink-2); }
+    .mc-cap-coding { background: rgba(234, 88, 12, 0.11); color: #c2410c; }
+    .mc-cap-reasoning { background: rgba(124, 58, 237, 0.11); color: #6d28d9; }
+    .mc-cap-fast { background: rgba(5, 150, 105, 0.11); color: #047857; }
+    .mc-cap-vision { background: rgba(219, 39, 119, 0.11); color: #be185d; }
+    .mc-cap-giant { background: rgba(217, 119, 6, 0.13); color: #b45309; }
+    .mc-cap-longctx { background: rgba(2, 132, 199, 0.11); color: #0369a1; }
+    [data-theme="dark"] .mc-cap-coding { color: #fb923c; }
+    [data-theme="dark"] .mc-cap-reasoning { color: #a78bfa; }
+    [data-theme="dark"] .mc-cap-fast { color: #34d399; }
+    [data-theme="dark"] .mc-cap-vision { color: #f472b6; }
+    [data-theme="dark"] .mc-cap-giant { color: #fbbf24; }
+    [data-theme="dark"] .mc-cap-longctx { color: #38bdf8; }
 
     .mc-act-btn { border: 1px solid var(--border); background: transparent; color: var(--ink-2); border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, color .14s ease, background-color .14s ease; }
     .mc-act-btn:hover { border-color: var(--border-hover); color: var(--ink); background: var(--surface-subtle); }
     .mc-act-btn.test-btn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
 
-    /* View 2: Platform Cards Grid */
+    /* View 1 (Default): Platform Cards Grid — Route Color Accent + Family-Tinted Chips */
     .mc-plat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .mc-row { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-xs); transition: border-color .16s ease; }
-    .mc-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--border-hover); }
-    .mc-row.is-cn::before { background: var(--ok); }
+    .mc-row { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px 18px 16px 20px; box-shadow: var(--shadow-xs); transition: border-color .16s ease; }
+    .mc-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #2563eb; }
+    .mc-row.is-cn { border-color: rgba(5, 150, 105, 0.22); }
+    .mc-row.is-cn::before { background: #059669; }
+    .mc-row.is-keyless { border-color: rgba(8, 145, 178, 0.24); }
+    .mc-row.is-keyless::before { background: #0891b2; }
+    .mc-row.is-global { border-color: rgba(37, 99, 235, 0.20); }
+    .mc-row.is-global::before { background: #2563eb; }
     .mc-row:hover { border-color: var(--border-hover); }
     .mc-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .mc-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
     .mc-plat-name { font-size: 15px; font-weight: 700; color: var(--ink); }
     .mc-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
-    .mc-badge-cn { background: var(--ok-soft); color: var(--ok); }
-    .mc-badge-global { background: var(--surface-tint); color: var(--ink-2); }
-    .mc-badge-keyless { background: var(--brand-soft); color: var(--brand); }
+    .mc-badge-cn { background: rgba(5, 150, 105, 0.12); color: #047857; }
+    .mc-badge-keyless { background: rgba(8, 145, 178, 0.12); color: #0e7490; }
+    .mc-badge-global { background: rgba(37, 99, 235, 0.11); color: #1d4ed8; }
+    [data-theme="dark"] .mc-badge-cn { color: #34d399; }
+    [data-theme="dark"] .mc-badge-keyless { color: #22d3ee; }
+    [data-theme="dark"] .mc-badge-global { color: #60a5fa; }
     .mc-badge-ok { background: var(--ok-soft); color: var(--ok); }
     .mc-badge-warn { background: var(--warm-soft); color: var(--warm); }
     .mc-badge-danger { background: var(--danger-soft); color: var(--danger); }
@@ -2186,12 +2251,12 @@
     .mc-qfill.mid  { background: var(--warm-bar); }
     .mc-qfill.low  { background: var(--danger); }
     .mc-note { font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; line-height: 1.45; }
-    .mc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color .14s ease, background-color .14s ease; }
-    .mc-chip:hover { border-color: var(--brand); background: var(--surface); }
-    .mc-chip.is-default { border-color: var(--border-hover); font-weight: 600; }
-    .mc-chip.is-b { opacity: 0.72; border-style: dashed; }
-    .mc-def-tag { font-family: var(--font-sans); font-size: 10.5px; color: var(--brand); font-weight: 600; }
+    .mc-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .mc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--fam-bd, var(--border)); background: var(--fam-bg, var(--surface-subtle)); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color .14s ease, background-color .14s ease; }
+    .mc-chip:hover { border-color: var(--fam-c, var(--brand)); background: var(--surface); }
+    .mc-chip.is-default { border-color: var(--fam-c, var(--border-hover)); font-weight: 600; }
+    .mc-chip.is-b { opacity: 0.72; border-style: dashed; background: var(--surface-subtle); border-color: var(--border); }
+    .mc-def-tag { font-family: var(--font-sans); font-size: 10.5px; color: var(--fam-c, var(--brand)); font-weight: 700; }
     .mc-filtered-hint { margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }
 
     /* View 3: Compact Clean Comparison Table */
@@ -2562,8 +2627,8 @@
 
       <div class="mc-toolbar">
         <div class="mc-view-switch" id="mcViewSwitch" role="group" aria-label="展示视图切换">
-          <button class="mc-vbtn active" data-mc-view="family">按模型家族</button>
-          <button class="mc-vbtn" data-mc-view="platform">按平台卡片</button>
+          <button class="mc-vbtn active" data-mc-view="platform">按平台卡片</button>
+          <button class="mc-vbtn" data-mc-view="family">按模型家族</button>
           <button class="mc-vbtn" data-mc-view="table">横向对比表</button>
         </div>
         <input class="mc-search" id="mcSearchInput" type="search" placeholder="搜模型或平台（deepseek / glm / qwen / 120b）" autocomplete="off" />
@@ -2584,6 +2649,25 @@
       <div class="mc-test-bar" id="mcLiveTestBar" role="status" aria-live="polite">
         <div id="mcLiveTestContent" style="flex:1;line-height:1.5;"></div>
         <button class="mc-act-btn" id="btnCloseLiveTest">关闭</button>
+      </div>
+
+      <div class="mc-legend" aria-label="色彩图例">
+        <span class="mc-legend-grp">
+          <span>线路：</span>
+          <span class="mc-leg-item"><span class="mc-leg-bar" style="background:#059669;"></span>国内直连</span>
+          <span class="mc-leg-item"><span class="mc-leg-bar" style="background:#0891b2;"></span>免 Key</span>
+          <span class="mc-leg-item"><span class="mc-leg-bar" style="background:#2563eb;"></span>海外与聚合</span>
+        </span>
+        <span class="mc-legend-grp">
+          <span>模型家族色标：</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#2563eb;"></span>DeepSeek</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#059669;"></span>GLM</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#7c3aed;"></span>Qwen</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#0284c7;"></span>Gemini</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#ea580c;"></span>GPT-OSS</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#d6285a;"></span>国产新锐</span>
+          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#4f46e5;"></span>Llama</span>
+        </span>
       </div>
 
       <div id="mcShowcaseRoot"></div>
@@ -3040,7 +3124,7 @@
       rowCodeDrafts: {},
       rowBusy: new Set(),
       shotOpenPid: "",
-      mcView: "family",
+      mcView: "platform",
       mcScenario: "",
       mcSearch: "",
       mcRegion: "all",
@@ -3368,7 +3452,7 @@
     function renderCapBadges(tags, limit = 3) {
       return (tags || []).slice(0, limit).map((t) => {
         const meta = MC_CAP_META[t];
-        return meta ? `<span class="mc-cap">${meta.label}</span>` : "";
+        return meta ? `<span class="mc-cap mc-cap-${esc(t)}">${meta.label}</span>` : "";
       }).join("");
     }
 
@@ -3415,26 +3499,26 @@
       const sum = cat.summary || {};
       if ($("navModelsBadge")) $("navModelsBadge").textContent = String(sum.activeModelCount || 0);
 
-      // 1. Clean Minimalist KPI Row
+      // 1. Clean KPI Row with Semantic Top Accent Bar
       const kpiEl = $("mcKpiRow");
       if (kpiEl) {
         kpiEl.innerHTML = `
-          <div class="mc-kpi">
+          <div class="mc-kpi k-emerald">
             <div class="mc-kpi-lbl">已接入免费平台</div>
             <div class="mc-kpi-val">${sum.platformCount || 0} 家</div>
             <div class="mc-kpi-sub">在线 ${sum.healthyPlatformCount || 0} 家 · 国内直连 ${sum.cnPlatformCount || 0} 家</div>
           </div>
-          <div class="mc-kpi">
+          <div class="mc-kpi k-gold">
             <div class="mc-kpi-lbl">可用 S / A 级模型</div>
             <div class="mc-kpi-val">${sum.activeModelCount || 0} 个</div>
             <div class="mc-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} · A 级主力 ${sum.aTierModelCount || 0}</div>
           </div>
-          <div class="mc-kpi">
+          <div class="mc-kpi k-cobalt">
             <div class="mc-kpi-lbl">模型家族 / 免 Key</div>
             <div class="mc-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div>
             <div class="mc-kpi-sub">海外官方与聚合共 ${sum.globalPlatformCount || 0} 家</div>
           </div>
-          <div class="mc-kpi">
+          <div class="mc-kpi k-rose">
             <div class="mc-kpi-lbl">已自动过滤</div>
             <div class="mc-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div>
             <div class="mc-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div>
@@ -3442,7 +3526,7 @@
         `;
       }
 
-      // 2. Clean Hairline Scenario Tabs
+      // 2. Clean Hairline Scenario Tabs with Semantic Dot
       const scBar = $("mcScenarioBar");
       const allActiveFlat = [];
       (cat.platforms || []).forEach((pl) => {
@@ -3454,6 +3538,7 @@
           const active = (state.mcScenario || "") === sc.id ? "active" : "";
           return `
             <button class="mc-sc-btn ${active}" data-sc="${sc.id}">
+              <span class="mc-sc-dot"></span>
               <span>${sc.name}</span>
               <span class="sc-cnt">${cnt}</span>
             </button>`;
@@ -3465,7 +3550,7 @@
       const tierMode = state.mcTier || "SA";
       const onlyHealthy = Boolean(state.mcHealthyOnly);
       const sc = state.mcScenario || "";
-      const view = state.mcView || "family";
+      const view = state.mcView || "platform";
 
       function filterPlatformModels(pl) {
         if (onlyHealthy && !pl.healthy) return null;
@@ -3566,7 +3651,7 @@
           rootEl.innerHTML = `<div class="mc-row" style="text-align:center;color:var(--ink-3);padding:32px;">没有匹配当前筛选条件的平台或模型。</div>`;
         } else {
           rootEl.innerHTML = `<div class="mc-plat-grid">${rows.map(({ pl, displayModels }) => {
-            const cardCls = pl.cnDirect ? "is-cn" : "";
+            const cardCls = pl.cnDirect ? "is-cn" : (pl.isKeyless ? "is-keyless" : "is-global");
             const regionBadge = pl.cnDirect
               ? `<span class="mc-badge mc-badge-cn">国内直连</span>`
               : (pl.isKeyless ? `<span class="mc-badge mc-badge-keyless">免 Key</span>` : `<span class="mc-badge mc-badge-global">${esc(pl.regionLabel || "海外免费")}</span>`);
@@ -3638,7 +3723,7 @@
                     const st = pl.healthy ? `<span class="mc-badge mc-badge-ok"><span class="mc-status-dot"></span>在线</span>` : `<span class="mc-badge mc-badge-warn"><span class="mc-status-dot"></span>${pl.status === "error" ? "暂不可用" : "冷却/待检"}</span>`;
                     const chips = displayModels.length
                       ? `<div class="mc-chips">${displayModels.map((m) => `
-                          <button class="mc-chip ${m.isDefault ? "is-default" : ""}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
+                          <button class="mc-chip fam-${esc(m.family || "other")} ${m.isDefault ? "is-default" : ""}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
                             <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
                             <span>${esc(m.humanName || m.id)}</span>
                           </button>`).join("")}</div>`

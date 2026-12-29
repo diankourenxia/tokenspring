@@ -78,7 +78,7 @@ curl -s http://127.0.0.1:8789/mcp \\
 
 const state = {
   catalog: null,
-  view: "family",
+  view: "platform",
   scenario: "",
   search: "",
   region: "all",
@@ -175,7 +175,7 @@ function matchesScenario(m, pl, sc) {
 }
 
 function renderCaps(tags, limit = 3) {
-  return (tags || []).slice(0, limit).map((t) => (CAP_LABELS[t] ? `<span class="ts-cap">${CAP_LABELS[t]}</span>` : "")).join("");
+  return (tags || []).slice(0, limit).map((t) => (CAP_LABELS[t] ? `<span class="ts-cap ts-cap-${esc(t)}">${CAP_LABELS[t]}</span>` : "")).join("");
 }
 
 function buildMarkdownFromCatalog(cat) {
@@ -228,6 +228,18 @@ function renderFamilyCardHtml({ fam, items, platCnt, sCnt }) {
     </article>`;
 }
 
+function renderPlatformCardHtml({ pl, display }) {
+  const cls = pl.cnDirect ? "is-cn" : (pl.isKeyless ? "is-keyless" : "is-global");
+  const rTag = pl.cnDirect
+    ? `<span class="ts-tag ts-tag-cn">国内直连</span>`
+    : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
+  const portal = pl.portalUrl ? `<a class="ts-act" href="${esc(pl.portalUrl)}" target="_blank" rel="noopener">官网入口</a>` : "";
+  const chips = display.length
+    ? display.map((m) => `<button class="ts-chip fam-${esc(m.family || "other")}" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")
+    : `<span style="font-size:12px;color:var(--ink-3);">当前门槛下仅作 B 级兜底（${(pl.filteredModels || []).length} 个模型）</span>`;
+  return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}<span class="ts-tag ts-tag-rpm">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${pl.quotaNote ? `<div class="ts-pnote">${esc(pl.quotaNote)}</div>` : ""}<div class="ts-chips">${chips}</div></article>`;
+}
+
 let renderSeq = 0;
 
 function renderCatalog(isInitial = false) {
@@ -240,10 +252,10 @@ function renderCatalog(isInitial = false) {
 
   if (!isInitial || !$("tsKpiGrid").children.length) {
     $("tsKpiGrid").innerHTML = `
-      <div class="ts-kpi"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div></div>
-      <div class="ts-kpi"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>
-      <div class="ts-kpi"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>
-      <div class="ts-kpi"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>
+      <div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div></div>
+      <div class="ts-kpi k-gold"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>
+      <div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>
+      <div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>
     `;
   }
 
@@ -255,7 +267,7 @@ function renderCatalog(isInitial = false) {
     $("tsScenarioGrid").innerHTML = SCENARIOS.map((sc) => {
       const cnt = sc.id ? allFlat.filter(({ m, pl }) => matchesScenario(m, pl, sc.id)).length : allFlat.length;
       const active = state.scenario === sc.id ? "active" : "";
-      return `<button class="ts-sc ${active}" type="button" data-sc="${sc.id}"><span>${sc.name}</span><span class="ts-sc-cnt">${cnt}</span></button>`;
+      return `<button class="ts-sc ${active}" type="button" data-sc="${sc.id}"><span class="ts-sc-dot"></span><span>${sc.name}</span><span class="ts-sc-cnt">${cnt}</span></button>`;
     }).join("");
   }
 
@@ -318,24 +330,25 @@ function renderCatalog(isInitial = false) {
     }
   } else if (state.view === "platform") {
     const rows = (cat.platforms || []).map(filterPlat).filter(Boolean);
-    root.innerHTML = rows.length
-      ? `<div class="ts-grid-2">${rows.map(({ pl, display }) => {
-          const cls = pl.cnDirect ? "is-cn" : "";
-          const rTag = pl.cnDirect ? `<span class="ts-tag ts-tag-cn">国内直连</span>` : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
-          const portal = pl.portalUrl ? `<a class="ts-act" href="${esc(pl.portalUrl)}" target="_blank" rel="noopener">官网入口</a>` : "";
-          const chips = display.length
-            ? display.map((m) => `<button class="ts-chip" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")
-            : `<span style="font-size:12px;color:var(--ink-3);">当前门槛下仅作 B 级兜底（${(pl.filteredModels || []).length} 个模型）</span>`;
-          return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}<span class="ts-tag ts-tag-sky">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${pl.quotaNote ? `<div class="ts-pnote">${esc(pl.quotaNote)}</div>` : ""}<div class="ts-chips">${chips}</div></article>`;
-        }).join("")}</div>`
-      : `<div class="ts-card">没有匹配的免费平台。</div>`;
+    if (!rows.length) {
+      root.innerHTML = `<div class="ts-card">没有匹配的免费平台。</div>`;
+    } else if (isInitial && rows.length > 6) {
+      root.innerHTML = `<div class="ts-grid-2" id="tsPlatGridLive">${rows.slice(0, 6).map(renderPlatformCardHtml).join("")}</div>`;
+      requestAnimationFrame(() => {
+        if (seq !== renderSeq) return;
+        const grid = $("tsPlatGridLive");
+        if (grid) grid.insertAdjacentHTML("beforeend", rows.slice(6).map(renderPlatformCardHtml).join(""));
+      });
+    } else {
+      root.innerHTML = `<div class="ts-grid-2">${rows.map(renderPlatformCardHtml).join("")}</div>`;
+    }
   } else {
     const rows = (cat.platforms || []).map(filterPlat).filter(Boolean);
     root.innerHTML = rows.length
       ? `<div class="ts-table-wrap"><table class="ts-table"><thead><tr><th>平台</th><th>线路</th><th>限速</th><th>可用免费模型（点击复制 provider::model）</th></tr></thead><tbody>${rows.map(({ pl, display }) => {
           const rTag = pl.cnDirect ? `<span class="ts-tag ts-tag-cn">国内直连</span>` : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
           const chips = display.length
-            ? `<div class="ts-chips">${display.map((m) => `<button class="ts-chip" type="button" data-copy="${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")}</div>`
+            ? `<div class="ts-chips">${display.map((m) => `<button class="ts-chip fam-${esc(m.family || "other")}" type="button" data-copy="${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")}</div>`
             : `<span style="color:var(--ink-3);">仅 B 级兜底</span>`;
           return `<tr><td><strong>${esc(pl.name)}</strong><div style="font-size:12px;color:var(--ink-3);">${esc(pl.providerId)}</div></td><td>${rTag}</td><td style="white-space:nowrap;">${pl.rpmLimit || 0} RPM</td><td>${chips}</td></tr>`;
         }).join("")}</tbody></table></div>`

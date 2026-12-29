@@ -171,10 +171,10 @@ function buildSsrFragments(meta) {
   const sc = meta.scenarioCounts || {};
   const timeStr = String(meta.generatedAt || "").replace("T", " ").slice(0, 19);
   const kpiHtml =
-    `<div class="ts-kpi"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div></div>` +
-    `<div class="ts-kpi"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>` +
-    `<div class="ts-kpi"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>` +
-    `<div class="ts-kpi"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
+    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div></div>` +
+    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>` +
+    `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>` +
+    `<div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
   const scenarios = [
     ["", "全部可用"],
     ["strong", "S 级旗舰"],
@@ -185,7 +185,7 @@ function buildSsrFragments(meta) {
     ["vision", "视觉与长文"],
   ];
   const scHtml = scenarios
-    .map(([id, name]) => `<button class="ts-sc${id === "" ? " active" : ""}" type="button" data-sc="${id}"><span>${name}</span><span class="ts-sc-cnt">${sc[id] || 0}</span></button>`)
+    .map(([id, name]) => `<button class="ts-sc${id === "" ? " active" : ""}" type="button" data-sc="${id}"><span class="ts-sc-dot"></span><span>${name}</span><span class="ts-sc-cnt">${sc[id] || 0}</span></button>`)
     .join("");
   return { timeStr, kpiHtml, scHtml };
 }
