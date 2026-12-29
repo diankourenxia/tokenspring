@@ -20,6 +20,8 @@
   <img src="docs/savings-card-preview.svg" alt="TokenSpring Shareable Free Compute Savings Card" width="100%" />
 </p>
 
+> **Built-in Shareable Savings Trophy Card**: TokenSpring dynamically renders a zero-secret 1200×630 SVG report (`GET /api/stats/savings-card?format=svg`) from your real local free-pool usage, estimating saved API spend against commercial pricing. Click **Share Report** in the Web Console or open **Savings & Settings** in the NSH native desktop app to export the SVG card or copy ready-to-post X / Reddit / Xiaohongshu copy — plaintext API keys never touch the card.
+
 ---
 
 ## 30-Second Keyless Quickstart (Zero API Keys Needed!)
