@@ -949,6 +949,7 @@ RETIRED_FREE_PROVIDER_REASONS: dict[str, str] = {
     "llm7-io": "实测控制台已要求先充值 $5 余额才允许新建 API Key",
     "aion-labs": "实测免费层必须先在 Stripe 绑定验证信用卡才激活 API Key",
     "axforge": "实测免费层需先绑定信用卡验证才放行",
+    "ollama-cloud": "实测已改为纯 Pay-as-you-go / 订阅制，余额 $0 调用所有云端模型均返回 HTTP 402",
     "deepseek": "纯付费充值渠道，无永久免费 API 额度",
     "moonshot": "纯付费充值渠道，无永久免费 API 额度",
     "huggingface": "Serverless 推理需付费额度或 PRO 订阅",

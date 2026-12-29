@@ -124,6 +124,7 @@ EXCLUDED_OPPORTUNITY_IDS: frozenset[str] = frozenset({
     "llm7-io",
     "aion-labs",
     "axforge",
+    "ollama-cloud",
     "heli",
     "glhf-chat",
     "vlm-run-gateway",  # keyless lane only exposes a 0.8B toy model

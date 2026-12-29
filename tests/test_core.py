@@ -1247,7 +1247,7 @@ class TokenSpringCoreTests(unittest.TestCase):
 
     def test_retired_paid_only_providers_filtered_across_all_surfaces(self) -> None:
         # 1. pool_store recognizes retired/paid-only providers (Mistral, Runcrate, AIHubMix, Cerebras, Infron, etc.)
-        for pid in ("mistral", "runcrate", "aihubmix", "deepseek", "moonshot", "huggingface", "cerebras", "sambanova", "infron", "llm7-io", "aion-labs", "axforge"):
+        for pid in ("mistral", "runcrate", "aihubmix", "deepseek", "moonshot", "huggingface", "cerebras", "sambanova", "infron", "llm7-io", "aion-labs", "axforge", "ollama-cloud"):
             self.assertTrue(pool_store.is_retired_or_paid_provider(pid), f"{pid} must be flagged retired/paid")
             self.assertTrue(gateway_engine._is_paid_only_provider(pid), f"{pid} must be blocked from auto:free")
         for live_free in ("cloudflare-workers-ai", "amd-token-factory", "cohere", "inferaft", "longcat", "crowllm", "inferall", "bazaarlink", "orcarouter", "meganova", "opper", "supertoken", "tokenrouter"):
