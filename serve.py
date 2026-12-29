@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import io
 import json
 import mimetypes
@@ -74,24 +75,41 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
 
+    def _maybe_gzip(self, raw: bytes, content_type: str) -> tuple[bytes, bool]:
+        if len(raw) < 2048:
+            return raw, False
+        ae = (self.headers.get("Accept-Encoding") or "").lower()
+        if "gzip" not in ae:
+            return raw, False
+        ct = (content_type or "").lower()
+        if not any(t in ct for t in ("application/json", "text/", "javascript", "svg")):
+            return raw, False
+        return gzip.compress(raw, compresslevel=5), True
+
     def _send_json(self, payload: Any, status: int = 200, extra_headers: dict[str, str] | None = None) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        ctype = "application/json; charset=utf-8"
+        body, gz = self._maybe_gzip(raw, ctype)
         try:
             self.send_response(status)
             self._cors_headers()
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", ctype)
             self.send_header("Cache-Control", "no-store")
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             for hk, hv in (extra_headers or {}).items():
                 safe_val = str(hv or "").encode("ascii", "ignore").decode("ascii").strip()
                 if safe_val:
                     self.send_header(str(hk), safe_val)
-            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(raw)
+            self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
 
     def _send_bytes(self, content: bytes, content_type: str, *, status: int = 200, filename: str | None = None) -> None:
+        body, gz = (content, False) if filename else self._maybe_gzip(content, content_type)
         try:
             self.send_response(status)
             self._cors_headers()
@@ -99,9 +117,12 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
-            self.send_header("Content-Length", str(len(content)))
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(content)
+            self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
 

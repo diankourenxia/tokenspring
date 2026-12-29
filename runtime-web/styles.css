@@ -340,6 +340,8 @@ a:hover { text-decoration: underline; }
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+  content-visibility: auto;
+  contain-intrinsic-size: 0 320px;
 }
 .ts-fam-head {
   padding: 16px;
@@ -436,6 +438,8 @@ a:hover { text-decoration: underline; }
   border-radius: 12px;
   padding: 16px 20px;
   box-shadow: var(--shadow-sm);
+  content-visibility: auto;
+  contain-intrinsic-size: 0 220px;
 }
 .ts-pcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--border-hover); }
 .ts-pcard.is-cn::before { background: var(--brand); }

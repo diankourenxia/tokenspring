@@ -1,4 +1,4 @@
-const CATALOG_URL = "__CATALOG_JSON_URL__";
+(() => {
 const GIT_REPO_URL = "https://github.com/diankourenxia/tokenspring";
 
 const CAP_LABELS = {
@@ -9,6 +9,23 @@ const CAP_LABELS = {
   giant: "超大杯",
   longctx: "长文",
 };
+
+const FAM_META = {
+  deepseek: ["DeepSeek 深度求索", "推理、代码与中文写作全能王者"],
+  glm: ["智谱 GLM", "中文理解强、工具调用稳、响应丝滑"],
+  qwen: ["通义千问 Qwen", "中英双语均衡、编程与逻辑极强"],
+  gemini: ["Google Gemini / Gemma", "百万级超长上下文、多模态全能"],
+  "gpt-oss": ["OpenAI GPT-OSS", "OpenAI 开源旗舰架构，逻辑清晰"],
+  nemotron: ["NVIDIA Nemotron", "英伟达大参数推理与视觉重器"],
+  "frontier-cn": ["国产新锐旗舰 (Kimi / MiniMax / MiMo / Step)", "国产新一代高智商旗舰，长文本与创意出色"],
+  llama: ["Meta Llama", "经典高速开源主力，英文与代码极快"],
+  doubao: ["字节豆包 / Coze", "国内极速响应，口语化中文与日常任务很顺"],
+  hunyuan: ["腾讯混元", "国内直连高并发，中文摘要与改写利器"],
+  cohere: ["Cohere Command-A", "企业级 RAG、检索总结与精准指令遵循"],
+  other: ["高潜力开源 / 聚合路由", "社区高口碑免费旗舰与智能路由"],
+};
+const FAM_ORDER = Object.keys(FAM_META);
+const TAG_CODES = ["coding", "reasoning", "fast", "vision", "giant", "longctx"];
 
 const SCENARIOS = [
   { id: "", name: "全部可用" },
@@ -79,7 +96,7 @@ function showNotice(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  noticeTimer = setTimeout(() => el.classList.remove("show"), 2400);
 }
 
 async function copyText(text, label) {
@@ -89,6 +106,60 @@ async function copyText(text, label) {
   } catch {
     showNotice("复制失败，请手动选中");
   }
+}
+
+function inflateCompactCatalog(raw) {
+  if (raw && Array.isArray(raw.platforms) && raw.platforms[0]?.providerId) return raw;
+  const famMap = {};
+  const platforms = (raw.p || []).map((pl) => {
+    const [providerId, name, flags, regionLabel, portalUrl, rpmLimit, quotaNote, activeRows, filtRows] = pl;
+    const cnDirect = Boolean(flags & 1);
+    const isKeyless = Boolean(flags & 2);
+    const decodeModel = (row) => {
+      const [id, humanName, tier, fam, tagMask] = row;
+      const tags = [];
+      for (let i = 0; i < TAG_CODES.length; i += 1) {
+        if (tagMask & (1 << i)) tags.push(TAG_CODES[i]);
+      }
+      const fInfo = FAM_META[fam] || FAM_META.other;
+      return {
+        id,
+        humanName: humanName || id,
+        tier,
+        family: fam || "other",
+        familyLabel: fInfo[0],
+        tags,
+        callModel: `${providerId}::${id}`,
+      };
+    };
+    const activeModels = (activeRows || []).map(decodeModel);
+    const filteredModels = (filtRows || []).map(decodeModel);
+    for (const m of activeModels) {
+      const fk = m.family;
+      if (!famMap[fk]) {
+        const fi = FAM_META[fk] || FAM_META.other;
+        famMap[fk] = { family: fk, familyLabel: fi[0], familyDesc: fi[1], models: [], pids: new Set(), sCount: 0 };
+      }
+      famMap[fk].pids.add(providerId);
+      if (m.tier === "S") famMap[fk].sCount += 1;
+      famMap[fk].models.push({ ...m, providerId, providerName: name, cnDirect, isKeyless, rpmLimit });
+    }
+    return { providerId, name, cnDirect, isKeyless, regionLabel, portalUrl, rpmLimit, quotaNote, activeModels, filteredModels };
+  });
+  const families = Object.values(famMap)
+    .map((f) => ({ family: f.family, familyLabel: f.familyLabel, familyDesc: f.familyDesc, platformCount: f.pids.size, sCount: f.sCount, models: f.models }))
+    .sort((a, b) => (FAM_ORDER.indexOf(a.family) === -1 ? 99 : FAM_ORDER.indexOf(a.family)) - (FAM_ORDER.indexOf(b.family) === -1 ? 99 : FAM_ORDER.indexOf(b.family)));
+
+  return {
+    generatedAt: raw.t || "",
+    summary: raw.s || {},
+    platforms,
+    families,
+    unclaimedPresets: (raw.u || []).map(([name, cnDirect, regionLabel, portalUrl, quotaNote]) => ({ name, cnDirect: Boolean(cnDirect), regionLabel, portalUrl, quotaNote })),
+    retiredProviders: (raw.r || []).map(([providerId, name, reason]) => ({ providerId, name, reason })),
+    mcpTools: (raw.mt || []).map(([name, description]) => ({ name, description })),
+    endpoints: (raw.ep || []).map(([label, value]) => ({ label, value })),
+  };
 }
 
 function matchesScenario(m, pl, sc) {
@@ -104,17 +175,14 @@ function matchesScenario(m, pl, sc) {
 }
 
 function renderCaps(tags, limit = 3) {
-  return (tags || []).slice(0, limit).map((t) => {
-    const lbl = CAP_LABELS[t];
-    return lbl ? `<span class="ts-cap">${lbl}</span>` : "";
-  }).join("");
+  return (tags || []).slice(0, limit).map((t) => (CAP_LABELS[t] ? `<span class="ts-cap">${CAP_LABELS[t]}</span>` : "")).join("");
 }
 
 function buildMarkdownFromCatalog(cat) {
   const lines = [
     "# 算力泉 TokenSpring · 免费平台与模型全景清单",
     `- GitHub: ${GIT_REPO_URL}`,
-    `- MCP HTTP: POST http://127.0.0.1:8789/mcp | Stdio: python3 mcp_server.py`,
+    "- MCP HTTP: POST http://127.0.0.1:8789/mcp | Stdio: python3 mcp_server.py",
     "",
     "| 平台 | 线路 | 限速 | 可用免费模型（S / A 级） |",
     "|------|------|------|--------------------------|",
@@ -127,49 +195,69 @@ function buildMarkdownFromCatalog(cat) {
   return lines.join("\n") + "\n";
 }
 
-function renderCatalog() {
+function renderFamilyCardHtml({ fam, items, platCnt, sCnt }) {
+  return `
+    <article class="ts-fam-card fam-${esc(fam.family)}">
+      <div class="ts-fam-head">
+        <div>
+          <div class="ts-fam-title"><span class="ts-fam-dot"></span><span>${esc(fam.familyLabel)}</span></div>
+          <div class="ts-fam-desc">${esc(fam.familyDesc)}</div>
+        </div>
+        <div class="ts-fam-counts">跨 ${platCnt} 平台 · ${items.length} 模型${sCnt ? ` (${sCnt} S级)` : ""}</div>
+      </div>
+      <div class="ts-fam-body">
+        ${items.map((m) => {
+          const pCls = m.cnDirect ? "ts-tag-cn" : (m.isKeyless ? "ts-tag-keyless" : "ts-tag-sky");
+          return `
+            <div class="ts-mitem">
+              <div class="ts-mitem-r1">
+                <div class="ts-mitem-left">
+                  <span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span>
+                  <span class="ts-mname" title="${esc(m.id)}">${esc(m.humanName || m.id)}</span>
+                </div>
+                <button class="ts-act" type="button" data-copy="${esc(m.callModel)}">复制调用名</button>
+              </div>
+              <div class="ts-mitem-r2">
+                <span class="ts-tag ${pCls}">${esc(m.providerName)}</span>
+                ${renderCaps(m.tags, 3)}
+                <span style="margin-left:auto;font-size:12px;color:var(--ink-3);">${m.rpmLimit || 0} RPM</span>
+              </div>
+            </div>`;
+        }).join("")}
+      </div>
+    </article>`;
+}
+
+let renderSeq = 0;
+
+function renderCatalog(isInitial = false) {
   const cat = state.catalog;
   if (!cat) return;
+  const seq = ++renderSeq;
   const sum = cat.summary || {};
 
   $("tsSnapshotTime").textContent = (cat.generatedAt || "").replace("T", " ").slice(0, 19);
 
-  $("tsKpiGrid").innerHTML = `
-    <div class="ts-kpi">
-      <div class="ts-kpi-lbl">已实测真免费平台</div>
-      <div class="ts-kpi-val">${sum.platformCount || 0} 家</div>
-      <div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div>
-    </div>
-    <div class="ts-kpi">
-      <div class="ts-kpi-lbl">S / A 级可用免费模型</div>
-      <div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div>
-      <div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div>
-    </div>
-    <div class="ts-kpi">
-      <div class="ts-kpi-lbl">模型家族与免 Key 通道</div>
-      <div class="ts-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div>
-      <div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div>
-    </div>
-    <div class="ts-kpi">
-      <div class="ts-kpi-lbl">已自动过滤避坑</div>
-      <div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div>
-      <div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div>
-    </div>
-  `;
-
-  const allFlat = [];
-  for (const pl of cat.platforms || []) {
-    for (const m of pl.activeModels || []) allFlat.push({ m, pl });
+  if (!isInitial || !$("tsKpiGrid").children.length) {
+    $("tsKpiGrid").innerHTML = `
+      <div class="ts-kpi"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div></div>
+      <div class="ts-kpi"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>
+      <div class="ts-kpi"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>
+      <div class="ts-kpi"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>
+    `;
   }
-  $("tsScenarioGrid").innerHTML = SCENARIOS.map((sc) => {
-    const cnt = sc.id ? allFlat.filter(({ m, pl }) => matchesScenario(m, pl, sc.id)).length : allFlat.length;
-    const active = state.scenario === sc.id ? "active" : "";
-    return `
-      <button class="ts-sc ${active}" type="button" data-sc="${sc.id}">
-        <span>${sc.name}</span>
-        <span class="ts-sc-cnt">${cnt}</span>
-      </button>`;
-  }).join("");
+
+  if (!isInitial || !$("tsScenarioGrid").children.length) {
+    const allFlat = [];
+    for (const pl of cat.platforms || []) {
+      for (const m of pl.activeModels || []) allFlat.push({ m, pl });
+    }
+    $("tsScenarioGrid").innerHTML = SCENARIOS.map((sc) => {
+      const cnt = sc.id ? allFlat.filter(({ m, pl }) => matchesScenario(m, pl, sc.id)).length : allFlat.length;
+      const active = state.scenario === sc.id ? "active" : "";
+      return `<button class="ts-sc ${active}" type="button" data-sc="${sc.id}"><span>${sc.name}</span><span class="ts-sc-cnt">${cnt}</span></button>`;
+    }).join("");
+  }
 
   const q = state.search.trim().toLowerCase();
   const region = state.region;
@@ -190,11 +278,7 @@ function renderCatalog() {
     if (sc) models = models.filter((m) => matchesScenario(m, pl, sc));
 
     const platHit = !q || pl.name.toLowerCase().includes(q) || pl.providerId.toLowerCase().includes(q) || (pl.quotaNote || "").toLowerCase().includes(q);
-    const matched = q ? models.filter((m) =>
-      m.id.toLowerCase().includes(q) ||
-      (m.humanName || "").toLowerCase().includes(q) ||
-      (m.familyLabel || "").toLowerCase().includes(q)
-    ) : models;
+    const matched = q ? models.filter((m) => m.id.toLowerCase().includes(q) || (m.humanName || "").toLowerCase().includes(q) || (m.familyLabel || "").toLowerCase().includes(q)) : models;
     if (q && !platHit && matched.length === 0) return null;
     const display = (q && !platHit) ? matched : models;
     if ((sc || tierMode === "S") && display.length === 0) return null;
@@ -216,135 +300,64 @@ function renderCatalog() {
         return true;
       });
       if (!items.length) return null;
-      const platCnt = new Set(items.map((x) => x.providerId)).size;
-      const sCnt = items.filter((x) => x.tier === "S").length;
-      return { fam, items, platCnt, sCnt };
+      return { fam, items, platCnt: new Set(items.map((x) => x.providerId)).size, sCnt: items.filter((x) => x.tier === "S").length };
     }).filter(Boolean);
 
-    root.innerHTML = cards.length
-      ? `<div class="ts-grid-2">${cards.map(({ fam, items, platCnt, sCnt }) => `
-          <article class="ts-fam-card fam-${esc(fam.family)}">
-            <div class="ts-fam-head">
-              <div>
-                <div class="ts-fam-title"><span class="ts-fam-dot"></span><span>${esc(fam.familyLabel)}</span></div>
-                <div class="ts-fam-desc">${esc(fam.familyDesc)}</div>
-              </div>
-              <div class="ts-fam-counts">跨 ${platCnt} 平台 · ${items.length} 模型${sCnt ? ` (${sCnt} S级)` : ""}</div>
-            </div>
-            <div class="ts-fam-body">
-              ${items.map((m) => {
-                const pCls = m.cnDirect ? "ts-tag-cn" : (m.isKeyless ? "ts-tag-keyless" : "ts-tag-sky");
-                return `
-                  <div class="ts-mitem">
-                    <div class="ts-mitem-r1">
-                      <div class="ts-mitem-left">
-                        <span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span>
-                        <span class="ts-mname" title="${esc(m.id)}">${esc(m.humanName || m.id)}</span>
-                      </div>
-                      <button class="ts-act" type="button" data-copy="${esc(m.callModel)}">复制调用名</button>
-                    </div>
-                    <div class="ts-mitem-r2">
-                      <span class="ts-tag ${pCls}">${esc(m.providerName)}</span>
-                      ${renderCaps(m.tags, 3)}
-                      <span style="margin-left:auto;font-size:12px;color:var(--ink-3);">${m.rpmLimit || 0} RPM</span>
-                    </div>
-                  </div>`;
-              }).join("")}
-            </div>
-          </article>`).join("")}</div>`
-      : `<div class="ts-card">没有匹配的免费模型，点一下当前选中的场景卡即可取消筛选。</div>`;
+    if (!cards.length) {
+      root.innerHTML = `<div class="ts-card">没有匹配的免费模型，点击上方「全部可用」即可重置。</div>`;
+    } else if (isInitial && cards.length > 4) {
+      // Paint top 4 above-the-fold family cards immediately; mount remaining on next animation frame
+      root.innerHTML = `<div class="ts-grid-2" id="tsFamGridLive">${cards.slice(0, 4).map(renderFamilyCardHtml).join("")}</div>`;
+      requestAnimationFrame(() => {
+        if (seq !== renderSeq) return;
+        const grid = $("tsFamGridLive");
+        if (grid) grid.insertAdjacentHTML("beforeend", cards.slice(4).map(renderFamilyCardHtml).join(""));
+      });
+    } else {
+      root.innerHTML = `<div class="ts-grid-2">${cards.map(renderFamilyCardHtml).join("")}</div>`;
+    }
   } else if (state.view === "platform") {
     const rows = (cat.platforms || []).map(filterPlat).filter(Boolean);
     root.innerHTML = rows.length
       ? `<div class="ts-grid-2">${rows.map(({ pl, display }) => {
-          const cls = pl.cnDirect ? "is-cn" : (pl.isKeyless ? "is-keyless" : "");
-          const rTag = pl.cnDirect
-            ? `<span class="ts-tag ts-tag-cn">国内直连</span>`
-            : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key 免费</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
-          const portal = pl.portalUrl
-            ? `<a class="ts-act" href="${esc(pl.portalUrl)}" target="_blank" rel="noopener">官网入口</a>`
-            : "";
+          const cls = pl.cnDirect ? "is-cn" : "";
+          const rTag = pl.cnDirect ? `<span class="ts-tag ts-tag-cn">国内直连</span>` : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
+          const portal = pl.portalUrl ? `<a class="ts-act" href="${esc(pl.portalUrl)}" target="_blank" rel="noopener">官网入口</a>` : "";
           const chips = display.length
-            ? display.map((m) => `
-                <button class="ts-chip" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
-                  <span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span>
-                  <span>${esc(m.humanName || m.id)}</span>
-                </button>`).join("")
+            ? display.map((m) => `<button class="ts-chip" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")
             : `<span style="font-size:12px;color:var(--ink-3);">当前门槛下仅作 B 级兜底（${(pl.filteredModels || []).length} 个模型）</span>`;
-          return `
-            <article class="ts-pcard ${cls}">
-              <div class="ts-phead">
-                <div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}<span class="ts-tag ts-tag-sky">${pl.rpmLimit || 0} RPM</span></div>
-                ${portal}
-              </div>
-              ${pl.quotaNote ? `<div class="ts-pnote">${esc(pl.quotaNote)}</div>` : ""}
-              <div class="ts-chips">${chips}</div>
-            </article>`;
+          return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}<span class="ts-tag ts-tag-sky">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${pl.quotaNote ? `<div class="ts-pnote">${esc(pl.quotaNote)}</div>` : ""}<div class="ts-chips">${chips}</div></article>`;
         }).join("")}</div>`
       : `<div class="ts-card">没有匹配的免费平台。</div>`;
   } else {
     const rows = (cat.platforms || []).map(filterPlat).filter(Boolean);
     root.innerHTML = rows.length
-      ? `<div class="ts-table-wrap"><table class="ts-table">
-          <thead><tr><th>平台</th><th>线路</th><th>限速</th><th>可用免费模型（点击复制 provider::model）</th></tr></thead>
-          <tbody>
-            ${rows.map(({ pl, display }) => {
-              const rTag = pl.cnDirect
-                ? `<span class="ts-tag ts-tag-cn">国内直连</span>`
-                : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
-              const chips = display.length
-                ? `<div class="ts-chips">${display.map((m) => `
-                    <button class="ts-chip" type="button" data-copy="${esc(m.callModel)}">
-                      <span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span>
-                      <span>${esc(m.humanName || m.id)}</span>
-                    </button>`).join("")}</div>`
-                : `<span style="color:var(--ink-3);">仅 B 级兜底</span>`;
-              return `<tr><td><strong>${esc(pl.name)}</strong><div style="font-size:12px;color:var(--ink-3);">${esc(pl.providerId)}</div></td><td>${rTag}</td><td style="white-space:nowrap;">${pl.rpmLimit || 0} RPM</td><td>${chips}</td></tr>`;
-            }).join("")}
-          </tbody>
-        </table></div>`
+      ? `<div class="ts-table-wrap"><table class="ts-table"><thead><tr><th>平台</th><th>线路</th><th>限速</th><th>可用免费模型（点击复制 provider::model）</th></tr></thead><tbody>${rows.map(({ pl, display }) => {
+          const rTag = pl.cnDirect ? `<span class="ts-tag ts-tag-cn">国内直连</span>` : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
+          const chips = display.length
+            ? `<div class="ts-chips">${display.map((m) => `<button class="ts-chip" type="button" data-copy="${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")}</div>`
+            : `<span style="color:var(--ink-3);">仅 B 级兜底</span>`;
+          return `<tr><td><strong>${esc(pl.name)}</strong><div style="font-size:12px;color:var(--ink-3);">${esc(pl.providerId)}</div></td><td>${rTag}</td><td style="white-space:nowrap;">${pl.rpmLimit || 0} RPM</td><td>${chips}</td></tr>`;
+        }).join("")}</tbody></table></div>`
       : `<div class="ts-card">没有匹配的免费平台。</div>`;
   }
-
-  // Retired & Unclaimed cards
-  const ret = cat.retiredProviders || [];
-  $("tsRetiredCount").textContent = `${ret.length} 家`;
-  $("tsRetiredList").innerHTML = ret.map((r) => `
-    <div class="ts-extra-row">
-      <div><strong>${esc(r.name)}</strong> <code>${esc(r.providerId)}</code></div>
-      <div class="ts-extra-sub">${esc(r.reason)}</div>
-    </div>`).join("");
-
-  const uncl = cat.unclaimedPresets || [];
-  $("tsUnclaimedCount").textContent = `${uncl.length} 家`;
-  $("tsUnclaimedList").innerHTML = uncl.slice(0, 10).map((u) => `
-    <div class="ts-extra-row">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span><strong>${esc(u.name)}</strong> <span class="ts-tag ${u.cnDirect ? "ts-tag-cn" : "ts-tag-sky"}">${esc(u.regionLabel)}</span></span>
-        ${u.portalUrl ? `<a href="${esc(u.portalUrl)}" target="_blank" rel="noopener" style="font-size:12px;">领 Key</a>` : ""}
-      </div>
-      <div class="ts-extra-sub">${esc(u.quotaNote || (u.models || []).slice(0, 4).join(" / "))}</div>
-    </div>`).join("");
 }
 
-function renderDeveloperHub() {
+function renderBelowFold() {
   const cat = state.catalog || {};
   $("codeDeploy").textContent = DEPLOY_SNIPPET;
   $("codeMcp").textContent = state.mcpTab === "stdio" ? MCP_STDIO_SNIPPET : MCP_HTTP_SNIPPET;
 
-  const tools = cat.mcpTools || [];
-  $("tsMcpToolsList").innerHTML = tools.map((t) => `
-    <div class="ts-tool-item">
-      <strong>${esc(t.name)}</strong>
-      <p>${esc(t.description)}</p>
-    </div>`).join("");
+  $("tsMcpToolsList").innerHTML = (cat.mcpTools || []).map((t) => `<div class="ts-tool-item"><strong>${esc(t.name)}</strong><p>${esc(t.description)}</p></div>`).join("");
+  $("tsEndpointsList").innerHTML = (cat.endpoints || []).map((ep) => `<button class="ts-ep-row" type="button" data-copy="${esc(ep.value)}"><span class="ts-ep-lbl">${esc(ep.label)}</span><span class="ts-ep-val">${esc(ep.value)}</span></button>`).join("");
 
-  const eps = cat.endpoints || [];
-  $("tsEndpointsList").innerHTML = eps.map((ep) => `
-    <button class="ts-ep-row" type="button" data-copy="${esc(ep.value)}">
-      <span class="ts-ep-lbl">${esc(ep.label)}</span>
-      <span class="ts-ep-val">${esc(ep.value)}</span>
-    </button>`).join("");
+  const ret = cat.retiredProviders || [];
+  $("tsRetiredCount").textContent = `${ret.length} 家`;
+  $("tsRetiredList").innerHTML = ret.map((r) => `<div class="ts-extra-row"><div><strong>${esc(r.name)}</strong> <code>${esc(r.providerId)}</code></div><div class="ts-extra-sub">${esc(r.reason)}</div></div>`).join("");
+
+  const uncl = cat.unclaimedPresets || [];
+  $("tsUnclaimedCount").textContent = `${uncl.length} 家`;
+  $("tsUnclaimedList").innerHTML = uncl.slice(0, 10).map((u) => `<div class="ts-extra-row"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span><strong>${esc(u.name)}</strong> <span class="ts-tag ${u.cnDirect ? "ts-tag-cn" : "ts-tag-sky"}">${esc(u.regionLabel)}</span></span>${u.portalUrl ? `<a href="${esc(u.portalUrl)}" target="_blank" rel="noopener" style="font-size:12px;">领 Key</a>` : ""}</div><div class="ts-extra-sub">${esc(u.quotaNote || "")}</div></div>`).join("");
 }
 
 function bindEvents() {
@@ -372,34 +385,33 @@ function bindEvents() {
     const b = e.target.closest("[data-sc]");
     if (!b) return;
     state.scenario = state.scenario === b.dataset.sc ? "" : b.dataset.sc;
-    renderCatalog();
+    renderCatalog(false);
   });
   $("tsViewSwitch").addEventListener("click", (e) => {
     const b = e.target.closest("[data-view]");
     if (!b) return;
     state.view = b.dataset.view;
     $("tsViewSwitch").querySelectorAll(".ts-vbtn").forEach((el) => el.classList.toggle("active", el === b));
-    renderCatalog();
+    renderCatalog(false);
   });
   $("tsSearch").addEventListener("input", (e) => {
     state.search = e.target.value || "";
-    renderCatalog();
+    renderCatalog(false);
   });
   $("tsRegionPills").addEventListener("click", (e) => {
     const b = e.target.closest("[data-region]");
     if (!b) return;
     state.region = b.dataset.region;
     $("tsRegionPills").querySelectorAll(".ts-pill").forEach((el) => el.classList.toggle("active", el === b));
-    renderCatalog();
+    renderCatalog(false);
   });
   $("tsTierPills").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tier]");
     if (!b) return;
     state.tier = b.dataset.tier;
     $("tsTierPills").querySelectorAll(".ts-pill").forEach((el) => el.classList.toggle("active", el === b));
-    renderCatalog();
+    renderCatalog(false);
   });
-
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-copy]");
     if (!b) return;
@@ -407,16 +419,19 @@ function bindEvents() {
   });
 }
 
-async function init() {
+function init() {
   bindEvents();
-  try {
-    const resp = await fetch(CATALOG_URL, { cache: "no-store" });
-    state.catalog = await resp.json();
-    renderCatalog();
-    renderDeveloperHub();
-  } catch (err) {
-    $("tsCatalogRoot").innerHTML = `<div class="ts-card">加载免费模型清单失败：${esc(err.message)}</div>`;
+  const rawInline = window.__TS_DATA__;
+  if (rawInline && typeof rawInline === "object") {
+    try {
+      state.catalog = inflateCompactCatalog(rawInline);
+      renderCatalog(true);
+      requestAnimationFrame(renderBelowFold);
+    } catch (err) {
+      $("tsCatalogRoot").innerHTML = `<div class="ts-card">解析免费模型目录失败：${esc(err.message)}</div>`;
+    }
   }
 }
 
 init();
+})();
