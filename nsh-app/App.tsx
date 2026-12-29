@@ -869,7 +869,7 @@ export function App() {
             {tab() === "savings" && (
               <View class="gap-4">
                 {/* Shareable Trophy Card */}
-                <View class="rounded-(--radius) border border-emerald-500/40 bg-card p-5 gap-3">
+                <View class="rounded-(--radius) border border-primary/40 bg-card p-5 gap-3">
                   <View class="flex-row items-center justify-between">
                     <View>
                       <Text class="text-xs font-semibold text-primary">FREE COMPUTE SAVINGS REPORT</Text>
