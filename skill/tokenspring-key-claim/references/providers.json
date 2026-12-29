@@ -1368,6 +1368,41 @@
           "Create"
         ]
       }
+    },
+    {
+      "providerId": "tokenrouter",
+      "name": "TokenRouter Free",
+      "badge": "免卡自建推理 · DeepSeek V4.1 Flash 1214 Free",
+      "cnDirect": false,
+      "preferredMode": "email",
+      "supportedModes": [
+        "email"
+      ],
+      "loginUrl": "https://www.tokenrouter.com/",
+      "keyUrl": "https://www.tokenrouter.com/console/token",
+      "loggedInUrlPatterns": [
+        "tokenrouter.com/console"
+      ],
+      "loginUrlPatterns": [
+        "login",
+        "sign-in",
+        "accounts.google.com"
+      ],
+      "keyRegex": "sk-[A-Za-z0-9]{32,80}",
+      "keyHint": "sk- 开头",
+      "tips": "登录 TokenRouter 后进入 Console → API Keys 点 Create Key 创建免费密钥，严格仅调用 deepseek/deepseek-v4.1-flash-1214-free。",
+      "selectors": {
+        "createKeyBtnText": [
+          "Create Key"
+        ],
+        "keyNameInput": [
+          "input[placeholder*='Name' i]"
+        ],
+        "confirmCreateBtnText": [
+          "Submit",
+          "Create"
+        ]
+      }
     }
   ]
 }

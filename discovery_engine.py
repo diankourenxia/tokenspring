@@ -99,6 +99,7 @@ CANONICAL_PROVIDER_MAP: dict[str, str] = {
     "meganova": "meganova",
     "opper": "opper",
     "supertoken": "supertoken",
+    "tokenrouter": "tokenrouter",
 }
 
 # Providers we NEVER surface as free-tier opportunities (paid-only or retired)

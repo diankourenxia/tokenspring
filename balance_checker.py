@@ -195,6 +195,11 @@ PROVIDER_GUIDES: dict[str, dict[str, str]] = {
         "loginSteps": "可直接用官网 /en/free/ 公共池 Key，或登录后生成个人 st_ Key 粘贴替换",
         "keyHint": "一般以 st_ 开头",
     },
+    "tokenrouter": {
+        "shortPitch": "TokenRouter 自建推理免费旗舰 · DeepSeek V4.1 Flash 1214 Free（ZDR 零留存）",
+        "loginSteps": "点「去官网」登录 TokenRouter → Console API Keys 创建 Key → 粘贴授权（仅调 deepseek-v4.1-flash-1214-free）",
+        "keyHint": "一般以 sk- 开头（默认 30 天有效期）",
+    },
 }
 
 

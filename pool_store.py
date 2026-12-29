@@ -917,6 +917,7 @@ QUOTA_RESET_TIER: dict[str, str] = {
     "orcarouter": "daily_reset",
     "meganova": "daily_reset",
     "opper": "daily_reset",
+    "tokenrouter": "daily_reset",
     "tencent-tokenhub": "expiring_grant",
     "dashscope": "expiring_grant",
     "volcengine-ark": "expiring_grant",

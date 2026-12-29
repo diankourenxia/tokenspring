@@ -1,0 +1,30 @@
+{
+  "providerId": "tokenrouter",
+  "name": "TokenRouter Free",
+  "region": "global",
+  "regionLabel": "海外免卡",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "自建S级免费",
+  "planStyle": "pro",
+  "baseUrl": "https://api.tokenrouter.com/v1",
+  "portalUrl": "https://www.tokenrouter.com/console/token",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1214-free",
+  "freeModels": [
+    "deepseek/deepseek-v4.1-flash-1214-free"
+  ],
+  "dailyLimit": 400,
+  "rpmLimit": 20,
+  "quotaNote": "免绑卡自建推理免费层（零数据留存 ZDR），严格仅调 $0.0000 免费旗舰 deepseek/deepseek-v4.1-flash-1214-free（其余付费模型已隔离；默认 Key 有效期 30 天到期续签）",
+  "localEnvKeys": [
+    "TOKENROUTER_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools",
+    "agent"
+  ]
+}
