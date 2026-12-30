@@ -75,10 +75,26 @@ struct BillingOverview: Decodable {
     let providers: [BillingProviderItem]?
 }
 
+struct SnifferLatestEvent: Decodable {
+    let title: String?
+    let score: Int?
+    let sourceName: String?
+}
+
+struct SnifferSummary: Decodable {
+    let enabled: Bool?
+    let okSources: Int?
+    let totalSources: Int?
+    let unreadCount: Int?
+    let totalEvents: Int?
+    let latestEvent: SnifferLatestEvent?
+}
+
 struct BootstrapPayload: Decodable {
     let accounts: [AccountItem]?
     let agentManifest: AgentManifest?
     let billing: BillingOverview?
+    let sniffer: SnifferSummary?
 }
 
 struct RefreshAllResponse: Decodable {
@@ -103,6 +119,10 @@ final class TokenSpringStore: ObservableObject {
     @Published var dailyBudgetCny: Double = 5.0
     @Published var spentCnyToday: Double = 0.0
     @Published var cnRechargeProviders: [BillingProviderItem] = []
+    @Published var snifferOnlineSources: Int = 0
+    @Published var snifferTotalSources: Int = 13
+    @Published var snifferUnreadCount: Int = 0
+    @Published var snifferLatestTitle: String = ""
 
     private var timer: Timer?
     private var toastTask: DispatchWorkItem?
@@ -164,6 +184,12 @@ final class TokenSpringStore: ObservableObject {
                     self.dailyBudgetCny = b.budget?.dailyBudgetCny ?? 5.0
                     self.spentCnyToday = b.budget?.spentCnyToday ?? 0.0
                     self.cnRechargeProviders = (b.providers ?? []).filter { $0.cnPay == true && !($0.rechargeUrl ?? "").isEmpty }.prefix(5).map { $0 }
+                }
+                if let sn = payload.sniffer {
+                    self.snifferOnlineSources = sn.okSources ?? 0
+                    self.snifferTotalSources = sn.totalSources ?? 13
+                    self.snifferUnreadCount = sn.unreadCount ?? 0
+                    self.snifferLatestTitle = sn.latestEvent?.title ?? ""
                 }
                 self.onStatusChange?(true, live.count, cap)
             }
@@ -410,6 +436,48 @@ struct MenuBarPopoverView: View {
                 .background(Color.primary.opacity(0.04))
                 .cornerRadius(10)
             }
+
+            // Live Sniffer Strip
+            Button(action: onOpenWorkbench) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(store.snifferUnreadCount > 0 ? Color.orange : Color.green)
+                        .frame(width: 7, height: 7)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 5) {
+                            Text("实时免费 Token 嗅探")
+                                .font(.system(size: 11.5, weight: .semibold))
+                            Text("\(store.snifferOnlineSources)/\(store.snifferTotalSources) 源")
+                                .font(.system(size: 10.5))
+                                .foregroundColor(.secondary)
+                            if store.snifferUnreadCount > 0 {
+                                Text("\(store.snifferUnreadCount) 条新线索")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(Color.orange.opacity(0.18))
+                                    .foregroundColor(.orange)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                        if !store.snifferLatestTitle.isEmpty {
+                            Text(store.snifferLatestTitle)
+                                .font(.system(size: 10.5))
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Color.primary.opacity(0.04))
+                .cornerRadius(9)
+            }
+            .buttonStyle(.plain)
 
             // Primary CTA: Open Independent Floating Window
             Button(action: onOpenWorkbench) {

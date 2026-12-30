@@ -873,6 +873,103 @@
     }
     .quick-auth-input { flex: 1; min-width: 260px; height: auto; padding: 10px 13px; line-height: 1.5; resize: vertical; }
 
+    /* Real-Time Dual-Track Free Token Sniffer Panel */
+    .sniffer-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sniffer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sniffer-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .sniffer-live-pill.paused {
+      background: var(--surface-subtle);
+      color: var(--ink-3);
+    }
+    .sniffer-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+      animation: snifferPulse 2.1s infinite;
+    }
+    .sniffer-live-pill.paused .sniffer-dot {
+      background: var(--ink-3);
+      animation: none;
+    }
+    @keyframes snifferPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .sniffer-sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .sniffer-src-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-2);
+    }
+    .sniffer-src-chip.ok { border-color: rgba(16, 185, 129, 0.28); }
+    .sniffer-src-chip.err { border-color: rgba(239, 68, 68, 0.3); color: #b91c1c; }
+    .sniffer-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .sniffer-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sniffer-tab {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    .sniffer-tab.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .sniffer-card-unread {
+      border-color: var(--brand) !important;
+      box-shadow: 0 0 0 1px var(--brand-soft), var(--shadow-sm);
+    }
+
     /* =====================================================================
        Ultra-Minimal One-Phone -> Per-Provider Verification Code Panel (CDP)
        ===================================================================== */
@@ -2595,6 +2692,40 @@
       </div>
       <div class="cards-grid animate-cards" id="unclaimedProvidersGrid"></div>
 
+      <!-- Section B2: Real-Time Dual-Track Free Token Sniffer (SSE Live Feed) -->
+      <div class="sniffer-panel" id="snifferLivePanel">
+        <div class="sniffer-top">
+          <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+            <span class="sec-title" style="margin:0;">实时免费 Token 嗅探雷达</span>
+            <span class="sniffer-live-pill" id="snifferLivePill"><span class="sniffer-dot"></span><span id="snifferLiveText">SSE 实时连接中…</span></span>
+            <span class="badge badge-hot" id="snifferUnreadBadge" style="display:none;">0 条未读</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-xs btn-cta" id="btnSniffFast">⚡ 扫快轨</button>
+            <button type="button" class="btn btn-xs btn-brand-soft" id="btnSniffCommunity">🌐 扫社区情报</button>
+            <label class="pg-toggle" style="font-size:11.5px;padding:3px 8px;" title="命中高分新免费模型或平台时自动弹出 macOS 桌面通知">
+              <input type="checkbox" id="chkSnifferNotify" checked />
+              <span>桌面弹窗</span>
+            </label>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnSniffMarkRead">全部已读</button>
+          </div>
+        </div>
+        <div id="snifferMetaLine" style="font-size:12px;color:var(--ink-2);">
+          双轨监测中：快轨（每 10 分钟 ETag 304 零耗差分官方 :free 模型与 90+ 榜单）+ 社区轨（每 20 分钟 HN / GitHub / V2EX / NodeSeek / Dev.to / Lobsters + auto:free 免费 AI 提纯）
+        </div>
+        <div class="sniffer-sources" id="snifferSourcesStrip"></div>
+        <div class="sniffer-filter-row">
+          <div class="sniffer-tabs" id="snifferFilterTabs">
+            <button type="button" class="sniffer-tab active" data-snf-filter="all">全部线索</button>
+            <button type="button" class="sniffer-tab" data-snf-filter="models">新模型入池</button>
+            <button type="button" class="sniffer-tab" data-snf-filter="providers">新免费平台</button>
+            <button type="button" class="sniffer-tab" data-snf-filter="community">社区首发情报</button>
+          </div>
+          <span id="snifferStatsRight" style="font-size:11.5px;color:var(--ink-3);"></span>
+        </div>
+        <div class="cards-grid" id="snifferFeedGrid"></div>
+      </div>
+
       <!-- Section C: Continuous Free Model Discovery & Today's Live Flash Freebies -->
       <div class="sec-head">
         <div>
@@ -3102,6 +3233,11 @@
       data: null,
       radar: null,
       discovery: null,
+      sniffer: null,
+      snifferFilter: "all",
+      snifferSseConnected: false,
+      snifferBusyFast: false,
+      snifferBusyComm: false,
       codeTab: "python",
       channelFilter: "all",
       benchingAll: false,
@@ -4900,6 +5036,61 @@ Model   : ${model}
         finally { state.scanningRadar = false; renderFlashFreebies(true); }
       });
 
+      // Real-Time Sniffer Controls
+      $("btnSniffFast")?.addEventListener("click", async () => {
+        if (state.snifferBusyFast) return;
+        state.snifferBusyFast = true;
+        renderSnifferPanel();
+        toast("正在执行快轨嗅探（官方 :free 模型 + 免费榜单差分）…");
+        try {
+          const res = await api("/api/sniffer/run", "POST", { track: "fast", force: true });
+          if (res.status) state.sniffer = res.status;
+          const fr = res.fast || {};
+          toast(`✓ 快轨完成：${fr.okSources || 0}/${fr.totalSources || 7} 源在线，新命中 ${fr.newEventsCount || 0} 条`);
+          if ((fr.newEventsCount || 0) > 0) loadAll(true);
+        } catch (e) { toast("快轨嗅探失败：" + e.message, true); }
+        finally { state.snifferBusyFast = false; renderSnifferPanel(); }
+      });
+
+      $("btnSniffCommunity")?.addEventListener("click", async () => {
+        if (state.snifferBusyComm) return;
+        state.snifferBusyComm = true;
+        renderSnifferPanel();
+        toast("正在扫描 6 路社区情报并用 auto:free 免费提纯…");
+        try {
+          const res = await api("/api/sniffer/run", "POST", { track: "community", force: true, useAi: true });
+          if (res.status) state.sniffer = res.status;
+          const cr = res.community || {};
+          toast(`✓ 社区嗅探完成：扫描 ${cr.scannedPosts || 0} 帖，初筛 ${cr.prefilteredCount || 0} 条，提纯入列 ${cr.newEventsCount || 0} 条`);
+        } catch (e) { toast("社区嗅探失败：" + e.message, true); }
+        finally { state.snifferBusyComm = false; renderSnifferPanel(); }
+      });
+
+      $("chkSnifferNotify")?.addEventListener("change", async (e) => {
+        try {
+          const res = await api("/api/sniffer/config", "POST", { snifferDesktopNotify: Boolean(e.target.checked) });
+          if (state.sniffer && res.sniffer) state.sniffer.summary = res.sniffer;
+          toast(e.target.checked ? "✓ 已开启高分免费 Token 桌面弹窗" : "已关闭嗅探桌面弹窗（仍保留实时流）");
+        } catch (err) { toast(err.message, true); }
+      });
+
+      $("btnSniffMarkRead")?.addEventListener("click", async () => {
+        try {
+          const res = await api("/api/sniffer/action", "POST", { action: "mark_all_read" });
+          if (res.status) state.sniffer = res.status;
+          renderSnifferPanel();
+          toast("已全部标记为已读");
+        } catch (err) { toast(err.message, true); }
+      });
+
+      $("snifferFilterTabs")?.querySelectorAll("[data-snf-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.snifferFilter = btn.dataset.snfFilter || "all";
+          $("snifferFilterTabs").querySelectorAll("[data-snf-filter]").forEach((x) => x.classList.toggle("active", x === btn));
+          renderSnifferPanel();
+        });
+      });
+
       // Batch Controls
       $("batchScenarioPills").querySelectorAll("[data-sc]").forEach((b) => {
         b.addEventListener("click", () => {
@@ -6047,9 +6238,197 @@ Model   : ${model}
       }
     }
 
+    // ── Real-Time Dual-Track Free Token Sniffer (SSE Client & Renderer) ────
+    let _snifferEs = null;
+    function connectSnifferStream() {
+      if (typeof EventSource === "undefined") {
+        api("/api/sniffer/status").then((d) => { state.sniffer = d; renderSnifferPanel(); }).catch(() => {});
+        return;
+      }
+      if (_snifferEs) {
+        try { _snifferEs.close(); } catch {}
+      }
+      const es = new EventSource("/api/sniffer/stream");
+      _snifferEs = es;
+      es.onopen = () => {
+        state.snifferSseConnected = true;
+        renderSnifferPanel();
+      };
+      es.addEventListener("snapshot", (ev) => {
+        try {
+          state.sniffer = JSON.parse(ev.data);
+          state.snifferSseConnected = true;
+          renderSnifferPanel();
+        } catch {}
+      });
+      es.addEventListener("sniff_hit", (ev) => {
+        try {
+          const item = JSON.parse(ev.data);
+          if (!state.sniffer) state.sniffer = { summary: {}, sources: [], events: [] };
+          const cur = state.sniffer.events || [];
+          if (!cur.some((x) => x.id === item.id)) {
+            state.sniffer.events = [item, ...cur].slice(0, 80);
+            if (state.sniffer.summary) {
+              state.sniffer.summary.unreadCount = Number(state.sniffer.summary.unreadCount || 0) + 1;
+              state.sniffer.summary.totalEvents = Number(state.sniffer.summary.totalEvents || 0) + 1;
+            }
+            toast(`📡 实时嗅探命中：${item.title}`);
+            renderSnifferPanel();
+            if (item.kind === "model_enrolled" || item.kind === "keyless_enrolled") loadAll(true);
+          }
+        } catch {}
+      });
+      es.addEventListener("cycle_complete", () => {
+        api("/api/sniffer/status").then((d) => { state.sniffer = d; renderSnifferPanel(); }).catch(() => {});
+      });
+      es.addEventListener("status_update", (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (state.sniffer && d.summary) state.sniffer.summary = d.summary;
+          renderSnifferPanel();
+        } catch {}
+      });
+      es.onerror = () => {
+        state.snifferSseConnected = false;
+        renderSnifferPanel();
+      };
+    }
+
+    function renderSnifferPanel() {
+      const sn = state.sniffer;
+      const sum = (sn && sn.summary) || {};
+      const pill = $("snifferLivePill");
+      const liveTxt = $("snifferLiveText");
+      const unreadEl = $("snifferUnreadBadge");
+      const metaEl = $("snifferMetaLine");
+      const srcEl = $("snifferSourcesStrip");
+      const statRight = $("snifferStatsRight");
+      const grid = $("snifferFeedGrid");
+      if (!grid) return;
+
+      const enabled = sum.enabled !== false;
+      if (pill && liveTxt) {
+        pill.classList.toggle("paused", !enabled || !state.snifferSseConnected);
+        liveTxt.textContent = !enabled
+          ? "实时嗅探已暂停"
+          : (state.snifferSseConnected ? "SSE 实时嗅探在线" : "正在重连 SSE…");
+      }
+      if ($("btnSniffFast")) {
+        $("btnSniffFast").disabled = state.snifferBusyFast;
+        $("btnSniffFast").textContent = state.snifferBusyFast ? "快轨扫描中…" : "⚡ 扫快轨";
+      }
+      if ($("btnSniffCommunity")) {
+        $("btnSniffCommunity").disabled = state.snifferBusyComm;
+        $("btnSniffCommunity").textContent = state.snifferBusyComm ? "社区提纯中…" : "🌐 扫社区情报";
+      }
+      if ($("chkSnifferNotify") && typeof sum.desktopNotify === "boolean") {
+        $("chkSnifferNotify").checked = sum.desktopNotify;
+      }
+      const unread = Number(sum.unreadCount || 0);
+      if (unreadEl) {
+        unreadEl.style.display = unread > 0 ? "inline-flex" : "none";
+        unreadEl.textContent = `${unread} 条未读`;
+      }
+      if (metaEl && sn) {
+        const fTs = sum.lastFastRunAt ? String(sum.lastFastRunAt).slice(11, 16) : "待首次";
+        const cTs = sum.lastCommunityRunAt ? String(sum.lastCommunityRunAt).slice(11, 16) : "待首次";
+        metaEl.innerHTML =
+          `快轨每 <strong>${sum.fastIntervalMin || 10} 分钟</strong> ETag 差分（上次 ${esc(fTs)} · 累计 304 零耗 <strong>${sum.totalHits304 || 0}</strong> 次） · ` +
+          `社区轨每 <strong>${sum.communityIntervalMin || 20} 分钟</strong> 扫描 6 路情报 + <code>auto:free</code> 提纯（上次 ${esc(cTs)}）`;
+      }
+      if (srcEl && sn && Array.isArray(sn.sources)) {
+        srcEl.innerHTML = sn.sources.map((s) => {
+          const st = Number(s.lastStatus || 0);
+          const ok = st === 200 || st === 304;
+          const cls = st === 0 ? "" : (ok ? "ok" : "err");
+          const tag = st === 304 ? "304零耗" : (st === 200 ? (s.itemCount ? `${s.itemCount}条` : "200") : (s.lastError || "待扫"));
+          const icon = s.track === "fast" ? "⚡" : "🌐";
+          return `<span class="sniffer-src-chip ${cls}" title="${esc(s.name)} · 状态 ${st} · ${s.latencyMs || 0}ms · 200=${s.hitCount200 || 0} 304=${s.hitCount304 || 0}">${icon} ${esc(s.name)} <strong style="opacity:.8;">${esc(tag)}</strong></span>`;
+        }).join("");
+      }
+
+      const rawEvents = (sn && sn.events) || [];
+      const flt = state.snifferFilter || "all";
+      const filtered = rawEvents.filter((e) => {
+        if (flt === "models") return e.kind === "model_enrolled" || e.kind === "new_model";
+        if (flt === "providers") return e.kind === "new_provider" || e.kind === "keyless_enrolled";
+        if (flt === "community") return e.track === "community";
+        return true;
+      });
+      if (statRight) {
+        statRight.textContent = `显示 ${filtered.length} / 共 ${rawEvents.length} 条线索 · ${sum.okSources || 0}/${sum.totalSources || 13} 源在线`;
+      }
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;padding:16px;">暂无该分类的嗅探线索 — 点击上方「⚡ 扫快轨」或「🌐 扫社区情报」立即试跑一轮，新线索将通过 SSE 实时弹出。</div>`;
+        return;
+      }
+
+      const KIND_META = {
+        model_enrolled: { label: "自动入池", cls: "badge-good" },
+        keyless_enrolled: { label: "免Key入池", cls: "badge-good" },
+        new_model: { label: "新免费模型", cls: "badge-brand" },
+        new_provider: { label: "新免费平台", cls: "badge-hot" },
+        community_lead: { label: "社区首发", cls: "badge-soft" },
+      };
+
+      grid.innerHTML = filtered.slice(0, 12).map((e) => {
+        const km = KIND_META[e.kind] || { label: "线索", cls: "badge-soft" };
+        const canAct = Boolean((e.providerId || e.baseUrl) && e.status !== "activated" && e.kind !== "model_enrolled" && e.kind !== "keyless_enrolled");
+        const tsShort = e.ts ? String(e.ts).slice(5, 16).replace("T", " ") : "";
+        const modsTxt = (e.models || []).slice(0, 3).join(" / ");
+        const extraTags = [
+          `<span class="badge badge-soft">${Number(e.score || 0)}分</span>`,
+          e.aiVerified ? `<span class="badge badge-brand">AI验真</span>` : "",
+          e.endpointAlive === true ? `<span class="badge badge-good">接口存活</span>` : "",
+          e.cnDirect ? `<span class="badge badge-brand">国内直连</span>` : "",
+        ].filter(Boolean).join(" ");
+        return `
+          <article class="card ${e.read ? "" : "sniffer-card-unread"}">
+            <div class="card-head">
+              <div class="card-name" style="font-size:13.5px;line-height:1.35;">${esc(e.title)}</div>
+              <span class="badge ${km.cls}">${esc(km.label)}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-2);line-height:1.5;">${esc(e.summary)}</div>
+            ${modsTxt ? `<div style="font-size:11.5px;color:var(--ink-3);font-family:var(--mono);">${esc(modsTxt)}</div>` : ""}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">${extraTags} <span style="font-size:11px;color:var(--ink-3);margin-left:auto;">${esc(e.sourceName || "")} · ${esc(tsShort)}</span></div>
+            <div class="card-foot">
+              <span style="font-size:11px;color:var(--ink-3);">${e.status === "activated" ? "✓ 已激活预设" : (e.track === "fast" ? "快轨差分" : "社区情报")}</span>
+              <div style="display:flex;gap:6px;">
+                ${e.url ? `<a class="btn btn-xs" href="${esc(e.url)}" target="_blank" rel="noopener">直达 ↗</a>` : ""}
+                ${canAct ? `<button type="button" class="btn btn-xs btn-brand-soft" data-snf-act="activate" data-snf-id="${esc(e.id)}">⚡ 激活预设</button>` : ""}
+                <button type="button" class="btn btn-xs btn-ghost" data-snf-act="dismiss" data-snf-id="${esc(e.id)}">忽略</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-snf-act]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const act = btn.dataset.snfAct;
+          const eid = btn.dataset.snfId;
+          btn.disabled = true;
+          try {
+            const res = await api("/api/sniffer/action", "POST", { action: act, eventId: eid });
+            if (!res.ok) throw new Error(res.error || "操作失败");
+            if (res.status) state.sniffer = res.status;
+            renderSnifferPanel();
+            if (act === "activate") {
+              toast(`✓ 已激活预设 ${(res.activated || {}).providerId || ""}，可直接粘 Key 授权！`);
+              loadAll(true);
+            }
+          } catch (err) {
+            toast(err.message, true);
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
     init();
     loadAll(true);
     loadRadar();
+    connectSnifferStream();
 
     setInterval(() => {
       if (state.activeJobId && state.activeJob && state.activeJob.status === "running") {

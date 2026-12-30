@@ -1103,6 +1103,12 @@ def load_settings() -> dict[str, Any]:
             "radarAutoScanHours": 12,
             "discoveryAutoScanHours": 6,
             "discoveryAutoEnrollKeyless": True,
+            "snifferEnabled": True,
+            "snifferFastIntervalMin": 10,
+            "snifferCommunityIntervalMin": 20,
+            "snifferAiExtractEnabled": True,
+            "snifferDesktopNotify": True,
+            "snifferMinNotifyScore": 72,
             "minModelQualityTier": "A",  # S | A | B
             "blockedModelPatterns": list(model_quality.DEFAULT_BLOCKED_MODEL_PATTERNS),
             "autoHealOnChat404": True,
@@ -1154,6 +1160,12 @@ def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
             "radarAutoScanHours",
             "discoveryAutoScanHours",
             "discoveryAutoEnrollKeyless",
+            "snifferEnabled",
+            "snifferFastIntervalMin",
+            "snifferCommunityIntervalMin",
+            "snifferAiExtractEnabled",
+            "snifferDesktopNotify",
+            "snifferMinNotifyScore",
             "minModelQualityTier",
             "blockedModelPatterns",
             "autoHealOnChat404",
@@ -1190,6 +1202,12 @@ def update_settings(patch: dict[str, Any]) -> dict[str, Any]:
         cur["radarAutoScanHours"] = max(1, min(168, int(cur.get("radarAutoScanHours") or 12)))
         cur["discoveryAutoScanHours"] = max(1, min(168, int(cur.get("discoveryAutoScanHours") or 6)))
         cur["discoveryAutoEnrollKeyless"] = bool(cur.get("discoveryAutoEnrollKeyless", True))
+        cur["snifferEnabled"] = bool(cur.get("snifferEnabled", True))
+        cur["snifferFastIntervalMin"] = max(3, min(120, int(cur.get("snifferFastIntervalMin") or 10)))
+        cur["snifferCommunityIntervalMin"] = max(5, min(240, int(cur.get("snifferCommunityIntervalMin") or 20)))
+        cur["snifferAiExtractEnabled"] = bool(cur.get("snifferAiExtractEnabled", True))
+        cur["snifferDesktopNotify"] = bool(cur.get("snifferDesktopNotify", True))
+        cur["snifferMinNotifyScore"] = max(40, min(98, int(cur.get("snifferMinNotifyScore") or 72)))
         mt = str(cur.get("minModelQualityTier") or "A").strip().upper()
         cur["minModelQualityTier"] = mt if mt in model_quality.VALID_MIN_TIERS else "A"
         raw_bp = cur.get("blockedModelPatterns")

@@ -33,6 +33,7 @@ import model_quality
 import pool_store
 import radar_bridge
 import scheduler
+import sniffer_engine
 
 
 class TokenSpringCoreTests(unittest.TestCase):
@@ -1623,6 +1624,142 @@ class TokenSpringCoreTests(unittest.TestCase):
                     acc2 = pool_store.get_account_secret(aid2)
                     self.assertEqual(acc2.get("exhaustedModels") or {}, {})
                     self.assertGreater(float(acc2.get("cooldownUntil") or 0.0), 0.0)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+            pool_store.clear_caches()
+
+    def test_sniffer_dual_track_etag_auto_enroll_sse_and_community_ai(self) -> None:
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.clear_caches()
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                saved = pool_store.upsert_account({
+                    "providerId": "openrouter",
+                    "alias": "OR嗅探测试",
+                    "apiKey": "sk-or-v1-test1234567890abcdef1234567890abcdef",
+                    "defaultModel": "z-ai/glm-5.3:free",
+                    "models": ["z-ai/glm-5.3:free"],
+                    "enabled": True,
+                    "inPool": True,
+                })
+                aid = saved["account"]["id"]
+
+                # Subscribe SSE listener before runs
+                snap0, q = sniffer_engine.subscribe()
+                self.assertTrue(snap0["ok"])
+                try:
+                    # 1) Fast Track baseline seed + delta detection + HTTP 304
+                    call_n = {"or": 0}
+
+                    def fake_fetch(url, etag="", last_modified="", force=False, timeout=12):
+                        if "openrouter.ai" in url:
+                            call_n["or"] += 1
+                            if call_n["or"] == 1:
+                                body = json.dumps({"data": [{"id": "z-ai/glm-5.3:free", "context_length": 128000}]})
+                                return {"ok": True, "status": 200, "notModified": False, "etag": '"or-v1"', "lastModified": "", "body": body, "latencyMs": 30, "error": ""}
+                            body = json.dumps({"data": [
+                                {"id": "z-ai/glm-5.3:free", "context_length": 128000},
+                                {"id": "deepseek/deepseek-v4.1-flash:free", "context_length": 128000},
+                            ]})
+                            return {"ok": True, "status": 200, "notModified": False, "etag": '"or-v2"', "lastModified": "", "body": body, "latencyMs": 28, "error": ""}
+                        if etag == '"cat-v1"' and not force:
+                            return {"ok": True, "status": 304, "notModified": True, "etag": '"cat-v1"', "lastModified": "", "body": "", "latencyMs": 12, "error": ""}
+                        return {"ok": True, "status": 200, "notModified": False, "etag": '"cat-v1"', "lastModified": "", "body": "{}", "latencyMs": 20, "error": ""}
+
+                    with (
+                        mock.patch.object(sniffer_engine, "_fetch_conditional", side_effect=fake_fetch),
+                        mock.patch.object(discovery_engine, "_probe_single_model", return_value=(True, 200, 145, "OK")),
+                    ):
+                        r_base = sniffer_engine.run_fast_track(force=False, probe_new=True)
+                        self.assertTrue(r_base["baselineSeeded"])
+                        self.assertEqual(r_base["newEventsCount"], 0)
+
+                        # 2nd sweep: new S-tier free model drops on OpenRouter + catalog hits 304 zero-overhead
+                        r_delta = sniffer_engine.run_fast_track(force=False, probe_new=True)
+                        self.assertFalse(r_delta["baselineSeeded"])
+                        self.assertGreaterEqual(r_delta["hits304"], 4)
+                        self.assertEqual(r_delta["newEventsCount"], 1)
+                        hit = r_delta["newEvents"][0]
+                        self.assertEqual(hit["kind"], "model_enrolled")
+                        self.assertEqual(hit["modelId"], "deepseek/deepseek-v4.1-flash:free")
+
+                        # Verify auto-merged into connected OpenRouter account
+                        acc_after = pool_store.get_account_secret(aid)
+                        self.assertIn("deepseek/deepseek-v4.1-flash:free", acc_after.get("models") or [])
+
+                        # Verify SSE broker received the live `sniff_hit` event
+                        seen_evts = []
+                        while not q.empty():
+                            seen_evts.append(q.get_nowait())
+                        self.assertTrue(any(m.get("event") == "sniff_hit" and m["data"]["modelId"] == "deepseek/deepseek-v4.1-flash:free" for m in seen_evts))
+
+                    # 2) Community Track bilingual pre-filter + Stage-2 `auto:free` AI extraction
+                    self.assertFalse(sniffer_engine._prefilter_community_item({"title": "出号拼车低价代充 Claude API", "text": "免费送"} )[0])
+                    self.assertTrue(sniffer_engine._prefilter_community_item({"title": "新发现一家免绑卡送100万Token的免费DeepSeek API公益站", "text": "https://api.demo-free.ai/v1", "region": "cn"})[0])
+
+                    def fake_comm_fetch(url, etag="", last_modified="", force=False, timeout=11):
+                        if "v2ex.com/api/topics/latest" in url:
+                            body = json.dumps([
+                                {"id": 99001, "title": "分享一个免绑卡送500万Token的免费DeepSeek API接口", "content": "直连 https://api.newhub.example/v1 支持 DeepSeek V4", "url": "https://www.v2ex.com/t/99001", "replies": 22},
+                                {"id": 99002, "title": "拼车合租出号 Claude Pro", "content": "低价", "url": "https://www.v2ex.com/t/99002", "replies": 1},
+                            ])
+                            return {"ok": True, "status": 200, "notModified": False, "etag": '"v1"', "lastModified": "", "body": body, "latencyMs": 35, "error": ""}
+                        return {"ok": True, "status": 304, "notModified": True, "etag": etag, "lastModified": "", "body": "", "latencyMs": 10, "error": ""}
+
+                    fake_ai_resp = (
+                        200,
+                        {
+                            "choices": [
+                                {
+                                    "message": {
+                                        "content": json.dumps({
+                                            "leads": [
+                                                {
+                                                    "index": 0,
+                                                    "isRealFreeApi": True,
+                                                    "providerName": "NewHub Free",
+                                                    "officialUrl": "https://newhub.example",
+                                                    "baseUrl": "https://api.newhub.example/v1",
+                                                    "quotaSummary": "注册免绑卡送 500 万免费 Token",
+                                                    "models": ["deepseek-v4-flash"],
+                                                    "noCard": True,
+                                                    "cnDirect": True,
+                                                    "confidence": 88,
+                                                    "reason": "明确提供免费 OpenAI 兼容额度",
+                                                }
+                                            ]
+                                        }, ensure_ascii=False)
+                                    }
+                                }
+                            ]
+                        },
+                    )
+                    with (
+                        mock.patch.object(sniffer_engine, "_fetch_conditional", side_effect=fake_comm_fetch),
+                        mock.patch.object(gateway_engine, "route_chat_completion", return_value=fake_ai_resp),
+                        mock.patch.object(sniffer_engine, "_probe_base_url_alive", return_value=True),
+                    ):
+                        r_comm = sniffer_engine.run_community_track(force=True, use_ai=True)
+                        self.assertTrue(r_comm["aiExtracted"])
+                        self.assertEqual(r_comm["newEventsCount"], 1)
+                        lead = r_comm["newEvents"][0]
+                        self.assertEqual(lead["kind"], "community_lead")
+                        self.assertTrue(lead["aiVerified"])
+                        self.assertTrue(lead["endpointAlive"])
+                        self.assertGreaterEqual(lead["score"], 88)
+
+                        # Test mark_all_read & dismiss actions
+                        act_read = sniffer_engine.apply_event_action("mark_all_read")
+                        self.assertEqual(act_read["status"]["summary"]["unreadCount"], 0)
+                        act_dis = sniffer_engine.apply_event_action("dismiss", lead["id"])
+                        self.assertTrue(act_dis["ok"])
+                        self.assertFalse(any(e["id"] == lead["id"] for e in act_dis["status"]["events"]))
+                finally:
+                    sniffer_engine.unsubscribe(q)
         finally:
             pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
             pool_store.clear_caches()

@@ -14,6 +14,7 @@ import io
 import json
 import mimetypes
 import os
+import queue
 import sys
 import threading
 import time
@@ -40,6 +41,7 @@ import model_quality
 import pool_store
 import radar_bridge
 import scheduler
+import sniffer_engine
 
 _FAVICON_SVG = (
     b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">'
@@ -377,6 +379,7 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                     "recentLogs": pool_store.read_request_logs(limit=40),
                     "alerts": alerts.list_alerts(limit=20),
                     "discovery": discovery_engine.get_discovery_status(),
+                    "sniffer": sniffer_engine.get_sniffer_summary(),
                     "modelCatalog": pool_store.build_free_model_catalog(include_markdown=False),
                 }
             )
@@ -523,6 +526,44 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 self._send_json(discovery_engine.get_discovery_status())
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)[:220]}, status=500)
+            return
+
+        if p == "/api/sniffer/status":
+            try:
+                lim = max(1, min(150, int((qs.get("limit") or ["60"])[0])))
+                inc_dis = ((qs.get("includeDismissed") or ["0"])[0]).strip() in ("1", "true", "yes")
+                self._send_json(sniffer_engine.get_sniffer_status(include_dismissed=inc_dis, limit=lim))
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=500)
+            return
+
+        if p == "/api/sniffer/stream":
+            snapshot, q = sniffer_engine.subscribe()
+            try:
+                self._begin_chunked_sse(200, "text/event-stream; charset=utf-8")
+                init_frame = (
+                    f"event: snapshot\nid: {snapshot.get('seq', 0)}\n"
+                    f"data: {json.dumps(snapshot, ensure_ascii=False)}\n\n"
+                ).encode("utf-8")
+                self._write_http_chunk(init_frame)
+                while True:
+                    try:
+                        msg = q.get(timeout=25.0)
+                        ev = str(msg.get("event") or "message")
+                        eid = int(msg.get("id") or 0)
+                        payload_json = json.dumps(msg.get("data") or {}, ensure_ascii=False)
+                        frame = f"event: {ev}\n" + (f"id: {eid}\n" if eid else "") + f"data: {payload_json}\n\n"
+                        self._write_http_chunk(frame.encode("utf-8"))
+                    except queue.Empty:
+                        self._write_http_chunk(b": heartbeat\n\n")
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            finally:
+                sniffer_engine.unsubscribe(q)
+                try:
+                    self._end_http_chunked()
+                except Exception:
+                    pass
             return
 
         if p == "/api/quality/audit":
@@ -1046,6 +1087,46 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
             return
 
+        if p == "/api/sniffer/run":
+            try:
+                track = str(body.get("track") or "all").strip().lower()
+                force = bool(body.get("force", True))
+                use_ai = bool(body["useAi"]) if "useAi" in body else None
+                res = sniffer_engine.run_sniffer_now(track=track, force=force, use_ai=use_ai)
+                self._send_json(res, status=200 if res.get("ok") else 502)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=502)
+            return
+
+        if p == "/api/sniffer/action":
+            try:
+                res = sniffer_engine.apply_event_action(
+                    str(body.get("action") or "").strip(),
+                    str(body.get("eventId") or body.get("id") or "").strip(),
+                )
+                self._send_json(res, status=200 if res.get("ok") else 400)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
+            return
+
+        if p == "/api/sniffer/config":
+            try:
+                allowed_keys = {
+                    "snifferEnabled",
+                    "snifferFastIntervalMin",
+                    "snifferCommunityIntervalMin",
+                    "snifferAiExtractEnabled",
+                    "snifferDesktopNotify",
+                    "snifferMinNotifyScore",
+                }
+                patch = {k: v for k, v in body.items() if k in allowed_keys}
+                updated = pool_store.update_settings(patch)
+                sniffer_engine._broadcast_sse("status_update", {"summary": sniffer_engine.get_sniffer_summary()})
+                self._send_json({"ok": True, "settings": updated, "sniffer": sniffer_engine.get_sniffer_summary()})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
+            return
+
         self._send_json({"ok": False, "error": f"Unknown endpoint: {p}"}, status=404)
 
 
@@ -1095,6 +1176,31 @@ def _auto_maintenance_loop() -> None:
         time.sleep(300)
 
 
+def _sniffer_loop() -> None:
+    """Dedicated real-time dual-track free-token sniffer loop (checks due intervals every 60s):
+    - Fast Track (default 10m): official live /models + curated free-API catalogs with HTTP ETag 304
+    - Community Track (default 20m): HN / GitHub / V2EX / NodeSeek / Dev.to / Lobsters + `auto:free` AI extraction
+    """
+    time.sleep(22)
+    while True:
+        try:
+            sres = sniffer_engine.maybe_run_scheduled_sniff()
+            if not sres.get("skipped"):
+                fast_r = sres.get("fast") or {}
+                comm_r = sres.get("community") or {}
+                print(
+                    f"[tokenspring][sniffer] "
+                    f"fast_ok={fast_r.get('okSources', '-')}/{fast_r.get('totalSources', '-')} "
+                    f"304={fast_r.get('hits304', 0)} fast_hits={fast_r.get('newEventsCount', 0)} | "
+                    f"comm_ok={comm_r.get('okSources', '-')}/{comm_r.get('totalSources', '-')} "
+                    f"comm_hits={comm_r.get('newEventsCount', 0)}",
+                    flush=True,
+                )
+        except Exception:
+            pass
+        time.sleep(60)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="算力泉 TokenSpring — 免费大模型聚流池与批量调用台")
     ap.add_argument("--host", default="127.0.0.1")
@@ -1106,6 +1212,7 @@ def main() -> int:
     pool_store.load_pool_raw()
 
     threading.Thread(target=_auto_maintenance_loop, name="tokenspring-auto-patrol", daemon=True).start()
+    threading.Thread(target=_sniffer_loop, name="tokenspring-realtime-sniffer", daemon=True).start()
 
     srv = ThreadingHTTPServer((args.host, args.port), TokenSpringHandler)
     print(f"[tokenspring] listening on http://{args.host}:{args.port}/ (OpenAI Gateway: http://{args.host}:{args.port}/v1)", flush=True)

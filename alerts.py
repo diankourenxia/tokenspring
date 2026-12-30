@@ -116,6 +116,7 @@ def emit_alert(
     account_id: str = "",
     action_url: str = "",
     cooldown_sec: int = DEFAULT_COOLDOWN_SEC,
+    force_os_notify: bool = False,
 ) -> dict[str, Any]:
     """Record an alert and optionally dispatch macOS notification / Webhook (deduplicated)."""
     now_ts = time.time()
@@ -145,7 +146,7 @@ def emit_alert(
     os_sent = False
     webhook_sent = False
     if settings.get("alertsEnabled", True):
-        if level in ("warn", "error"):
+        if level in ("warn", "error") or force_os_notify:
             os_sent = _send_macos_notification(f"算力泉 · {item['title']}", item["message"])
         wh = str(settings.get("alertWebhookUrl") or "").strip()
         if wh:
