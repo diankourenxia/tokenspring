@@ -28,11 +28,9 @@ const FAM_ORDER = Object.keys(FAM_META);
 const TAG_CODES = ["coding", "reasoning", "fast", "vision", "giant", "longctx"];
 
 const SCENARIOS = [
-  { id: "", name: "全部可用" },
-  { id: "strong", name: "S 级旗舰" },
+  { id: "", name: "全部用途" },
   { id: "coding", name: "写代码 / Agent" },
   { id: "reasoning", name: "深度推理" },
-  { id: "cn", name: "国内直连" },
   { id: "giant", name: "超大参数 120B+" },
   { id: "vision", name: "视觉与长文" },
 ];
@@ -233,11 +231,19 @@ function renderPlatformCardHtml({ pl, display }) {
   const rTag = pl.cnDirect
     ? `<span class="ts-tag ts-tag-cn">国内直连</span>`
     : (pl.isKeyless ? `<span class="ts-tag ts-tag-keyless">免 Key</span>` : `<span class="ts-tag ts-tag-sky">${esc(pl.regionLabel)}</span>`);
-  const portal = pl.portalUrl ? `<a class="ts-act" href="${esc(pl.portalUrl)}" target="_blank" rel="noopener">官网入口</a>` : "";
-  const chips = display.length
-    ? display.map((m) => `<button class="ts-chip fam-${esc(m.family || "other")}" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`).join("")
-    : `<span style="font-size:12px;color:var(--ink-3);">当前门槛下仅作 B 级兜底（${(pl.filteredModels || []).length} 个模型）</span>`;
-  return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}<span class="ts-tag ts-tag-rpm">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${pl.quotaNote ? `<div class="ts-pnote">${esc(pl.quotaNote)}</div>` : ""}<div class="ts-chips">${chips}</div></article>`;
+  const portal = pl.portalUrl ? `<a class="ts-act" href="${esc(pl.portalUrl)}" target="_blank" rel="noopener">官网</a>` : "";
+  const mkChip = (m) => `<button class="ts-chip ts-chip-${esc(m.tier)}" type="button" data-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}"><span class="ts-tier ts-tier-${esc(m.tier)}">${esc(m.tier)}</span><span>${esc(m.humanName || m.id)}</span></button>`;
+  const sMods = display.filter((m) => m.tier === "S");
+  const aMods = display.filter((m) => m.tier === "A");
+  const bMods = display.filter((m) => m.tier === "B");
+  const lanes = [];
+  if (sMods.length) lanes.push(`<div class="ts-lane ts-lane-S"><div class="ts-lane-head"><span>S 级旗舰</span><span>${sMods.length} 款</span></div><div class="ts-chips">${sMods.map(mkChip).join("")}</div></div>`);
+  if (aMods.length) lanes.push(`<div class="ts-lane ts-lane-A"><div class="ts-lane-head"><span>A 级主力</span><span>${aMods.length} 款</span></div><div class="ts-chips">${aMods.map(mkChip).join("")}</div></div>`);
+  if (bMods.length) lanes.push(`<div class="ts-lane ts-lane-B"><div class="ts-lane-head"><span>B 级轻量兜底</span><span>${bMods.length} 款</span></div><div class="ts-chips">${bMods.map(mkChip).join("")}</div></div>`);
+  const body = lanes.length
+    ? `<div class="ts-lanes">${lanes.join("")}</div>`
+    : `<div class="ts-lane ts-lane-B"><div class="ts-lane-head"><span>仅 B 级兜底</span><span>${(pl.filteredModels || []).length} 款</span></div></div>`;
+  return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}<span class="ts-tag ts-tag-rpm">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${body}</article>`;
 }
 
 let renderSeq = 0;
@@ -284,16 +290,18 @@ function renderCatalog(isInitial = false) {
 
     let models = tierMode === "S"
       ? (pl.activeModels || []).filter((m) => m.tier === "S")
-      : (tierMode === "ALL"
-        ? [...(pl.activeModels || []), ...(pl.filteredModels || []).filter((m) => m.tier === "B")]
-        : (pl.activeModels || []).slice());
+      : (tierMode === "A"
+        ? (pl.activeModels || []).filter((m) => m.tier === "A")
+        : (tierMode === "ALL"
+          ? [...(pl.activeModels || []), ...(pl.filteredModels || []).filter((m) => m.tier === "B")]
+          : (pl.activeModels || []).slice()));
     if (sc) models = models.filter((m) => matchesScenario(m, pl, sc));
 
-    const platHit = !q || pl.name.toLowerCase().includes(q) || pl.providerId.toLowerCase().includes(q) || (pl.quotaNote || "").toLowerCase().includes(q);
+    const platHit = !q || pl.name.toLowerCase().includes(q) || pl.providerId.toLowerCase().includes(q);
     const matched = q ? models.filter((m) => m.id.toLowerCase().includes(q) || (m.humanName || "").toLowerCase().includes(q) || (m.familyLabel || "").toLowerCase().includes(q)) : models;
     if (q && !platHit && matched.length === 0) return null;
     const display = (q && !platHit) ? matched : models;
-    if ((sc || tierMode === "S") && display.length === 0) return null;
+    if ((sc || tierMode === "S" || tierMode === "A") && display.length === 0) return null;
     return { pl, display };
   }
 
@@ -304,6 +312,7 @@ function renderCatalog(isInitial = false) {
         if (region === "global" && m.cnDirect) return false;
         if (region === "keyless" && !m.isKeyless) return false;
         if (tierMode === "S" && m.tier !== "S") return false;
+        if (tierMode === "A" && m.tier !== "A") return false;
         if (sc && !matchesScenario(m, null, sc)) return false;
         if (q) {
           const hay = `${fam.familyLabel} ${fam.familyDesc} ${m.id} ${m.humanName} ${m.providerName} ${m.providerId}`.toLowerCase();

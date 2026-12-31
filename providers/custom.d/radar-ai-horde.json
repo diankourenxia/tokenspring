@@ -1,0 +1,29 @@
+{
+  "providerId": "ai-horde",
+  "name": "AI Horde",
+  "region": "global",
+  "regionLabel": "海外免Key",
+  "cnDirect": false,
+  "noCard": true,
+  "freeTier": true,
+  "tierBadge": "免Key免费",
+  "planStyle": "pro",
+  "baseUrl": "https://oai.aihorde.net/v1",
+  "portalUrl": "",
+  "defaultModel": "Qwen/Qwen4-35B-A3B",
+  "freeModels": [
+    "Qwen/Qwen4-35B-A3B"
+  ],
+  "dailyLimit": 200,
+  "rpmLimit": 2,
+  "quotaNote": "全网自动发掘 · 免Key免费通道",
+  "localEnvKeys": [
+    "AI_HORDE_API_KEY"
+  ],
+  "extraHeaders": {},
+  "capabilities": [
+    "chat",
+    "coding",
+    "tools"
+  ]
+}

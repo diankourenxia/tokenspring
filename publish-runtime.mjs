@@ -144,6 +144,7 @@ compact = {
         ["MCP Stdio 启动命令", "python3 mcp_server.py"],
         ["省钱战报卡片 (JSON/SVG)", "GET http://127.0.0.1:8789/api/stats/savings-card?format=svg"],
         ["免费模型图鉴 API", "GET http://127.0.0.1:8789/api/models/catalog?format=md"],
+        ["实时免费 Token 嗅探流 (SSE)", "GET http://127.0.0.1:8789/api/sniffer/stream"],
         ["模型质量分级审计", "GET http://127.0.0.1:8789/api/quality/audit"],
         ["持续免费模型发掘状态", "GET http://127.0.0.1:8789/api/discovery/status"],
         ["AI Agent 自动发现清单", "GET http://127.0.0.1:8789/llms.txt"],
@@ -177,11 +178,9 @@ function buildSsrFragments(meta) {
     `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>` +
     `<div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
   const scenarios = [
-    ["", "全部可用"],
-    ["strong", "S 级旗舰"],
+    ["", "全部用途"],
     ["coding", "写代码 / Agent"],
     ["reasoning", "深度推理"],
-    ["cn", "国内直连"],
     ["giant", "超大参数 120B+"],
     ["vision", "视觉与长文"],
   ];
@@ -287,7 +286,7 @@ async function run() {
   process.stdout.write(`Imported Zero-Waterfall HTML (${imported.meta?.byteLength || totalBytes} bytes, 0 external OSS hops)\n`);
 
   const published = await mainApi(apiKey, `/publish/${project.id}`, "POST", {
-    releaseNotes: "算力泉 TokenSpring 官网新增 NSH 原生跨端桌面端 (macOS/Windows) 与 4.72MB Rust 单文件网关下载入口及实测基准",
+    releaseNotes: "算力泉 TokenSpring 升级：S/A/B 三级强对比分层图鉴、实时双轨免费 Token SSE 嗅探与精简高信噪比界面",
   });
   const liveSub = published.data?.subdomain || project.subdomain || project.slug || TARGET_SUBDOMAIN;
   const liveOrigin = `https://${liveSub}.wodeapp.cn`;

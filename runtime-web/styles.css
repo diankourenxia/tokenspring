@@ -419,9 +419,21 @@ a:hover { text-decoration: underline; }
   font-weight: 700;
   flex-shrink: 0;
 }
-.ts-tier-S { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-bd); }
-.ts-tier-A { background: var(--surface-tint); color: var(--ink-2); border: 1px solid var(--border); }
-.ts-tier-B { background: var(--surface-subtle); color: var(--ink-3); border: 1px dashed var(--border); }
+.ts-tier-S { background: var(--gold); color: var(--brand-fg); border: 1px solid var(--gold); }
+.ts-tier-A { background: var(--slate-blue-soft); color: var(--slate-blue); border: 1px solid var(--slate-blue-bd); }
+.ts-tier-B { background: var(--surface-subtle); color: var(--ink-3); border: 1px dashed var(--border); font-weight: 600; }
+
+.ts-lanes { display: flex; flex-direction: column; gap: 8px; }
+.ts-lane { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface-subtle); }
+.ts-lane-S { background: var(--gold-soft); border-color: var(--gold-bd); }
+.ts-lane-A { background: var(--slate-blue-soft); border-color: var(--slate-blue-bd); }
+.ts-lane-B { border-style: dashed; border-color: var(--border); }
+.ts-lane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ts-lane-S .ts-lane-head { color: var(--gold); }
+.ts-lane-A .ts-lane-head { color: var(--slate-blue); }
+.ts-chip-S { border-color: var(--gold-bd); background: var(--surface); font-weight: 600; }
+.ts-chip-A { border-color: var(--slate-blue-bd); background: var(--surface); }
+.ts-chip-B { border-style: dashed; background: transparent; color: var(--ink-2); }
 
 .ts-tag {
   display: inline-flex;
