@@ -2275,16 +2275,24 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
                 filtered_models.append(item)
                 filtered_count += 1
 
-        # Sort active models: default first, then S > A > B, then score desc
+        # Sort active models: strictly S > A > B first, then default within same tier, then score desc
         active_models.sort(
             key=lambda x: (
+                -model_quality.TIER_RANK.get(x["tier"], 0),
                 0 if x["isDefault"] else 1,
+                -x["score"],
+                x["id"].lower(),
+            )
+        )
+        filtered_models.sort(
+            key=lambda x: (
                 -model_quality.TIER_RANK.get(x["tier"], 0),
                 -x["score"],
                 x["id"].lower(),
             )
         )
         pct_rem = round((rem_today / daily_lim) * 100, 1) if daily_lim > 0 else 0.0
+        b_backup_n = sum(1 for x in active_models if x["tier"] == "B") + sum(1 for x in filtered_models if x["tier"] == "B")
         platforms.append({
             "accountId": a["id"],
             "providerId": pid,
@@ -2308,6 +2316,7 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
             "filteredModels": filtered_models,
             "sCount": sum(1 for x in active_models if x["tier"] == "S"),
             "aCount": sum(1 for x in active_models if x["tier"] == "A"),
+            "bCount": b_backup_n,
             "families": sorted({x["family"] for x in active_models}),
         })
 
@@ -2326,7 +2335,7 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
     families: list[dict[str, Any]] = []
     fam_order = ["deepseek", "glm", "qwen", "gemini", "gpt-oss", "nemotron", "frontier-cn", "llama", "doubao", "hunyuan", "cohere", "other"]
     for fk, fv in family_map.items():
-        fv["models"].sort(key=lambda x: (0 if x["healthy"] else 1, 0 if x["cnDirect"] else 1, -model_quality.TIER_RANK.get(x["tier"], 0), -x["score"], x["humanName"].lower()))
+        fv["models"].sort(key=lambda x: (-model_quality.TIER_RANK.get(x["tier"], 0), 0 if x["healthy"] else 1, 0 if x["cnDirect"] else 1, -x["score"], x["humanName"].lower()))
         families.append({
             "family": fv["family"],
             "familyLabel": fv["familyLabel"],
@@ -2374,9 +2383,11 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
         "globalPlatformCount": sum(1 for p in platforms if not p["cnDirect"]),
         "keylessPlatformCount": sum(1 for p in platforms if p["isKeyless"]),
         "activeModelCount": s_count + a_count + b_count,
+        "healthyModelCount": sum(len(p["activeModels"]) for p in platforms if p["healthy"]),
         "sTierModelCount": s_count,
         "aTierModelCount": a_count,
         "bTierModelCount": b_count,
+        "bTierBackupCount": sum(p["bCount"] for p in platforms),
         "filteredModelCount": filtered_count,
         "unclaimedPresetCount": len(unclaimed_presets),
         "retiredPlatformCount": len(retired_providers),

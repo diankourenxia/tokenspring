@@ -873,14 +873,15 @@
     }
     .quick-auth-input { flex: 1; min-width: 260px; height: auto; padding: 10px 13px; line-height: 1.5; resize: vertical; }
 
-    /* Real-Time Dual-Track Free Token Sniffer Panel */
+    /* Real-Time Dual-Track Free Token Sniffer Panel (Home-Aligned Mineral-Editorial) */
     .sniffer-panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 16px 18px;
+      padding: 18px 20px;
+      margin-top: 22px;
       margin-bottom: 18px;
-      box-shadow: var(--shadow-sm);
+      box-shadow: var(--shadow-xs);
     }
     .sniffer-top {
       display: flex;
@@ -888,7 +889,7 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .sniffer-live-pill {
       display: inline-flex;
@@ -922,11 +923,26 @@
       70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
+    .sniffer-src-details {
+      margin: 6px 0 10px;
+    }
+    .sniffer-src-details > summary {
+      font-size: 12px;
+      color: var(--ink-3);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sniffer-src-details > summary::-webkit-details-marker { display: none; }
+    .sniffer-src-details > summary:hover { color: var(--brand); }
     .sniffer-sources {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin: 8px 0 12px;
+      margin-top: 8px;
     }
     .sniffer-src-chip {
       display: inline-flex;
@@ -939,36 +955,119 @@
       background: var(--surface-subtle);
       color: var(--ink-2);
     }
-    .sniffer-src-chip.ok { border-color: rgba(16, 185, 129, 0.28); }
-    .sniffer-src-chip.err { border-color: rgba(239, 68, 68, 0.3); color: #b91c1c; }
+    .sniffer-src-chip.ok { border-color: var(--border-hover); }
+    .sniffer-src-chip.err { border-color: rgba(184, 43, 36, 0.30); color: var(--danger); }
     .sniffer-filter-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .sniffer-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .sniffer-tab {
       font-size: 12px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-subtle);
       color: var(--ink-2);
       cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
     }
+    .sniffer-tab:hover { border-color: var(--border-hover); color: var(--ink); }
     .sniffer-tab.active {
       background: var(--brand);
       border-color: var(--brand);
       color: #fff;
     }
+    [data-theme="dark"] .sniffer-tab.active { color: var(--cta-fg); }
     .sniffer-card-unread {
-      border-color: var(--brand) !important;
-      box-shadow: 0 0 0 1px var(--brand-soft), var(--shadow-sm);
+      border-color: var(--border-hover) !important;
+      box-shadow: 0 0 0 1px var(--brand-soft), var(--shadow-xs);
     }
+    .blacklist-disclosure {
+      margin: -2px 0 14px;
+    }
+    .blacklist-disclosure > summary {
+      font-size: 12px;
+      color: var(--ink-3);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 2px;
+      list-style: none;
+    }
+    .blacklist-disclosure > summary::-webkit-details-marker { display: none; }
+    .blacklist-disclosure > summary:hover { color: var(--brand); }
+    .blacklist-disclosure-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* Unified 3-Tier Model Visual Hierarchy (Shared by Home Cards & Model Catalog) */
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 21px;
+      padding: 0 8px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tier-badge-S {
+      background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(180, 83, 9, 0.28);
+    }
+    .tier-badge-A {
+      background: rgba(29, 78, 216, 0.11);
+      color: #1d4ed8;
+      border: 1px solid rgba(29, 78, 216, 0.30);
+    }
+    .tier-badge-B {
+      background: var(--surface-subtle);
+      color: var(--ink-3);
+      border: 1px dashed var(--border);
+      font-weight: 600;
+    }
+    [data-theme="dark"] .tier-badge-S {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #1b1102;
+      box-shadow: 0 1px 6px rgba(251, 191, 36, 0.28);
+    }
+    [data-theme="dark"] .tier-badge-A {
+      background: rgba(96, 165, 250, 0.18);
+      color: #93c5fd;
+      border-color: rgba(96, 165, 250, 0.40);
+    }
+    [data-theme="dark"] .tier-badge-B {
+      background: var(--surface-subtle);
+      color: var(--ink-3);
+      border-color: var(--border);
+    }
+    .tier-dot-S { width: 7px; height: 7px; border-radius: 50%; background: #d97706; display: inline-block; flex-shrink: 0; }
+    .tier-dot-A { width: 7px; height: 7px; border-radius: 50%; background: #2563eb; display: inline-block; flex-shrink: 0; }
+    .tier-dot-B { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); opacity: 0.65; display: inline-block; flex-shrink: 0; }
+    [data-theme="dark"] .tier-dot-S { background: #fbbf24; }
+    [data-theme="dark"] .tier-dot-A { background: #60a5fa; }
 
     /* =====================================================================
        Ultra-Minimal One-Phone -> Per-Provider Verification Code Panel (CDP)
@@ -2177,204 +2276,190 @@
       .copy-ai-label { display: none; }
     }
 
-    /* ── Free Model Showcase Directory (`#models`) — Calm Semantic Multi-Color System (Zero Emojis) ── */
-    .mc-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .mc-kpi { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow-xs); }
-    .mc-kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--border-hover); }
-    .mc-kpi.k-emerald::before { background: #059669; }
-    .mc-kpi.k-gold::before { background: #d97706; }
-    .mc-kpi.k-cobalt::before { background: #2563eb; }
-    .mc-kpi.k-rose::before { background: #dc2626; }
-    .mc-kpi-lbl { font-size: 12px; color: var(--ink-3); font-weight: 600; }
-    .mc-kpi-val { font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .mc-kpi.k-emerald .mc-kpi-val { color: #047857; }
-    .mc-kpi.k-gold .mc-kpi-val { color: #b45309; }
-    .mc-kpi.k-cobalt .mc-kpi-val { color: #1d4ed8; }
-    .mc-kpi.k-rose .mc-kpi-val { color: #b91c1c; }
-    [data-theme="dark"] .mc-kpi.k-emerald .mc-kpi-val { color: #34d399; }
-    [data-theme="dark"] .mc-kpi.k-gold .mc-kpi-val { color: #fbbf24; }
-    [data-theme="dark"] .mc-kpi.k-cobalt .mc-kpi-val { color: #60a5fa; }
-    [data-theme="dark"] .mc-kpi.k-rose .mc-kpi-val { color: #f87171; }
-    .mc-kpi-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+    /* ── Free Model Directory (`#models`) — Aligned with Home Mineral-Editorial Language ── */
+    .mc-masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      padding: 22px 26px;
+      margin-bottom: 16px;
+      border-radius: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+    .mc-masthead::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 26px;
+      right: 26px;
+      height: 2.5px;
+      border-radius: 0 0 6px 6px;
+      background: var(--brand);
+      opacity: 0.9;
+    }
+    .mc-kpi-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 28px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .mc-kpi-cell { display: flex; flex-direction: column; gap: 2px; }
+    .mc-kpi-lbl { font-size: 11.5px; color: var(--ink-3); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .mc-kpi-val { font-size: 21px; font-weight: 800; color: var(--ink); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .mc-kpi-val.is-s { color: #b45309; }
+    .mc-kpi-val.is-a { color: #1d4ed8; }
+    .mc-kpi-val.is-b { color: var(--ink-3); }
+    [data-theme="dark"] .mc-kpi-val.is-s { color: #fbbf24; }
+    [data-theme="dark"] .mc-kpi-val.is-a { color: #60a5fa; }
+    .mc-kpi-sub { font-size: 11.5px; color: var(--ink-3); }
 
-    /* Scenario Filter Strip — Clean Hairline Tabs with Subtle Semantic Dot */
+    /* Scenario Filter Strip — Clean Home-Aligned Hairline Chips */
     .mc-scenarios { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .mc-sc-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+    .mc-sc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
     .mc-sc-btn:hover { border-color: var(--border-hover); color: var(--ink); }
     .mc-sc-btn.active { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-bg); }
-    .mc-sc-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--ink-3); }
-    .mc-sc-btn[data-sc=""] .mc-sc-dot { background: #0f766e; }
-    .mc-sc-btn[data-sc="strong"] .mc-sc-dot { background: #d97706; }
-    .mc-sc-btn[data-sc="coding"] .mc-sc-dot { background: #ea580c; }
-    .mc-sc-btn[data-sc="reasoning"] .mc-sc-dot { background: #7c3aed; }
-    .mc-sc-btn[data-sc="cn"] .mc-sc-dot { background: #059669; }
-    .mc-sc-btn[data-sc="giant"] .mc-sc-dot { background: #b45309; }
-    .mc-sc-btn[data-sc="vision"] .mc-sc-dot { background: #db2777; }
-    .mc-sc-btn.active .mc-sc-dot { background: currentColor; }
-    .mc-sc-btn .sc-cnt { font-size: 11.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .mc-sc-btn .sc-cnt { font-size: 11px; font-weight: 650; color: var(--ink-3); font-variant-numeric: tabular-nums; }
     .mc-sc-btn.active .sc-cnt { color: inherit; opacity: 0.78; }
 
-    /* Compact Color Legend */
-    .mc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 12px; padding: 0 2px; }
-    .mc-legend-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .mc-leg-item { display: inline-flex; align-items: center; gap: 5px; }
-    .mc-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .mc-leg-bar { width: 10px; height: 4px; border-radius: 99px; flex-shrink: 0; }
-
-    /* Toolbar + 3-View Switcher */
-    .mc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; box-shadow: var(--shadow-xs); }
-    .mc-view-switch { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
-    .mc-vbtn { padding: 5px 11px; border-radius: 6px; border: none; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+    /* Toolbar + 3-View Switcher (Home Surface Tokens) */
+    .mc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow-xs); }
+    .mc-view-switch { display: inline-flex; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+    .mc-vbtn { padding: 5px 11px; border-radius: 7px; border: none; background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
     .mc-vbtn.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
-    .mc-search { flex: 1 1 200px; min-width: 170px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink); font-size: 13px; outline: none; }
-    .mc-search:focus { border-color: var(--brand); }
+    .mc-search { flex: 1 1 200px; min-width: 160px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-subtle); color: var(--ink); font-size: 13px; outline: none; }
+    .mc-search:focus { border-color: var(--brand); background: var(--surface); }
     .mc-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .mc-pill { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+    .mc-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
     .mc-pill:hover { border-color: var(--border-hover); color: var(--ink); }
     .mc-pill.active { background: var(--brand-soft); color: var(--brand); border-color: var(--border-hover); }
+    .mc-pill[data-mc-tier="S"].active { background: rgba(217, 119, 6, 0.14); color: #b45309; border-color: rgba(217, 119, 6, 0.42); }
+    .mc-pill[data-mc-tier="A"].active { background: rgba(29, 78, 216, 0.12); color: #1d4ed8; border-color: rgba(29, 78, 216, 0.36); }
+    [data-theme="dark"] .mc-pill[data-mc-tier="S"].active { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); }
+    [data-theme="dark"] .mc-pill[data-mc-tier="A"].active { background: rgba(96, 165, 250, 0.20); color: #93c5fd; border-color: rgba(96, 165, 250, 0.42); }
 
     /* Live Quick-Test Result Banner */
-    .mc-test-bar { display: none; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; box-shadow: var(--shadow-xs); }
+    .mc-test-bar { display: none; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 14px; margin-bottom: 14px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; box-shadow: var(--shadow-xs); }
     .mc-test-bar.show { display: flex; }
     .mc-test-bar.is-ok { border-color: rgba(10, 109, 73, 0.34); background: var(--ok-soft); }
     .mc-test-bar.is-err { border-color: rgba(184, 43, 36, 0.34); background: var(--danger-soft); }
 
-    /* Semantic Soft-Tinted Family Palette (Clean, Calm & Clearly Differentiated) */
-    .fam-deepseek    { --fam-c: #2563eb; --fam-bg: rgba(37, 99, 235, 0.08);  --fam-bd: rgba(37, 99, 235, 0.24); }
-    .fam-glm         { --fam-c: #059669; --fam-bg: rgba(5, 150, 105, 0.08);  --fam-bd: rgba(5, 150, 105, 0.24); }
-    .fam-qwen        { --fam-c: #7c3aed; --fam-bg: rgba(124, 58, 237, 0.08); --fam-bd: rgba(124, 58, 237, 0.24); }
-    .fam-gemini      { --fam-c: #0284c7; --fam-bg: rgba(2, 132, 199, 0.08);  --fam-bd: rgba(2, 132, 199, 0.24); }
-    .fam-gpt-oss     { --fam-c: #ea580c; --fam-bg: rgba(234, 88, 12, 0.08);  --fam-bd: rgba(234, 88, 12, 0.24); }
-    .fam-nemotron    { --fam-c: #5b8c15; --fam-bg: rgba(101, 163, 13, 0.09); --fam-bd: rgba(101, 163, 13, 0.26); }
-    .fam-frontier-cn { --fam-c: #d6285a; --fam-bg: rgba(225, 29, 72, 0.08);  --fam-bd: rgba(225, 29, 72, 0.24); }
-    .fam-llama       { --fam-c: #4f46e5; --fam-bg: rgba(79, 70, 229, 0.08);  --fam-bd: rgba(79, 70, 229, 0.24); }
-    .fam-doubao      { --fam-c: #0891b2; --fam-bg: rgba(8, 145, 178, 0.08);  --fam-bd: rgba(8, 145, 178, 0.24); }
-    .fam-hunyuan     { --fam-c: #d97706; --fam-bg: rgba(217, 119, 6, 0.09);  --fam-bd: rgba(217, 119, 6, 0.26); }
-    .fam-cohere      { --fam-c: #c2410c; --fam-bg: rgba(194, 65, 12, 0.08);  --fam-bd: rgba(194, 65, 12, 0.24); }
-    .fam-other       { --fam-c: #475569; --fam-bg: rgba(71, 85, 105, 0.07);  --fam-bd: rgba(71, 85, 105, 0.20); }
-    [data-theme="dark"] .fam-deepseek    { --fam-c: #60a5fa; --fam-bg: rgba(59, 130, 246, 0.14); --fam-bd: rgba(96, 165, 250, 0.28); }
-    [data-theme="dark"] .fam-glm         { --fam-c: #34d399; --fam-bg: rgba(16, 185, 129, 0.14); --fam-bd: rgba(52, 211, 153, 0.28); }
-    [data-theme="dark"] .fam-qwen        { --fam-c: #a78bfa; --fam-bg: rgba(139, 92, 246, 0.14); --fam-bd: rgba(167, 139, 250, 0.28); }
-    [data-theme="dark"] .fam-gemini      { --fam-c: #38bdf8; --fam-bg: rgba(14, 165, 233, 0.14); --fam-bd: rgba(56, 189, 248, 0.28); }
-    [data-theme="dark"] .fam-gpt-oss     { --fam-c: #fb923c; --fam-bg: rgba(249, 115, 22, 0.14); --fam-bd: rgba(251, 146, 60, 0.28); }
-    [data-theme="dark"] .fam-nemotron    { --fam-c: #a3e635; --fam-bg: rgba(132, 204, 22, 0.14); --fam-bd: rgba(163, 230, 53, 0.28); }
-    [data-theme="dark"] .fam-frontier-cn { --fam-c: #fb7185; --fam-bg: rgba(244, 63, 94, 0.14);  --fam-bd: rgba(251, 113, 133, 0.28); }
-    [data-theme="dark"] .fam-llama       { --fam-c: #818cf8; --fam-bg: rgba(99, 102, 241, 0.14); --fam-bd: rgba(129, 140, 248, 0.28); }
-    [data-theme="dark"] .fam-doubao      { --fam-c: #22d3ee; --fam-bg: rgba(6, 182, 212, 0.14);  --fam-bd: rgba(34, 211, 238, 0.28); }
-    [data-theme="dark"] .fam-hunyuan     { --fam-c: #fbbf24; --fam-bg: rgba(245, 158, 11, 0.14); --fam-bd: rgba(251, 191, 36, 0.28); }
-    [data-theme="dark"] .fam-cohere      { --fam-c: #fdba74; --fam-bg: rgba(234, 88, 12, 0.14);  --fam-bd: rgba(253, 186, 116, 0.28); }
-    [data-theme="dark"] .fam-other       { --fam-c: #94a3b8; --fam-bg: rgba(148, 163, 184, 0.12); --fam-bd: rgba(148, 163, 184, 0.24); }
-    .mc-fam-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--fam-c, var(--ink-3)); }
-
-    /* View 2: Clean Family Cards */
+    /* View 2: Clean Home-Aligned Family Cards (No Rainbow Clutter — Tiers Stand Out!) */
     .mc-fam-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .mc-fam-card { background: var(--surface); border: 1px solid var(--fam-bd, var(--border)); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-xs); display: flex; flex-direction: column; }
-    .mc-fam-head { padding: 13px 16px; background: var(--fam-bg, var(--surface-subtle)); border-bottom: 1px solid var(--fam-bd, var(--border-soft)); border-left: 4px solid var(--fam-c, var(--border-hover)); display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .mc-fam-title { font-size: 14.5px; font-weight: 700; color: var(--fam-c, var(--ink)); display: flex; align-items: center; gap: 8px; }
-    .mc-fam-desc { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
-    .mc-fam-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex-shrink: 0; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-    .mc-fam-body { padding: 6px 14px 10px; display: flex; flex-direction: column; }
+    .mc-fam-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-xs); display: flex; flex-direction: column; }
+    .mc-fam-head { padding: 14px 18px; background: var(--surface-subtle); border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mc-fam-title { font-size: 14.5px; font-weight: 750; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .mc-fam-counts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; flex-shrink: 0; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .mc-fam-body { padding: 6px 16px 12px; display: flex; flex-direction: column; }
     .mc-mitem { display: flex; flex-direction: column; gap: 5px; padding: 9px 2px; border-bottom: 1px solid var(--border-soft); }
     .mc-mitem:last-child { border-bottom: none; }
+    .mc-mitem.row-tier-S { border-left: 2.5px solid #d97706; padding-left: 9px; margin-left: -4px; }
+    .mc-mitem.row-tier-A { border-left: 2.5px solid rgba(37, 99, 235, 0.45); padding-left: 9px; margin-left: -4px; }
+    .mc-mitem.row-tier-B { border-left: 2px dashed var(--border); padding-left: 9px; margin-left: -4px; opacity: 0.78; }
+    [data-theme="dark"] .mc-mitem.row-tier-S { border-left-color: #fbbf24; }
+    [data-theme="dark"] .mc-mitem.row-tier-A { border-left-color: rgba(96, 165, 250, 0.55); }
     .mc-mitem-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .mc-mitem-row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .mc-mitem-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .mc-mitem-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mc-mitem-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
-    /* Tier Badges (Warm Amber S-tier / Cobalt Blue A-tier) */
-    .mc-tier { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 19px; padding: 0 6px; border-radius: 5px; font-family: var(--font-sans); font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .mc-tier-S { background: rgba(245, 158, 11, 0.18); color: #b45309; border: 1px solid rgba(217, 119, 6, 0.36); }
-    .mc-tier-A { background: rgba(37, 99, 235, 0.13); color: #1d4ed8; border: 1px solid rgba(37, 99, 235, 0.28); }
-    .mc-tier-B { background: var(--surface-subtle); color: var(--ink-3); border: 1px dashed var(--border); }
-    [data-theme="dark"] .mc-tier-S { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: rgba(251, 191, 36, 0.38); }
-    [data-theme="dark"] .mc-tier-A { background: rgba(59, 130, 246, 0.20); color: #93c5fd; border-color: rgba(96, 165, 250, 0.36); }
+    /* High-Contrast 3-Tier Badges (Solid Amber S / Crisp Blue A / Dashed Muted B) */
+    .mc-tier { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 20px; padding: 0 6px; border-radius: 5px; font-family: var(--font-sans); font-size: 11px; font-weight: 800; flex-shrink: 0; letter-spacing: 0.01em; }
+    .mc-tier-S { background: linear-gradient(135deg, #b45309 0%, #d97706 100%); color: #ffffff; border: 1px solid transparent; box-shadow: 0 1px 3px rgba(180, 83, 9, 0.28); }
+    .mc-tier-A { background: rgba(29, 78, 216, 0.11); color: #1d4ed8; border: 1px solid rgba(29, 78, 216, 0.30); }
+    .mc-tier-B { background: var(--surface-subtle); color: var(--ink-3); border: 1px dashed var(--border); font-weight: 650; }
+    [data-theme="dark"] .mc-tier-S { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); color: #1b1102; box-shadow: 0 1px 5px rgba(251, 191, 36, 0.28); }
+    [data-theme="dark"] .mc-tier-A { background: rgba(96, 165, 250, 0.18); color: #93c5fd; border-color: rgba(96, 165, 250, 0.40); }
 
-    .mc-plat-tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
-    .mc-plat-tag.cn { background: rgba(5, 150, 105, 0.12); color: #047857; }
-    .mc-plat-tag.keyless { background: rgba(8, 145, 178, 0.12); color: #0e7490; }
-    .mc-plat-tag.global { background: rgba(37, 99, 235, 0.11); color: #1d4ed8; }
-    [data-theme="dark"] .mc-plat-tag.cn { color: #34d399; }
-    [data-theme="dark"] .mc-plat-tag.keyless { color: #22d3ee; }
-    [data-theme="dark"] .mc-plat-tag.global { color: #60a5fa; }
+    .mc-plat-tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--surface-subtle); color: var(--ink-2); }
+    .mc-plat-tag.cn { background: var(--brand-soft); color: var(--brand); }
+    .mc-plat-tag.keyless { background: var(--ok-soft); color: var(--ok); }
 
     .mc-cap { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; background: var(--surface-subtle); color: var(--ink-2); }
-    .mc-cap-coding { background: rgba(234, 88, 12, 0.11); color: #c2410c; }
-    .mc-cap-reasoning { background: rgba(124, 58, 237, 0.11); color: #6d28d9; }
-    .mc-cap-fast { background: rgba(5, 150, 105, 0.11); color: #047857; }
-    .mc-cap-vision { background: rgba(219, 39, 119, 0.11); color: #be185d; }
-    .mc-cap-giant { background: rgba(217, 119, 6, 0.13); color: #b45309; }
-    .mc-cap-longctx { background: rgba(2, 132, 199, 0.11); color: #0369a1; }
-    [data-theme="dark"] .mc-cap-coding { color: #fb923c; }
-    [data-theme="dark"] .mc-cap-reasoning { color: #a78bfa; }
-    [data-theme="dark"] .mc-cap-fast { color: #34d399; }
-    [data-theme="dark"] .mc-cap-vision { color: #f472b6; }
-    [data-theme="dark"] .mc-cap-giant { color: #fbbf24; }
-    [data-theme="dark"] .mc-cap-longctx { color: #38bdf8; }
 
-    .mc-act-btn { border: 1px solid var(--border); background: transparent; color: var(--ink-2); border-radius: 6px; padding: 2px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, color .14s ease, background-color .14s ease; }
+    .mc-act-btn { border: 1px solid var(--border); background: transparent; color: var(--ink-2); border-radius: 7px; padding: 3px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, color .14s ease, background-color .14s ease; }
     .mc-act-btn:hover { border-color: var(--border-hover); color: var(--ink); background: var(--surface-subtle); }
     .mc-act-btn.test-btn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
 
-    /* View 1 (Default): Platform Cards Grid — Route Color Accent + Family-Tinted Chips */
+    /* View 1 (Default): Home-Aligned Platform Cards with Clear Tier Lanes */
     .mc-plat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .mc-row { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px 18px 16px 20px; box-shadow: var(--shadow-xs); transition: border-color .16s ease; }
-    .mc-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #2563eb; }
-    .mc-row.is-cn { border-color: rgba(5, 150, 105, 0.22); }
-    .mc-row.is-cn::before { background: #059669; }
-    .mc-row.is-keyless { border-color: rgba(8, 145, 178, 0.24); }
-    .mc-row.is-keyless::before { background: #0891b2; }
-    .mc-row.is-global { border-color: rgba(37, 99, 235, 0.20); }
-    .mc-row.is-global::before { background: #2563eb; }
-    .mc-row:hover { border-color: var(--border-hover); }
-    .mc-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .mc-row { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px; box-shadow: var(--shadow-xs); transition: border-color .18s ease, box-shadow .22s ease, transform .2s var(--ease-expo); display: flex; flex-direction: column; gap: 10px; }
+    .mc-row:hover { border-color: var(--border-hover); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+    .mc-row.is-offline { opacity: 0.78; }
+    .mc-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
     .mc-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-    .mc-plat-name { font-size: 15px; font-weight: 700; color: var(--ink); }
-    .mc-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
-    .mc-badge-cn { background: rgba(5, 150, 105, 0.12); color: #047857; }
-    .mc-badge-keyless { background: rgba(8, 145, 178, 0.12); color: #0e7490; }
-    .mc-badge-global { background: rgba(37, 99, 235, 0.11); color: #1d4ed8; }
-    [data-theme="dark"] .mc-badge-cn { color: #34d399; }
-    [data-theme="dark"] .mc-badge-keyless { color: #22d3ee; }
-    [data-theme="dark"] .mc-badge-global { color: #60a5fa; }
+    .mc-plat-name { font-size: 15px; font-weight: 750; color: var(--ink); letter-spacing: -0.01em; }
+    .mc-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+    .mc-badge-cn { background: var(--brand-soft); color: var(--brand); }
+    .mc-badge-keyless { background: var(--ok-soft); color: var(--ok); }
+    .mc-badge-global { background: var(--surface-subtle); color: var(--ink-2); }
     .mc-badge-ok { background: var(--ok-soft); color: var(--ok); }
     .mc-badge-warn { background: var(--warm-soft); color: var(--warm); }
     .mc-badge-danger { background: var(--danger-soft); color: var(--danger); }
     .mc-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-    .mc-quota-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .mc-quota-bar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
     .mc-qtrack { flex: 1; height: 5px; border-radius: 999px; background: var(--surface-tint); overflow: hidden; }
     .mc-qfill { height: 100%; border-radius: 999px; transition: width .3s ease; }
     .mc-qfill.high { background: var(--ok-bar); }
     .mc-qfill.mid  { background: var(--warm-bar); }
     .mc-qfill.low  { background: var(--danger); }
-    .mc-note { font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; line-height: 1.45; }
-    .mc-chips { display: flex; flex-wrap: wrap; gap: 7px; }
-    .mc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--fam-bd, var(--border)); background: var(--fam-bg, var(--surface-subtle)); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color .14s ease, background-color .14s ease; }
-    .mc-chip:hover { border-color: var(--fam-c, var(--brand)); background: var(--surface); }
-    .mc-chip.is-default { border-color: var(--fam-c, var(--border-hover)); font-weight: 600; }
-    .mc-chip.is-b { opacity: 0.72; border-style: dashed; background: var(--surface-subtle); border-color: var(--border); }
-    .mc-def-tag { font-family: var(--font-sans); font-size: 10.5px; color: var(--fam-c, var(--brand)); font-weight: 700; }
-    .mc-filtered-hint { margin-top: 8px; font-size: 11.5px; color: var(--ink-3); }
+    .mc-note { font-size: 12px; color: var(--ink-3); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Tier-Grouped Model Lanes inside Platform Cards */
+    .mc-tier-lanes { display: flex; flex-direction: column; gap: 8px; }
+    .mc-tier-lane { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; border-radius: 13px; border: 1px solid var(--border-soft); background: var(--surface-subtle); }
+    .mc-tier-lane.lane-S { background: rgba(217, 119, 6, 0.055); border-color: rgba(217, 119, 6, 0.24); }
+    .mc-tier-lane.lane-A { background: rgba(37, 99, 235, 0.038); border-color: rgba(37, 99, 235, 0.16); }
+    .mc-tier-lane.lane-B { background: var(--surface-subtle); border-style: dashed; border-color: var(--border); }
+    [data-theme="dark"] .mc-tier-lane.lane-S { background: rgba(245, 158, 11, 0.08); border-color: rgba(251, 191, 36, 0.24); }
+    [data-theme="dark"] .mc-tier-lane.lane-A { background: rgba(96, 165, 250, 0.07); border-color: rgba(96, 165, 250, 0.20); }
+    .mc-lane-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ink-3); }
+    .mc-lane-head.lh-S { color: #b45309; }
+    .mc-lane-head.lh-A { color: #1d4ed8; }
+    [data-theme="dark"] .mc-lane-head.lh-S { color: #fbbf24; }
+    [data-theme="dark"] .mc-lane-head.lh-A { color: #93c5fd; }
+
+    .mc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 550; cursor: pointer; transition: border-color .14s ease, background-color .14s ease, transform .14s ease; }
+    .mc-chip:hover { border-color: var(--brand); transform: translateY(-1px); }
+    .mc-chip.tier-S { border-color: rgba(217, 119, 6, 0.34); background: var(--surface); font-weight: 650; }
+    .mc-chip.tier-S:hover { border-color: #d97706; background: rgba(245, 158, 11, 0.10); }
+    .mc-chip.tier-A { border-color: rgba(29, 78, 216, 0.22); background: var(--surface); }
+    .mc-chip.tier-A:hover { border-color: #2563eb; background: rgba(37, 99, 235, 0.06); }
+    .mc-chip.tier-B { opacity: 0.78; border-style: dashed; background: transparent; border-color: var(--border); color: var(--ink-2); }
+    [data-theme="dark"] .mc-chip.tier-S { border-color: rgba(251, 191, 36, 0.32); }
+    [data-theme="dark"] .mc-chip.tier-A { border-color: rgba(96, 165, 250, 0.26); }
+    .mc-def-tag { font-family: var(--font-sans); font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+    .mc-filtered-hint { font-size: 11.5px; color: var(--ink-3); }
 
     /* View 3: Compact Clean Comparison Table */
-    .mc-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto; box-shadow: var(--shadow-xs); }
+    .mc-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow-x: auto; box-shadow: var(--shadow-xs); }
     .mc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .mc-table th { text-align: left; padding: 11px 14px; font-size: 12px; font-weight: 600; color: var(--ink-3); background: var(--surface-subtle); border-bottom: 1px solid var(--border); white-space: nowrap; }
-    .mc-table td { padding: 11px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+    .mc-table th { text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 650; color: var(--ink-3); background: var(--surface-subtle); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .mc-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
     .mc-table tr:last-child td { border-bottom: none; }
     .mc-table tr:hover td { background: var(--surface-subtle); }
 
-    /* Footer Extra Cards */
+    /* Collapsible Footer Disclosures (Matches Home Unavailable Accounts Style) */
     .mc-extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
-    .mc-extra-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
-    .mc-extra-card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
-    .mc-extra-item { padding: 8px 0; border-top: 1px solid var(--border-soft); font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+    .mc-extra-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px; }
+    .mc-extra-card details > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink); display: flex; align-items: center; justify-content: space-between; list-style: none; }
+    .mc-extra-card details > summary::-webkit-details-marker { display: none; }
+    .mc-extra-list { margin-top: 10px; }
+    .mc-extra-item { padding: 8px 0; border-top: 1px solid var(--border-soft); font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
     .mc-extra-item:first-of-type { border-top: none; padding-top: 0; }
     @media (max-width: 1080px) {
-      .mc-fam-grid, .mc-plat-grid { grid-template-columns: 1fr; }
+      .mc-fam-grid, .mc-plat-grid, .mc-masthead { grid-template-columns: 1fr; }
     }
     @media (max-width: 720px) {
-      .mc-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .mc-extra-grid { grid-template-columns: 1fr; }
     }
 
@@ -2648,20 +2733,23 @@
           <button type="button" class="filter-chip" data-cf="permanent">永久免费 <span class="chip-n" id="cfCntPerm">0</span></button>
           <button type="button" class="filter-chip" data-cf="cn">国内直连 <span class="chip-n" id="cfCntCn">0</span></button>
           <button type="button" class="filter-chip" data-cf="global">海外主力 <span class="chip-n" id="cfCntGlobal">0</span></button>
-          <button type="button" class="filter-chip" data-cf="keyless">免 Key 匿名 <span class="chip-n" id="cfCntKeyless">0</span></button>
+          <button type="button" class="filter-chip" data-cf="keyless">免 Key <span class="chip-n" id="cfCntKeyless">0</span></button>
         </div>
-        <div class="filter-chips" id="qualityTierChips" title="控制 auto:free 自动路由的最低模型质量门槛（S/A/B），翻译/审核/超小/异常模型默认永久屏蔽">
-          <span style="font-size:12px;color:var(--ink-3);padding:0 4px;">质量过滤:</span>
-          <button type="button" class="filter-chip" data-qt="S">S 仅旗舰</button>
-          <button type="button" class="filter-chip active" data-qt="A">A 主力推荐</button>
-          <button type="button" class="filter-chip" data-qt="B">B 含轻量</button>
+        <div class="filter-chips" id="qualityTierChips" title="控制 auto:free 自动路由的最低模型质量门槛（S/A/B）">
+          <span style="font-size:12px;color:var(--ink-3);padding:0 4px;">路由门槛</span>
+          <button type="button" class="filter-chip" data-qt="S"><span class="tier-dot-S"></span>S 仅旗舰</button>
+          <button type="button" class="filter-chip active" data-qt="A"><span class="tier-dot-A"></span>A 及以上</button>
+          <button type="button" class="filter-chip" data-qt="B"><span class="tier-dot-B"></span>B 含轻量</button>
         </div>
       </div>
-      <div id="qualityBlacklistBar" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-size:12px;color:var(--ink-3);">
-        <span>屏蔽黑名单（通配符，逗号分隔）：</span>
-        <input id="qualityBlacklistInput" type="text" style="flex:1;min-width:220px;max-width:480px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;font-size:12px;font-family:var(--mono);background:var(--card);color:var(--ink-1);" placeholder="*hunyuan-mt*, *particle-1*, *bolt*" />
-        <button type="button" class="btn btn-xs" id="btnSaveQualityBlacklist">保存屏蔽规则</button>
-      </div>
+      <details class="blacklist-disclosure" id="qualityBlacklistBar">
+        <summary id="qualityBlacklistSummary">屏蔽黑名单规则（点击展开编辑）</summary>
+        <div class="blacklist-disclosure-body">
+          <span>通配符（逗号分隔）：</span>
+          <input id="qualityBlacklistInput" type="text" style="flex:1;min-width:220px;max-width:480px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:var(--font-mono);background:var(--surface-subtle);color:var(--ink);" placeholder="*hunyuan-mt*, *particle-1*, *bolt*" />
+          <button type="button" class="btn btn-xs btn-brand-soft" id="btnSaveQualityBlacklist">保存规则</button>
+        </div>
+      </details>
       <div class="cards-grid animate-cards" id="liveAccountsGrid"></div>
 
       <!-- Collapsed Unavailable / Empty Accounts -->
@@ -2696,89 +2784,97 @@
       <div class="sniffer-panel" id="snifferLivePanel">
         <div class="sniffer-top">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
-            <span class="sec-title" style="margin:0;">实时免费 Token 嗅探雷达</span>
-            <span class="sniffer-live-pill" id="snifferLivePill"><span class="sniffer-dot"></span><span id="snifferLiveText">SSE 实时连接中…</span></span>
+            <span class="sec-title" style="margin:0;">实时免费 Token 嗅探</span>
+            <span class="sniffer-live-pill" id="snifferLivePill"><span class="sniffer-dot"></span><span id="snifferLiveText">SSE 连接中…</span></span>
             <span class="badge badge-hot" id="snifferUnreadBadge" style="display:none;">0 条未读</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="btn btn-xs btn-cta" id="btnSniffFast">⚡ 扫快轨</button>
-            <button type="button" class="btn btn-xs btn-brand-soft" id="btnSniffCommunity">🌐 扫社区情报</button>
+            <button type="button" class="btn btn-xs btn-cta" id="btnSniffFast">扫快轨</button>
+            <button type="button" class="btn btn-xs btn-brand-soft" id="btnSniffCommunity">扫社区</button>
             <label class="pg-toggle" style="font-size:11.5px;padding:3px 8px;" title="命中高分新免费模型或平台时自动弹出 macOS 桌面通知">
               <input type="checkbox" id="chkSnifferNotify" checked />
-              <span>桌面弹窗</span>
+              <span>弹窗</span>
             </label>
             <button type="button" class="btn btn-xs btn-ghost" id="btnSniffMarkRead">全部已读</button>
           </div>
         </div>
-        <div id="snifferMetaLine" style="font-size:12px;color:var(--ink-2);">
-          双轨监测中：快轨（每 10 分钟 ETag 304 零耗差分官方 :free 模型与 90+ 榜单）+ 社区轨（每 20 分钟 HN / GitHub / V2EX / NodeSeek / Dev.to / Lobsters + auto:free 免费 AI 提纯）
+        <div id="snifferMetaLine" style="font-size:12px;color:var(--ink-3);">
+          快轨 10 分钟 ETag 差分 · 社区轨 20 分钟 AI 提纯
         </div>
-        <div class="sniffer-sources" id="snifferSourcesStrip"></div>
+        <details class="sniffer-src-details" id="snifferSrcDetails">
+          <summary id="snifferSrcSummary">查看 13 路嗅探源状态 ▾</summary>
+          <div class="sniffer-sources" id="snifferSourcesStrip"></div>
+        </details>
         <div class="sniffer-filter-row">
           <div class="sniffer-tabs" id="snifferFilterTabs">
-            <button type="button" class="sniffer-tab active" data-snf-filter="all">全部线索</button>
-            <button type="button" class="sniffer-tab" data-snf-filter="models">新模型入池</button>
-            <button type="button" class="sniffer-tab" data-snf-filter="providers">新免费平台</button>
-            <button type="button" class="sniffer-tab" data-snf-filter="community">社区首发情报</button>
+            <button type="button" class="sniffer-tab active" data-snf-filter="all">全部</button>
+            <button type="button" class="sniffer-tab" data-snf-filter="models">新模型</button>
+            <button type="button" class="sniffer-tab" data-snf-filter="providers">新平台</button>
+            <button type="button" class="sniffer-tab" data-snf-filter="community">社区情报</button>
           </div>
           <span id="snifferStatsRight" style="font-size:11.5px;color:var(--ink-3);"></span>
         </div>
         <div class="cards-grid" id="snifferFeedGrid"></div>
       </div>
 
-      <!-- Section C: Continuous Free Model Discovery & Today's Live Flash Freebies -->
-      <div class="sec-head">
-        <div>
-          <div class="sec-title">持续免费模型发掘 · 全网临期羊毛 &amp; 视频算力</div>
-          <div class="sec-sub" id="radarSubNote">自动监测 90+ 实测免费渠道，持续同步新免费模型与免 Key 通道</div>
+      <!-- Section C: Continuous Free Model Discovery Opportunities (Concise) -->
+      <div id="discoverySectionWrap">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">待接入高分免费机会</div>
+            <div class="sec-sub" id="radarSubNote">从全网 90+ 免费源筛选出的高分未接入平台</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-brand-soft" id="btnRunDiscovery">刷新全网发掘</button>
+            <button class="btn btn-sm" id="btnScanRadar" style="display:none;">扫全网最新羊毛</button>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm btn-cta" id="btnRunDiscovery">立即发掘新模型</button>
-          <button class="btn btn-sm" id="btnScanRadar">扫全网最新羊毛</button>
-        </div>
+        <div id="discoverySummaryBar" style="margin-bottom:10px;font-size:12px;color:var(--ink-3);display:none;"></div>
+        <div class="cards-grid animate-cards" id="flashFreebiesGrid"></div>
       </div>
-      <div id="discoverySummaryBar" style="margin-bottom:10px;font-size:12.5px;color:var(--ink-2);display:none;"></div>
-      <div class="cards-grid animate-cards" id="flashFreebiesGrid"></div>
     </section>
 
     <!-- ================================================================
-         TAB 2: 免费模型表（全平台 × 免费模型全景清单，点一下复制调用名）
+         TAB 2: 免费模型表（对齐主页矿石编辑风 · 强对比 S / A / B 分级）
          ================================================================ -->
     <section id="view-models" class="view-pane">
-      <div class="page-intro">
+      <header class="mc-masthead">
         <div>
-          <h2>免费模型全景图鉴</h2>
-          <p>实时同步本机所有真免费算力通道：<strong>S 级（暖金）</strong>为旗舰、<strong>A 级（冷蓝）</strong>为主力；点击复制 <code>provider::model</code> 精确调用名，点「实测」即可查看当前真实响应与延迟。</p>
+          <div class="mast-kicker">
+            <span class="sonar-dot live"></span>
+            <span id="mcKickerText">实时同步本机免费号池 · 点击任意模型复制调用名</span>
+          </div>
+          <h2 class="mast-title" style="font-size:clamp(20px,2.2vw,25px);">免费模型分级图鉴</h2>
+          <div class="mc-kpi-strip" id="mcKpiRow"></div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button class="btn btn-sm btn-brand-soft" id="btnCopyCatalogMd">复制 Markdown 表格</button>
-          <a class="btn btn-sm" href="/api/models/catalog?format=md" target="_blank" rel="noopener">纯文本清单</a>
+        <div class="mast-actions">
+          <button class="btn btn-sm btn-brand-soft" id="btnCopyCatalogMd">复制 Markdown</button>
+          <a class="btn btn-sm" href="/api/models/catalog?format=md" target="_blank" rel="noopener">纯文本</a>
         </div>
-      </div>
+      </header>
 
-      <div class="mc-kpi-row" id="mcKpiRow"></div>
-
-      <div class="mc-scenarios" id="mcScenarioBar" role="group" aria-label="按使用场景筛选"></div>
+      <div class="mc-scenarios" id="mcScenarioBar" role="group" aria-label="按用途筛选"></div>
 
       <div class="mc-toolbar">
         <div class="mc-view-switch" id="mcViewSwitch" role="group" aria-label="展示视图切换">
-          <button class="mc-vbtn active" data-mc-view="platform">按平台卡片</button>
-          <button class="mc-vbtn" data-mc-view="family">按模型家族</button>
-          <button class="mc-vbtn" data-mc-view="table">横向对比表</button>
+          <button class="mc-vbtn active" data-mc-view="platform">按平台</button>
+          <button class="mc-vbtn" data-mc-view="family">按家族</button>
+          <button class="mc-vbtn" data-mc-view="table">对比表</button>
         </div>
-        <input class="mc-search" id="mcSearchInput" type="search" placeholder="搜模型或平台（deepseek / glm / qwen / 120b）" autocomplete="off" />
+        <input class="mc-search" id="mcSearchInput" type="search" placeholder="搜模型或平台…" autocomplete="off" />
         <div class="mc-pills" id="mcRegionPills" role="group" aria-label="线路筛选">
           <button class="mc-pill active" data-mc-region="all">全部线路</button>
           <button class="mc-pill" data-mc-region="cn">国内直连</button>
-          <button class="mc-pill" data-mc-region="global">海外与聚合</button>
+          <button class="mc-pill" data-mc-region="global">海外</button>
           <button class="mc-pill" data-mc-region="keyless">免 Key</button>
         </div>
         <div class="mc-pills" id="mcTierPills" role="group" aria-label="质量分级">
-          <button class="mc-pill active" data-mc-tier="SA">S / A 可用</button>
-          <button class="mc-pill" data-mc-tier="S">仅 S 级</button>
-          <button class="mc-pill" data-mc-tier="ALL">含 B 级兜底</button>
+          <button class="mc-pill active" data-mc-tier="SA">S + A</button>
+          <button class="mc-pill" data-mc-tier="S"><span class="tier-dot-S"></span>仅 S 旗舰</button>
+          <button class="mc-pill" data-mc-tier="A"><span class="tier-dot-A"></span>仅 A 主力</button>
+          <button class="mc-pill" data-mc-tier="ALL"><span class="tier-dot-B"></span>含 B 兜底</button>
         </div>
-        <button class="mc-pill" id="mcHealthyToggle" title="只展示当前健康在线的平台">仅看在线</button>
+        <button class="mc-pill" id="mcHealthyToggle" title="只展示当前在线的平台">仅看在线</button>
       </div>
 
       <div class="mc-test-bar" id="mcLiveTestBar" role="status" aria-live="polite">
@@ -2786,35 +2882,20 @@
         <button class="mc-act-btn" id="btnCloseLiveTest">关闭</button>
       </div>
 
-      <div class="mc-legend" aria-label="色彩图例">
-        <span class="mc-legend-grp">
-          <span>线路：</span>
-          <span class="mc-leg-item"><span class="mc-leg-bar" style="background:#059669;"></span>国内直连</span>
-          <span class="mc-leg-item"><span class="mc-leg-bar" style="background:#0891b2;"></span>免 Key</span>
-          <span class="mc-leg-item"><span class="mc-leg-bar" style="background:#2563eb;"></span>海外与聚合</span>
-        </span>
-        <span class="mc-legend-grp">
-          <span>模型家族色标：</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#2563eb;"></span>DeepSeek</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#059669;"></span>GLM</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#7c3aed;"></span>Qwen</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#0284c7;"></span>Gemini</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#ea580c;"></span>GPT-OSS</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#d6285a;"></span>国产新锐</span>
-          <span class="mc-leg-item"><span class="mc-leg-dot" style="background:#4f46e5;"></span>Llama</span>
-        </span>
-      </div>
-
       <div id="mcShowcaseRoot"></div>
 
       <div class="mc-extra-grid">
         <div class="mc-extra-card">
-          <h3><span>已屏蔽的付费 / 限次平台</span><span class="mc-badge mc-badge-danger" id="mcRetiredCount">0 家</span></h3>
-          <div id="mcRetiredList"></div>
+          <details>
+            <summary><span>已屏蔽的付费 / 限次平台</span><span class="mc-badge mc-badge-danger" id="mcRetiredCount">0 家</span></summary>
+            <div class="mc-extra-list" id="mcRetiredList"></div>
+          </details>
         </div>
         <div class="mc-extra-card">
-          <h3><span>未接入的真免费备选平台</span><span class="mc-badge mc-badge-global" id="mcUnclaimedCount">0 家</span></h3>
-          <div id="mcUnclaimedList"></div>
+          <details>
+            <summary><span>未接入的真免费备选平台</span><span class="mc-badge mc-badge-global" id="mcUnclaimedCount">0 家</span></summary>
+            <div class="mc-extra-list" id="mcUnclaimedList"></div>
+          </details>
         </div>
       </div>
     </section>
@@ -3568,11 +3649,9 @@
     };
 
     const MC_SCENARIOS = [
-      { id: "",          name: "全部可用" },
-      { id: "strong",    name: "S 级旗舰" },
+      { id: "",          name: "全部用途" },
       { id: "coding",    name: "写代码 / Agent" },
       { id: "reasoning", name: "深度推理" },
-      { id: "cn",        name: "国内直连" },
       { id: "giant",     name: "超大参数 120B+" },
       { id: "vision",    name: "视觉与长文" },
     ];
@@ -3637,36 +3716,40 @@
       const rootEl = $("mcShowcaseRoot");
       if (!cat || !rootEl) return;
       const sum = cat.summary || {};
+      const bBackupCnt = Number(sum.bTierBackupCount ?? sum.filteredModelCount ?? 0);
       if ($("navModelsBadge")) $("navModelsBadge").textContent = String(sum.activeModelCount || 0);
+      if ($("mcKickerText")) {
+        $("mcKickerText").textContent = `实时同步本机号池 · ${sum.healthyPlatformCount || 0}/${sum.platformCount || 0} 家在线（共 ${sum.activeModelCount || 0} 个 S/A 模型）· 点击任意模型复制调用名`;
+      }
 
-      // 1. Clean KPI Row with Semantic Top Accent Bar
+      // 1. Home-Aligned Horizontal KPI Strip (Clear S / A / B Tier Contrast)
       const kpiEl = $("mcKpiRow");
       if (kpiEl) {
         kpiEl.innerHTML = `
-          <div class="mc-kpi k-emerald">
-            <div class="mc-kpi-lbl">已接入免费平台</div>
-            <div class="mc-kpi-val">${sum.platformCount || 0} 家</div>
-            <div class="mc-kpi-sub">在线 ${sum.healthyPlatformCount || 0} 家 · 国内直连 ${sum.cnPlatformCount || 0} 家</div>
+          <div class="mc-kpi-cell">
+            <span class="mc-kpi-lbl">在线免费平台</span>
+            <span class="mc-kpi-val">${sum.healthyPlatformCount || 0}<span class="kpi-unit"> / ${sum.platformCount || 0} 家</span></span>
+            <span class="mc-kpi-sub">国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0} · 免Key ${sum.keylessPlatformCount || 0}</span>
           </div>
-          <div class="mc-kpi k-gold">
-            <div class="mc-kpi-lbl">可用 S / A 级模型</div>
-            <div class="mc-kpi-val">${sum.activeModelCount || 0} 个</div>
-            <div class="mc-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} · A 级主力 ${sum.aTierModelCount || 0}</div>
+          <div class="mc-kpi-cell">
+            <span class="mc-kpi-lbl"><span class="tier-dot-S"></span>S 级旗舰</span>
+            <span class="mc-kpi-val is-s">${sum.sTierModelCount || 0}<span class="kpi-unit"> 个</span></span>
+            <span class="mc-kpi-sub">复杂推理 / 编程主力</span>
           </div>
-          <div class="mc-kpi k-cobalt">
-            <div class="mc-kpi-lbl">模型家族 / 免 Key</div>
-            <div class="mc-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div>
-            <div class="mc-kpi-sub">海外官方与聚合共 ${sum.globalPlatformCount || 0} 家</div>
+          <div class="mc-kpi-cell">
+            <span class="mc-kpi-lbl"><span class="tier-dot-A"></span>A 级主力</span>
+            <span class="mc-kpi-val is-a">${sum.aTierModelCount || 0}<span class="kpi-unit"> 个</span></span>
+            <span class="mc-kpi-sub">日常高频 / 高速均衡</span>
           </div>
-          <div class="mc-kpi k-rose">
-            <div class="mc-kpi-lbl">已自动过滤</div>
-            <div class="mc-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div>
-            <div class="mc-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div>
+          <div class="mc-kpi-cell">
+            <span class="mc-kpi-lbl"><span class="tier-dot-B"></span>B 级兜底 / 已滤</span>
+            <span class="mc-kpi-val is-b">${bBackupCnt}<span class="kpi-unit"> 兜底</span></span>
+            <span class="mc-kpi-sub">另已屏蔽 ${sum.retiredPlatformCount || 0} 家付费平台</span>
           </div>
         `;
       }
 
-      // 2. Clean Hairline Scenario Tabs with Semantic Dot
+      // 2. Concise Purpose Filter Strip (Zero Duplicates with Region / Tier Pills)
       const scBar = $("mcScenarioBar");
       const allActiveFlat = [];
       (cat.platforms || []).forEach((pl) => {
@@ -3678,7 +3761,6 @@
           const active = (state.mcScenario || "") === sc.id ? "active" : "";
           return `
             <button class="mc-sc-btn ${active}" data-sc="${sc.id}">
-              <span class="mc-sc-dot"></span>
               <span>${sc.name}</span>
               <span class="sc-cnt">${cnt}</span>
             </button>`;
@@ -3701,6 +3783,8 @@
         let models = [];
         if (tierMode === "S") {
           models = (pl.activeModels || []).filter((m) => m.tier === "S");
+        } else if (tierMode === "A") {
+          models = (pl.activeModels || []).filter((m) => m.tier === "A");
         } else if (tierMode === "ALL") {
           models = [...(pl.activeModels || []), ...(pl.filteredModels || []).filter((m) => m.tier === "B")];
         } else {
@@ -3708,18 +3792,24 @@
         }
         if (sc) models = models.filter((m) => mcMatchesScenario(m, pl, sc));
 
-        const platHit = !q || pl.name.toLowerCase().includes(q) || pl.providerId.toLowerCase().includes(q) || (pl.quotaNote || "").toLowerCase().includes(q);
+        const platHit = !q || pl.name.toLowerCase().includes(q) || pl.providerId.toLowerCase().includes(q);
         const matchedModels = q ? models.filter((m) =>
           m.id.toLowerCase().includes(q) ||
           (m.humanName || "").toLowerCase().includes(q) ||
-          (m.familyLabel || "").toLowerCase().includes(q) ||
-          (m.tagline || "").toLowerCase().includes(q)
+          (m.familyLabel || "").toLowerCase().includes(q)
         ) : models;
         if (q && !platHit && matchedModels.length === 0) return null;
         const displayModels = (q && !platHit) ? matchedModels : models;
-        if ((sc || tierMode === "S") && displayModels.length === 0) return null;
+        if ((sc || tierMode === "S" || tierMode === "A") && displayModels.length === 0) return null;
         return { pl, displayModels };
       }
+
+      const renderTierChip = (m) => `
+        <button class="mc-chip tier-${esc(m.tier)}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}${m.reason ? ` · ${esc(m.reason)}` : ""}">
+          <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
+          <span>${esc(m.humanName || m.id)}</span>
+          ${m.isDefault ? `<span class="mc-def-tag">首选</span>` : ""}
+        </button>`;
 
       if (view === "family") {
         const famCards = (cat.families || []).map((fam) => {
@@ -3729,9 +3819,10 @@
             if (region === "global" && m.cnDirect) return false;
             if (region === "keyless" && !m.isKeyless) return false;
             if (tierMode === "S" && m.tier !== "S") return false;
+            if (tierMode === "A" && m.tier !== "A") return false;
             if (sc && !mcMatchesScenario(m, null, sc)) return false;
             if (q) {
-              const hay = `${fam.familyLabel} ${fam.familyDesc} ${m.id} ${m.humanName} ${m.providerName} ${m.providerId} ${m.tagline}`.toLowerCase();
+              const hay = `${fam.familyLabel} ${m.id} ${m.humanName} ${m.providerName} ${m.providerId}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
             return true;
@@ -3739,31 +3830,28 @@
           if (!items.length) return null;
           const platSet = new Set(items.map((x) => x.providerId));
           const sCnt = items.filter((x) => x.tier === "S").length;
-          return { fam, items, platCnt: platSet.size, sCnt };
+          const aCnt = items.filter((x) => x.tier === "A").length;
+          return { fam, items, platCnt: platSet.size, sCnt, aCnt };
         }).filter(Boolean);
 
         if (!famCards.length) {
           rootEl.innerHTML = `<div class="mc-row" style="text-align:center;color:var(--ink-3);padding:32px;">没有匹配当前筛选条件的模型。</div>`;
         } else {
-          rootEl.innerHTML = `<div class="mc-fam-grid">${famCards.map(({ fam, items, platCnt, sCnt }) => `
-            <article class="mc-fam-card fam-${esc(fam.family)}">
+          rootEl.innerHTML = `<div class="mc-fam-grid">${famCards.map(({ fam, items, platCnt, sCnt, aCnt }) => `
+            <article class="mc-fam-card">
               <div class="mc-fam-head">
-                <div>
-                  <div class="mc-fam-title"><span class="mc-fam-dot"></span><span>${esc(fam.familyLabel)}</span></div>
-                  <div class="mc-fam-desc">${esc(fam.familyDesc)}</div>
-                </div>
+                <div class="mc-fam-title">${esc(fam.familyLabel)}</div>
                 <div class="mc-fam-counts">
-                  <span>跨 ${platCnt} 平台</span>
-                  <span>· ${items.length} 模型${sCnt ? ` (${sCnt} S级)` : ""}</span>
+                  <span>${platCnt} 平台</span>
+                  ${sCnt ? `<span class="tier-badge tier-badge-S" style="height:18px;padding:0 6px;font-size:10.5px;">${sCnt} S</span>` : ""}
+                  ${aCnt ? `<span class="tier-badge tier-badge-A" style="height:18px;padding:0 6px;font-size:10.5px;">${aCnt} A</span>` : ""}
                 </div>
               </div>
               <div class="mc-fam-body">
                 ${items.map((m) => {
-                  const pCls = m.cnDirect ? "cn" : (m.isKeyless ? "keyless" : "global");
-                  const pPre = m.cnDirect ? "国内 · " : (m.isKeyless ? "免Key · " : "");
-                  const stDot = m.healthy ? "" : " (待恢复)";
+                  const pCls = m.cnDirect ? "cn" : (m.isKeyless ? "keyless" : "");
                   return `
-                    <div class="mc-mitem">
+                    <div class="mc-mitem row-tier-${esc(m.tier)}">
                       <div class="mc-mitem-row1">
                         <div class="mc-mitem-left">
                           <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
@@ -3771,13 +3859,13 @@
                           ${m.isDefault ? `<span class="mc-def-tag">首选</span>` : ""}
                         </div>
                         <div class="mc-mitem-right">
-                          <button class="mc-act-btn" data-mc-copy="${esc(m.callModel)}" title="复制调用名 ${esc(m.callModel)}">复制</button>
-                          <button class="mc-act-btn test-btn" data-mc-test="${esc(m.callModel)}" data-mc-label="${esc(m.providerName + " · " + (m.humanName || m.id))}" title="发送一次真实对话测试可用性与延迟">实测</button>
+                          <button class="mc-act-btn" data-mc-copy="${esc(m.callModel)}">复制</button>
+                          <button class="mc-act-btn test-btn" data-mc-test="${esc(m.callModel)}" data-mc-label="${esc(m.providerName + " · " + (m.humanName || m.id))}">实测</button>
                         </div>
                       </div>
                       <div class="mc-mitem-row2">
-                        <span class="mc-plat-tag ${pCls}" title="剩余 ${m.remainingToday}/${m.dailyLimit} 次 · ${m.rpmLimit} RPM">${pPre}${esc(m.providerName)}${stDot}</span>
-                        ${renderCapBadges(m.tags, 3)}
+                        <span class="mc-plat-tag ${pCls}">${esc(m.providerName)}${m.healthy ? "" : " · 冷却中"}</span>
+                        ${renderCapBadges(m.tags, 2)}
                         <span style="margin-left:auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;">余 ${m.remainingToday}/${m.dailyLimit}</span>
                       </div>
                     </div>`;
@@ -3791,51 +3879,75 @@
           rootEl.innerHTML = `<div class="mc-row" style="text-align:center;color:var(--ink-3);padding:32px;">没有匹配当前筛选条件的平台或模型。</div>`;
         } else {
           rootEl.innerHTML = `<div class="mc-plat-grid">${rows.map(({ pl, displayModels }) => {
-            const cardCls = pl.cnDirect ? "is-cn" : (pl.isKeyless ? "is-keyless" : "is-global");
             const regionBadge = pl.cnDirect
               ? `<span class="mc-badge mc-badge-cn">国内直连</span>`
-              : (pl.isKeyless ? `<span class="mc-badge mc-badge-keyless">免 Key</span>` : `<span class="mc-badge mc-badge-global">${esc(pl.regionLabel || "海外免费")}</span>`);
+              : (pl.isKeyless ? `<span class="mc-badge mc-badge-keyless">免 Key</span>` : `<span class="mc-badge mc-badge-global">海外</span>`);
             const statusBadge = pl.healthy
               ? `<span class="mc-badge mc-badge-ok"><span class="mc-status-dot"></span>在线</span>`
               : (pl.status === "cooldown" || pl.status === "untested"
                 ? `<span class="mc-badge mc-badge-warn"><span class="mc-status-dot"></span>冷却/待检</span>`
-                : `<span class="mc-badge mc-badge-danger"><span class="mc-status-dot"></span>暂不可用</span>`);
+                : `<span class="mc-badge mc-badge-danger"><span class="mc-status-dot"></span>不可用</span>`);
             const pct = Math.max(0, Math.min(100, Number(pl.remainingPct || 0)));
             const qCls = pct >= 50 ? "high" : (pct >= 20 ? "mid" : "low");
-            const chips = displayModels.length
-              ? displayModels.map((m) => `
-                  <button class="mc-chip fam-${esc(m.family || "other")} ${m.isDefault ? "is-default" : ""} ${m.tier === "B" ? "is-b" : ""}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
-                    <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
-                    <span>${esc(m.humanName || m.id)}</span>
-                    ${m.isDefault ? `<span class="mc-def-tag">首选</span>` : ""}
-                  </button>`).join("")
-              : `<span style="font-size:12px;color:var(--ink-3);">当前门槛下仅作兜底（含 ${(pl.filteredModels || []).length} 个 B 级小模型）</span>`;
-            const filtHint = (tierMode !== "ALL" && (pl.filteredModels || []).length > 0)
-              ? `<div class="mc-filtered-hint">已隐藏 ${pl.filteredModels.length} 个较弱模型：${pl.filteredModels.slice(0, 3).map((m) => `${esc(m.id)}(${esc(m.tier)})`).join("、")}${pl.filteredModels.length > 3 ? " 等" : ""}</div>`
-              : "";
+
+            const sMods = displayModels.filter((m) => m.tier === "S");
+            const aMods = displayModels.filter((m) => m.tier === "A");
+            const bMods = displayModels.filter((m) => m.tier === "B");
+            const bHidden = tierMode !== "ALL" ? Number(pl.bCount || 0) : 0;
+
+            let lanesHtml = "";
+            if (sMods.length || aMods.length || bMods.length) {
+              const parts = [];
+              if (sMods.length) {
+                parts.push(`
+                  <div class="mc-tier-lane lane-S">
+                    <div class="mc-lane-head lh-S"><span>S 级旗舰</span><span>${sMods.length} 款</span></div>
+                    <div class="mc-chips">${sMods.map(renderTierChip).join("")}</div>
+                  </div>`);
+              }
+              if (aMods.length) {
+                parts.push(`
+                  <div class="mc-tier-lane lane-A">
+                    <div class="mc-lane-head lh-A"><span>A 级主力</span><span>${aMods.length} 款</span></div>
+                    <div class="mc-chips">${aMods.map(renderTierChip).join("")}</div>
+                  </div>`);
+              }
+              if (bMods.length) {
+                parts.push(`
+                  <div class="mc-tier-lane lane-B">
+                    <div class="mc-lane-head"><span>B 级轻量兜底</span><span>${bMods.length} 款</span></div>
+                    <div class="mc-chips">${bMods.map(renderTierChip).join("")}</div>
+                  </div>`);
+              }
+              lanesHtml = `<div class="mc-tier-lanes">${parts.join("")}</div>`;
+            } else {
+              lanesHtml = `<div class="mc-tier-lane lane-B"><div class="mc-lane-head"><span>当前门槛下暂无 S/A 模型</span><span>${bHidden} 款 B 级兜底</span></div></div>`;
+            }
+
             const errHint = (!pl.healthy && pl.lastError)
-              ? `<div class="mc-filtered-hint" style="color:var(--warm);">状态说明：${esc(pl.lastError)}</div>`
+              ? `<div class="mc-filtered-hint" style="color:var(--warm);">${esc(pl.lastError)}</div>`
               : "";
-            const testBtn = pl.healthy && displayModels[0]
-              ? `<button class="mc-act-btn test-btn" data-mc-test="${esc(displayModels[0].callModel)}" data-mc-label="${esc(pl.name + " · " + (displayModels[0].humanName || displayModels[0].id))}">测首选</button>`
+            const testTarget = sMods[0] || aMods[0] || displayModels[0];
+            const testBtn = pl.healthy && testTarget
+              ? `<button class="mc-act-btn test-btn" data-mc-test="${esc(testTarget.callModel)}" data-mc-label="${esc(pl.name + " · " + (testTarget.humanName || testTarget.id))}">测首选</button>`
               : "";
             return `
-              <article class="mc-row ${cardCls}">
+              <article class="mc-row ${pl.healthy ? "" : "is-offline"}">
                 <div class="mc-row-head">
                   <div class="mc-row-title">
                     <span class="mc-plat-name">${esc(pl.name)}</span>
                     ${regionBadge}
                     ${statusBadge}
+                    ${bHidden > 0 ? `<span class="mc-badge mc-badge-global" title="切换至「含 B 兜底」可查看">+${bHidden} B级</span>` : ""}
                   </div>
                   ${testBtn}
                 </div>
                 <div class="mc-quota-bar">
                   <div class="mc-qtrack"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
-                  <span>余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit} · ${pl.rpmLimit || 0} RPM</span>
+                  <span>余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit}${pl.rpmLimit ? ` · ${pl.rpmLimit} RPM` : ""}</span>
                 </div>
-                ${pl.quotaNote ? `<div class="mc-note">${esc(pl.quotaNote)}</div>` : ""}
-                <div class="mc-chips">${chips}</div>
-                ${filtHint}${errHint}
+                ${lanesHtml}
+                ${errHint}
               </article>`;
           }).join("")}</div>`;
         }
@@ -3851,8 +3963,8 @@
                   <tr>
                     <th>平台</th>
                     <th>线路 / 状态</th>
-                    <th style="min-width:136px;">今日余量与限速</th>
-                    <th>可用免费模型（点击复制调用名）</th>
+                    <th style="min-width:136px;">余量 / 限速</th>
+                    <th>模型分级（S 旗舰 → A 主力 → B 轻量，点击复制）</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -3860,22 +3972,18 @@
                     const pct = Math.max(0, Math.min(100, Number(pl.remainingPct || 0)));
                     const qCls = pct >= 50 ? "high" : (pct >= 20 ? "mid" : "low");
                     const reg = pl.cnDirect ? `<span class="mc-badge mc-badge-cn">国内直连</span>` : (pl.isKeyless ? `<span class="mc-badge mc-badge-keyless">免 Key</span>` : `<span class="mc-badge mc-badge-global">海外</span>`);
-                    const st = pl.healthy ? `<span class="mc-badge mc-badge-ok"><span class="mc-status-dot"></span>在线</span>` : `<span class="mc-badge mc-badge-warn"><span class="mc-status-dot"></span>${pl.status === "error" ? "暂不可用" : "冷却/待检"}</span>`;
+                    const st = pl.healthy ? `<span class="mc-badge mc-badge-ok"><span class="mc-status-dot"></span>在线</span>` : `<span class="mc-badge mc-badge-warn"><span class="mc-status-dot"></span>${pl.status === "error" ? "不可用" : "冷却中"}</span>`;
                     const chips = displayModels.length
-                      ? `<div class="mc-chips">${displayModels.map((m) => `
-                          <button class="mc-chip fam-${esc(m.family || "other")} ${m.isDefault ? "is-default" : ""}" data-mc-copy="${esc(m.callModel)}" title="点击复制：${esc(m.callModel)}">
-                            <span class="mc-tier mc-tier-${esc(m.tier)}">${esc(m.tier)}</span>
-                            <span>${esc(m.humanName || m.id)}</span>
-                          </button>`).join("")}</div>`
-                      : `<span style="color:var(--ink-3);">仅 B 级兜底 (${(pl.filteredModels || []).length})</span>`;
+                      ? `<div class="mc-chips">${displayModels.map(renderTierChip).join("")}</div>`
+                      : `<span style="color:var(--ink-3);">仅 B 级兜底 (${Number(pl.bCount || 0)})</span>`;
                     return `
                       <tr>
-                        <td style="white-space:nowrap;"><strong>${esc(pl.name)}</strong><div style="font-size:11.5px;color:var(--ink-3);">${esc(pl.tierBadge || pl.providerId)}</div></td>
-                        <td style="white-space:nowrap;"><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">${reg}${st}</div></td>
+                        <td style="white-space:nowrap;"><strong>${esc(pl.name)}</strong></td>
+                        <td style="white-space:nowrap;"><div style="display:flex;gap:5px;align-items:center;">${reg}${st}</div></td>
                         <td>
-                          <div style="font-weight:600;font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit}</div>
+                          <div style="font-weight:650;font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit}</div>
                           <div class="mc-qtrack" style="margin:4px 0;"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
-                          <div style="font-size:11.5px;color:var(--ink-3);">${pl.rpmLimit || 0} RPM</div>
+                          <div style="font-size:11px;color:var(--ink-3);">${pl.rpmLimit || 0} RPM</div>
                         </td>
                         <td>${chips}</td>
                       </tr>`;
@@ -3891,7 +3999,7 @@
       if ($("mcRetiredList")) {
         $("mcRetiredList").innerHTML = retList.map((r) => `
           <div class="mc-extra-item">
-            <div><strong>${esc(r.name)}</strong> <code style="font-size:11.5px;color:var(--ink-3);">${esc(r.providerId)}</code></div>
+            <div><strong>${esc(r.name)}</strong> <code style="font-size:11px;color:var(--ink-3);">${esc(r.providerId)}</code></div>
             <div style="color:var(--ink-3);">${esc(r.reason)}</div>
           </div>`).join("");
       }
@@ -3903,7 +4011,7 @@
           ? unclList.slice(0, 8).map((u) => `
               <div class="mc-extra-item">
                 <div><strong>${esc(u.name)}</strong> <span class="mc-badge ${u.cnDirect ? "mc-badge-cn" : "mc-badge-global"}">${esc(u.regionLabel)}</span></div>
-                <div style="color:var(--ink-3);">${esc(u.quotaNote || (u.models || []).slice(0, 4).join(" / "))}</div>
+                <div style="color:var(--ink-3);">${esc((u.quotaNote || (u.models || []).slice(0, 4).join(" / ")).slice(0, 80))}</div>
               </div>`).join("")
           : `<div class="mc-extra-item" style="color:var(--ink-3);">内置真免费平台已全部接入完毕。</div>`;
       }
@@ -3913,8 +4021,11 @@
     const PERMANENT_FREE_PIDS = new Set([
       "openrouter", "modelscope", "zhipu", "siliconflow", "nvidia-nim",
       "groq", "gemini", "cloudflare-workers-ai", "kilo-code", "ovhcloud-ai-endpoints",
-      "blockrun", "pollinations", "vercel-ai-gateway", "amd-token-factory", "aihubmix", "cohere", "vaaya",
+      "blockrun", "pollinations", "vercel-ai-gateway", "amd-token-factory", "aihubmix",
+      "cohere", "vaaya", "crowllm", "bazaarlink", "orcarouter", "meganova", "opper",
+      "tokenrouter", "longcat", "ai-horde", "opencode-zen",
     ]);
+    const TOKEN_GRANT_PIDS = new Set(["dashscope", "volcengine-ark", "tencent-tokenhub"]);
 
     function isKeylessAccount(a) {
       return a.keySource === "anonymous" || String(a.maskedKey || "").includes("免 Key");
@@ -3940,9 +4051,13 @@
       document.querySelectorAll("#qualityTierChips [data-qt]").forEach((b) => {
         b.classList.toggle("active", b.dataset.qt === curMinQt);
       });
+      const bpList = state.data?.settings?.blockedModelPatterns || [];
       const qInp = $("qualityBlacklistInput");
       if (qInp && document.activeElement !== qInp) {
-        qInp.value = (state.data?.settings?.blockedModelPatterns || []).join(", ");
+        qInp.value = bpList.join(", ");
+      }
+      if ($("qualityBlacklistSummary")) {
+        $("qualityBlacklistSummary").textContent = `屏蔽黑名单规则（${bpList.length} 条 · 点击展开编辑）`;
       }
       const benchBtn = $("btnBenchAllLive");
       if (benchBtn) {
@@ -3980,57 +4095,75 @@
       const bal = a.balanceInfo || {};
       const checking = state.checkingIds.has(a.id);
       const testing = state.testingIds.has(a.id);
-      const headline = bal.headline || (a.effectiveStatus === "healthy" ? `实测可用 · ${a.lastLatencyMs || 0}ms` : `今日约剩 ${a.remainingToday} / ${a.dailyLimit} 次`);
-      const detail = bal.detail || a.note || "";
       const pct = typeof a.remainingPct === "number" ? a.remainingPct : 100;
       const barCls = pct < 20 ? "low" : (pct < 50 ? "mid" : "");
-      const models = a.models || [a.defaultModel];
+      const qModels = a.modelsWithQuality || [];
+      const qModelsMap = Object.fromEntries(qModels.map((x) => [x.id, x]));
+      const tierOrd = { S: 4, A: 3, B: 2, C: 1, BLOCK: 0 };
+      const models = (a.models || [a.defaultModel]).slice().sort((m1, m2) => {
+        const r1 = tierOrd[(qModelsMap[m1] || {}).tier] ?? 2;
+        const r2 = tierOrd[(qModelsMap[m2] || {}).tier] ?? 2;
+        if (r2 !== r1) return r2 - r1;
+        return m1 === a.defaultModel ? -1 : (m2 === a.defaultModel ? 1 : 0);
+      });
+      const sCnt = qModels.filter((x) => !x.blocked && x.tier === "S").length;
+      const aCnt = qModels.filter((x) => !x.blocked && x.tier === "A").length;
+      const topTier = sCnt > 0 ? "S" : (aCnt > 0 ? "A" : String(a.qualityTier || "B"));
+      const tierName = topTier === "S" ? "S 旗舰" : (topTier === "A" ? "A 主力" : "B 轻量");
+      const tierCountHint = (sCnt + aCnt) > 1 ? ` · ${sCnt ? `${sCnt}S` : ""}${sCnt && aCnt ? "/" : ""}${aCnt ? `${aCnt}A` : ""}` : "";
       const isPerm = PERMANENT_FREE_PIDS.has(a.providerId);
+      const isGrant = TOKEN_GRANT_PIDS.has(a.providerId);
       const isKeyless = isKeylessAccount(a);
       const lat = Number(a.lastLatencyMs || 0);
       const latBadgeCls = !isLive ? "badge-warn" : (lat > 3500 ? "badge-warn" : "badge-good");
       const routeSpec = `${a.providerId}::${a.defaultModel}`;
-      const qTier = String(a.qualityTier || "A");
-      const qBadgeStyle = qTier === "S"
-        ? "background:rgba(16,185,129,.16);color:#047857;font-weight:700;"
-        : (qTier === "A"
-          ? "background:rgba(14,165,233,.14);color:#0369a1;font-weight:650;"
-          : "background:rgba(245,158,11,.15);color:#b45309;");
-      const qModelsMap = Object.fromEntries((a.modelsWithQuality || []).map((x) => [x.id, x]));
+
+      // Accurate real-time headline (never stale cached counts vs live remainingToday)
+      const headline = isLive
+        ? `今日余 ${a.remainingToday} / ${a.dailyLimit} 次`
+        : (bal.headline || "暂不可用");
+      const rawBalHint = String(bal.headline || "");
+      let subHint = "";
+      if (!isLive) {
+        subHint = String(bal.detail || a.lastError || "").slice(0, 88);
+      } else if (/(¥|\$|万\s*Tok|券|Neurons|每月|赠金|免费层)/i.test(rawBalHint)) {
+        subHint = rawBalHint.replace(/\s*·\s*\d+ms\s*$/, "");
+      } else if (a.usedToday) {
+        subHint = `今日已调用 ${a.usedToday} 次`;
+      }
+
+      const regionTag = isKeyless ? "免 Key" : (a.cnDirect ? "国内直连" : "海外");
+      const quotaTag = isPerm ? "永久免费" : (isGrant ? "百万免费额" : "免费额度");
 
       return `
         <article class="card ${isLive ? "live" : "muted-card"}" style="--i:${idx}">
           <div class="card-head">
-            <div>
+            <div style="min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;" title="${esc(a.alias || a.providerName)} · ${esc(a.maskedKey || "已配置")}">
               <div class="card-name">${esc(a.providerName)}</div>
-              <div class="card-meta">${esc(a.alias)} · <span class="mono">${esc(a.maskedKey || "已配置")}</span></div>
+              <span class="tier-badge tier-badge-${esc(topTier)}" title="${esc(a.qualityReason || "")}">${esc(tierName + tierCountHint)}</span>
             </div>
             <span class="badge ${latBadgeCls}">
               <span class="sonar-dot ${isLive ? "live" : "warn"}"></span>
-              ${isLive ? (lat ? `${lat}ms` : "可用") : "暂不可用"}
+              ${isLive ? (lat ? `${lat}ms` : "在线") : "不可用"}
             </span>
           </div>
 
           <div class="card-tags-row">
-            <span class="mini-tag" style="${qBadgeStyle}" title="${esc(a.qualityReason || "")}">${esc(qTier)}级模型</span>
-            ${isPerm ? `<span class="mini-tag perm">永久免费</span>` : `<span class="mini-tag">体验额度</span>`}
-            ${isKeyless ? `<span class="mini-tag keyless">免 Key 匿名</span>` : ""}
-            <span class="mini-tag">${a.cnDirect ? "国内直连" : "海外节点"}</span>
+            <span class="mini-tag ${isKeyless ? "keyless" : ""}">${esc(regionTag)}</span>
+            <span class="mini-tag ${isPerm ? "perm" : ""}">${esc(quotaTag)}</span>
             ${a.rpmLimit ? `<span class="mini-tag num">${a.rpmLimit} RPM</span>` : ""}
-            ${a.usedToday ? `<span class="mini-tag num">今日 ${a.usedToday} 次</span>` : ""}
           </div>
 
           <div class="balance-box">
             <div class="balance-main">
-              <span>${esc(headline)}</span>
-              ${bal.source ? `<span class="badge badge-soft" style="font-size:10.5px;">${esc(bal.source)}</span>` : ""}
+              <span class="num">${esc(headline)}</span>
+              ${subHint ? `<span style="font-size:11.5px;font-weight:500;color:var(--ink-3);">${esc(subHint)}</span>` : ""}
             </div>
-            <div class="balance-sub">${esc(detail)}</div>
             <div class="bar-track"><div class="bar-fill ${barCls} ${checking ? "shimmer" : ""}" style="width:${Math.max(4, pct)}%"></div></div>
           </div>
 
           <div class="inline-model-row">
-            <span style="white-space:nowrap;">当前模型</span>
+            <span style="white-space:nowrap;">模型</span>
             <select class="inline-select" data-model-acc="${esc(a.id)}">
               ${models.map((m) => {
                 const qi = qModelsMap[m];
@@ -4038,7 +4171,7 @@
                 return `<option value="${esc(m)}" ${m === a.defaultModel ? "selected" : ""}>${esc(tag + m)}</option>`;
               }).join("")}
             </select>
-            <button type="button" class="route-copy-btn" data-copy-route="${esc(routeSpec)}" title="复制该模型直连路由：${esc(routeSpec)}">
+            <button type="button" class="route-copy-btn" data-copy-route="${esc(routeSpec)}" title="复制精确调用名：${esc(routeSpec)}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
           </div>
@@ -4046,14 +4179,13 @@
           <div class="card-foot">
             <div style="display:flex;align-items:center;gap:7px;">
               <button class="switch ${a.enabled && a.inPool ? "on" : ""}" data-pool-acc="${esc(a.id)}" data-pool-next="${a.enabled && a.inPool ? "0" : "1"}" title="开启后自动参与免费轮询"></button>
-              <span style="font-size:12px;color:var(--ink-2);">${a.enabled && a.inPool ? "自动轮询中" : "已暂停"}</span>
+              <span style="font-size:12px;color:var(--ink-2);">${a.enabled && a.inPool ? "轮询中" : "已暂停"}</span>
             </div>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-              ${a.billing?.rechargeUrl && a.billing?.supportsPaidFallback ? `<a class="btn btn-xs" href="${esc(a.billing.rechargeUrl)}" target="_blank" rel="noopener" title="前往官方充值/账单页（支付在官方页由你本人确认）">充值 ↗</a>` : ""}
-              <button class="btn btn-xs" data-check-bal="${esc(a.id)}" ${checking ? "disabled" : ""}>${checking ? "核验中…" : "查余额"}</button>
               <button class="btn btn-xs btn-brand-soft" data-ping-acc="${esc(a.id)}" ${testing ? "disabled" : ""}>${testing ? "试调中…" : "试一句"}</button>
-              ${isLive ? `<button class="btn btn-xs" data-open-pg="${esc(routeSpec)}" title="带此模型直达流式试调台并生成对应代码">试调台</button>` : ""}
-              <button class="btn btn-xs btn-ghost" data-del-acc="${esc(a.id)}" title="从算力泉移除">移除</button>
+              <button class="btn btn-xs" data-check-bal="${esc(a.id)}" ${checking ? "disabled" : ""}>${checking ? "核验中…" : "核验"}</button>
+              ${isLive ? `<button class="btn btn-xs" data-open-pg="${esc(routeSpec)}" title="在试调台打开">试调</button>` : ""}
+              <button class="btn btn-xs btn-ghost" data-del-acc="${esc(a.id)}" title="移除">移除</button>
             </div>
           </div>
         </article>
@@ -4152,6 +4284,7 @@
       presets.sort((a, b) => order.indexOf(a.providerId) - order.indexOf(b.providerId));
 
       $("cntUnclaimed").textContent = `${presets.length} 家`;
+      if ($("batchClaimBar")) $("batchClaimBar").style.display = presets.length > 0 ? "flex" : "none";
       // Remove any already-connected providers from selection set
       for (const pid of Array.from(state.pickedProviders)) {
         if (connectedPids.has(pid) || !cdpSet.has(pid)) state.pickedProviders.delete(pid);
@@ -4230,33 +4363,39 @@
 
     function renderFlashFreebies(triggerCascade = false) {
       const r = state.radar;
+      const hasRadar = Boolean(r && Array.isArray(r.providers) && r.providers.length > 0);
       const disc = state.discovery;
       const grid = $("flashFreebiesGrid");
       const btn = $("btnScanRadar");
       const dBtn = $("btnRunDiscovery");
       const dBar = $("discoverySummaryBar");
-      btn.disabled = state.scanningRadar;
-      btn.textContent = state.scanningRadar ? "全网扫描中…" : "扫全网最新羊毛";
+      if (btn) {
+        btn.style.display = hasRadar ? "inline-flex" : "none";
+        btn.disabled = state.scanningRadar;
+        btn.textContent = state.scanningRadar ? "全网扫描中…" : "扫全网最新羊毛";
+      }
       if (dBtn) {
         dBtn.disabled = state.scanningDiscovery;
-        dBtn.textContent = state.scanningDiscovery ? "全网发掘中…" : "🔍 立即发掘新模型";
+        dBtn.textContent = state.scanningDiscovery ? "全网发掘中…" : "刷新全网发掘";
       }
       if (dBar) {
         if (disc && disc.scannedAt) {
           const ds = disc.summary || {};
           dBar.style.display = "block";
-          dBar.innerHTML = `<span class="badge badge-good">持续发掘引擎</span> ${esc(ds.headline || "")} <span style="color:var(--ink-3);">（每 6 小时自动巡检 + 每日 09:15/21:15 定时深挖 · 上次 ${esc(String(disc.scannedAt).slice(5, 16).replace("T", " "))}）</span>`;
+          dBar.innerHTML = `监测 <strong>${ds.universeProviders || 0}</strong> 家源 · 国内待接入 <strong>${ds.cnOpportunityCount || 0}</strong> 家 / 海外免卡 <strong>${ds.globalNoCardOpportunityCount || 0}</strong> 家 · 上次 ${esc(String(disc.scannedAt).slice(5, 16).replace("T", " "))}`;
         } else {
           dBar.style.display = "none";
         }
       }
-      if (!r && !disc) {
-        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">正在同步全网 10 路免费模型雷达与持续发掘引擎…</div>`;
+      if (!hasRadar && !disc) {
+        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">正在加载高分未接入免费渠道…</div>`;
         return;
       }
       const s = (r && r.summary) || {};
-      if (r) {
-        $("radarSubNote").textContent = `${s.okSources || 0}/${s.totalSources || 10} 路全网源在线 · 上次扫描 ${s.scannedLabel || "—"} · ${r.aiBrief?.headline || ""}`;
+      if ($("radarSubNote")) {
+        $("radarSubNote").textContent = hasRadar
+          ? `${s.okSources || 0}/${s.totalSources || 10} 路外部雷达在线 · ${r.aiBrief?.headline || ""}`
+          : "已自动过滤付费/限次平台，只展示高分免卡待接入机会";
       }
 
       const picks = ((r && r.aiBrief?.picks) || []).slice(0, 4);
@@ -6333,17 +6472,19 @@ Model   : ${model}
         const fTs = sum.lastFastRunAt ? String(sum.lastFastRunAt).slice(11, 16) : "待首次";
         const cTs = sum.lastCommunityRunAt ? String(sum.lastCommunityRunAt).slice(11, 16) : "待首次";
         metaEl.innerHTML =
-          `快轨每 <strong>${sum.fastIntervalMin || 10} 分钟</strong> ETag 差分（上次 ${esc(fTs)} · 累计 304 零耗 <strong>${sum.totalHits304 || 0}</strong> 次） · ` +
-          `社区轨每 <strong>${sum.communityIntervalMin || 20} 分钟</strong> 扫描 6 路情报 + <code>auto:free</code> 提纯（上次 ${esc(cTs)}）`;
+          `快轨 ${sum.fastIntervalMin || 10}m ETag（${esc(fTs)} · 304 零耗 ${sum.totalHits304 || 0} 次） · ` +
+          `社区轨 ${sum.communityIntervalMin || 20}m AI 提纯（${esc(cTs)}）`;
+      }
+      if ($("snifferSrcSummary") && sn) {
+        $("snifferSrcSummary").textContent = `查看 ${sum.okSources || 0}/${sum.totalSources || 13} 路嗅探源状态 ▾`;
       }
       if (srcEl && sn && Array.isArray(sn.sources)) {
         srcEl.innerHTML = sn.sources.map((s) => {
           const st = Number(s.lastStatus || 0);
           const ok = st === 200 || st === 304;
           const cls = st === 0 ? "" : (ok ? "ok" : "err");
-          const tag = st === 304 ? "304零耗" : (st === 200 ? (s.itemCount ? `${s.itemCount}条` : "200") : (s.lastError || "待扫"));
-          const icon = s.track === "fast" ? "⚡" : "🌐";
-          return `<span class="sniffer-src-chip ${cls}" title="${esc(s.name)} · 状态 ${st} · ${s.latencyMs || 0}ms · 200=${s.hitCount200 || 0} 304=${s.hitCount304 || 0}">${icon} ${esc(s.name)} <strong style="opacity:.8;">${esc(tag)}</strong></span>`;
+          const tag = st === 304 ? "304" : (st === 200 ? (s.itemCount ? `${s.itemCount}` : "OK") : "异常");
+          return `<span class="sniffer-src-chip ${cls}" title="${esc(s.name)} · HTTP ${st} · ${s.latencyMs || 0}ms">${esc(s.name)} <strong>${esc(tag)}</strong></span>`;
         }).join("");
       }
 
@@ -6356,26 +6497,31 @@ Model   : ${model}
         return true;
       });
       if (statRight) {
-        statRight.textContent = `显示 ${filtered.length} / 共 ${rawEvents.length} 条线索 · ${sum.okSources || 0}/${sum.totalSources || 13} 源在线`;
+        statRight.textContent = `${filtered.length} 条线索`;
       }
       if (!filtered.length) {
-        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;padding:16px;">暂无该分类的嗅探线索 — 点击上方「⚡ 扫快轨」或「🌐 扫社区情报」立即试跑一轮，新线索将通过 SSE 实时弹出。</div>`;
+        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;padding:16px;">暂无该分类线索 — 点右上角「扫快轨」或「扫社区」立即嗅探。</div>`;
         return;
       }
 
       const KIND_META = {
         model_enrolled: { label: "自动入池", cls: "badge-good" },
         keyless_enrolled: { label: "免Key入池", cls: "badge-good" },
-        new_model: { label: "新免费模型", cls: "badge-brand" },
-        new_provider: { label: "新免费平台", cls: "badge-hot" },
+        new_model: { label: "新模型", cls: "badge-brand" },
+        new_provider: { label: "新平台", cls: "badge-hot" },
         community_lead: { label: "社区首发", cls: "badge-soft" },
       };
 
-      grid.innerHTML = filtered.slice(0, 12).map((e) => {
+      grid.innerHTML = filtered.slice(0, 6).map((e) => {
         const km = KIND_META[e.kind] || { label: "线索", cls: "badge-soft" };
         const canAct = Boolean((e.providerId || e.baseUrl) && e.status !== "activated" && e.kind !== "model_enrolled" && e.kind !== "keyless_enrolled");
         const tsShort = e.ts ? String(e.ts).slice(5, 16).replace("T", " ") : "";
         const modsTxt = (e.models || []).slice(0, 3).join(" / ");
+        const cleanSummary = String(e.summary || "")
+          .replace(/Stars=\d+\s*/gi, "")
+          .replace(/Topics=[^\s]+(?:\s+[a-z0-9-]+)*/gi, "")
+          .replace(/Homepage=https?:\/\/\S+\s*/gi, "")
+          .trim() || e.title;
         const extraTags = [
           `<span class="badge badge-soft">${Number(e.score || 0)}分</span>`,
           e.aiVerified ? `<span class="badge badge-brand">AI验真</span>` : "",
@@ -6388,14 +6534,14 @@ Model   : ${model}
               <div class="card-name" style="font-size:13.5px;line-height:1.35;">${esc(e.title)}</div>
               <span class="badge ${km.cls}">${esc(km.label)}</span>
             </div>
-            <div style="font-size:12.5px;color:var(--ink-2);line-height:1.5;">${esc(e.summary)}</div>
+            <div style="font-size:12.5px;color:var(--ink-2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(cleanSummary)}</div>
             ${modsTxt ? `<div style="font-size:11.5px;color:var(--ink-3);font-family:var(--mono);">${esc(modsTxt)}</div>` : ""}
             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">${extraTags} <span style="font-size:11px;color:var(--ink-3);margin-left:auto;">${esc(e.sourceName || "")} · ${esc(tsShort)}</span></div>
             <div class="card-foot">
-              <span style="font-size:11px;color:var(--ink-3);">${e.status === "activated" ? "✓ 已激活预设" : (e.track === "fast" ? "快轨差分" : "社区情报")}</span>
+              <span style="font-size:11px;color:var(--ink-3);">${e.status === "activated" ? "✓ 已激活" : (e.track === "fast" ? "快轨" : "社区")}</span>
               <div style="display:flex;gap:6px;">
                 ${e.url ? `<a class="btn btn-xs" href="${esc(e.url)}" target="_blank" rel="noopener">直达 ↗</a>` : ""}
-                ${canAct ? `<button type="button" class="btn btn-xs btn-brand-soft" data-snf-act="activate" data-snf-id="${esc(e.id)}">⚡ 激活预设</button>` : ""}
+                ${canAct ? `<button type="button" class="btn btn-xs btn-brand-soft" data-snf-act="activate" data-snf-id="${esc(e.id)}">激活预设</button>` : ""}
                 <button type="button" class="btn btn-xs btn-ghost" data-snf-act="dismiss" data-snf-id="${esc(e.id)}">忽略</button>
               </div>
             </div>
