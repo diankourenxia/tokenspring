@@ -1175,19 +1175,35 @@ class TokenSpringCoreTests(unittest.TestCase):
             pool_store.CUSTOM_PROVIDERS_DIR = orig_custom
 
     def test_model_quality_tiers_filtering_blacklist_and_probe_evaluator(self) -> None:
-        # S / A / B / BLOCK classification checks
-        self.assertEqual(model_quality.classify_model("deepseek-v4.1-flash-1214")["tier"], "S")
-        self.assertEqual(model_quality.classify_model("qwen/qwen3.8-27b")["tier"], "S")
+        # Strict S / A / B / BLOCK classification checks
+        # S: true non-Flash flagships & >=100B+ models only
+        self.assertEqual(model_quality.classify_model("deepseek-v4-pro-0813")["tier"], "S")
+        self.assertEqual(model_quality.classify_model("glm-5.4")["tier"], "S")
+        self.assertEqual(model_quality.classify_model("kimi-k3.1-pro")["tier"], "S")
+        self.assertEqual(model_quality.classify_model("gpt-oss-120b")["tier"], "S")
         self.assertEqual(model_quality.classify_model("reflection/beam-contributor")["tier"], "S")
+        # A: next-gen Flash/Turbo & 24B-70B strong workhorses (must NOT inflate S)
+        self.assertEqual(model_quality.classify_model("deepseek-v4.1-flash-1214")["tier"], "A")
+        self.assertEqual(model_quality.classify_model("glm-5.3-flash")["tier"], "A")
+        self.assertEqual(model_quality.classify_model("qwen/qwen3.8-27b")["tier"], "A")
+        self.assertEqual(model_quality.classify_model("Qwen/Qwen4-35B-A3B")["tier"], "A")
+        self.assertEqual(model_quality.classify_model("gemma-4-31b-it")["tier"], "A")
         self.assertEqual(model_quality.classify_model("gemini-3.5-flash-lite")["tier"], "A")
         self.assertEqual(model_quality.classify_model("nvidia/nemotron-3.5-lightning:free")["tier"], "A")
+        # B: 7B-20B lightweight, older-gen Flash/Lite, and opaque auto-routers
         self.assertEqual(model_quality.classify_model("THUDM/GLM-4-9B-0414")["tier"], "B")
         self.assertEqual(model_quality.classify_model("Qwen/Qwen2.5-7B-Instruct")["tier"], "B")
+        self.assertEqual(model_quality.classify_model("glm-4.5-flash")["tier"], "B")
+        self.assertEqual(model_quality.classify_model("gpt-oss-20b")["tier"], "B")
+        self.assertEqual(model_quality.classify_model("openrouter/free")["tier"], "B")
+        self.assertEqual(model_quality.classify_model("openai-fast")["tier"], "B")
+        # BLOCK: translation-only, guards, <=4B toys, deprecated ~ aliases, sick, custom patterns
         self.assertTrue(model_quality.classify_model("tencent/Hunyuan-MT-7B")["blocked"])
         self.assertTrue(model_quality.classify_model("hy-mt2-lite")["blocked"])
         self.assertTrue(model_quality.classify_model("nvidia/nemotron-3.5-bolt")["blocked"])
         self.assertTrue(model_quality.classify_model("particle-ai/particle-1:free")["blocked"])
         self.assertTrue(model_quality.classify_model("qwen/qwen3.5-0.8b")["blocked"])
+        self.assertTrue(model_quality.classify_model("~z-ai/glm-latest:free")["blocked"])
         self.assertTrue(model_quality.classify_model("any-model", claw_health="sick")["blocked"])
         self.assertTrue(model_quality.classify_model("custom/weak-test", blocked_patterns=["*weak*"])["blocked"])
 
@@ -1206,8 +1222,8 @@ class TokenSpringCoreTests(unittest.TestCase):
                     "id": "acc_s",
                     "providerId": "groq",
                     "apiKey": "gsk_" + "qual12345678901234567890",
-                    "defaultModel": "qwen/qwen3.8-27b",
-                    "models": ["qwen/qwen3.8-27b"],
+                    "defaultModel": "gpt-oss-120b",
+                    "models": ["gpt-oss-120b"],
                     "lastStatus": "healthy",
                     "inPool": True,
                 }),

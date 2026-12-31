@@ -7,21 +7,27 @@ so weak/toy/translation-only/sick models never pollute `auto:*` routes or enter
 the pool via continuous discovery.
 
 Tiers (ordered high -> low):
-  S     (88–99): Frontier / flagship free models (DeepSeek V4/V4.1, Qwen 4 / 3.8,
-                 GLM 5.3/5.4, Kimi K3, MiniMax M3/M4, Gemini 3.6+, Gemma 4 31B,
-                 Beam 501B, Nemotron 3 Ultra/Super, GPT-OSS 120B, Step-5, Hy4)
-  A     (74–87): Strong daily workhorses (Gemini 3.1/3.5 Flash-Lite, Gemma 4 26B,
-                 Nemotron 3.5 Lightning / Nano-Omni 30B, Qwen 3.5/3.6 27B–35B,
-                 GLM 4.5/4.7 Flash, Flint v1.1, Solar-Mini 4.5, Llama 3.3 70B / 4,
-                 GPT-OSS 20B, Mistral Small 3, Command-A, Qwen Plus/Turbo)
-  B     (55–73): Lightweight 7B–14B / older models (Qwen3-8B, GLM-4-9B, GLM-Z1-9B,
-                 Qwen2.5-7B, Llama 3.1 8B, GLM-4-Flash) — allowed only when
-                 `minModelQualityTier == "B"` or as last-resort fallback.
+  S     (90–99): True frontier / flagship non-Flash models & >=100B+ behemoths
+                 (DeepSeek V4 Pro / R1 full, GLM 5.4 / 5.3 full, Kimi K3 Pro,
+                 MiniMax M3/M4 full, Step-5, Gemini 4 / Pro, Qwen 3.5 397B/122B /
+                 Qwen 3 235B / Coder 480B, Nemotron 3 Ultra 550B / Super 120B,
+                 GPT-OSS 120B, Beam 501B, Intellect-4).
+                 NOTE: Flash / FlashX / Economy / Turbo / Lite / Mini / Nano / <=35B
+                 variants are explicitly excluded from S.
+  A     (76–87): Strong daily workhorses — next-gen Flash/Turbo models (DeepSeek V4.1
+                 Flash, GLM 5.3 Flash, MiniMax M3.1 Flash, Gemini 3.5/3.6/3.8 Flash,
+                 Qwen 3.8 Flash, Hy4 Flash, MiMo V2.6 Flash, Doubao Seed 2.2 Turbo,
+                 LongCat 2.5/2.6) and strong 24B–70B models (Qwen 4 35B-A3B,
+                 Qwen 3.8 27B, Gemma 4 31B/26B, Llama 3.3 70B / 4 Scout, Command-A,
+                 Nemotron 30B Lightning/Omni, Mistral Small 3, DeepSeek V3).
+  B     (58–72): Lightweight 7B–20B models (GLM-4-9B, Qwen3-8B, Qwen2.5-7B,
+                 Llama 3.1 8B, GPT-OSS 20B), older-gen Flash/Lite (GLM-4/4.5 Flash,
+                 Qwen-Turbo, Gemini Flash-Lite Latest), and opaque auto-routers
+                 (openrouter/free, kilo-auto/free, openai-fast).
   C     (30–54): Weak / opaque / unstable models — blocked from `auto:*` by default.
   BLOCK (0–29) : Toy <=4B, translation-only (`-mt-`, `hy-mt`), safety guards,
-                 non-chat media/embed/decision models, known `sick` models, or
-                 user `blockedModelPatterns` — strictly excluded from ALL auto routes
-                 and from continuous discovery auto-enrollment.
+                 non-chat media/embed/decision models, deprecated `~` aliases,
+                 known `sick` models, or user `blockedModelPatterns`.
 """
 from __future__ import annotations
 
@@ -60,38 +66,51 @@ _KNOWN_SICK_RE = re.compile(
     re.IGNORECASE,
 )
 
-# S-tier frontier / flagship models
+# Variant modifiers that disqualify a model from S-tier (keeps S strictly flagship / >=100B+)
+_NON_FLAGSHIP_MODIFIER_RE = re.compile(
+    r"(?:^|[-_./:])(?:flash|flashx|lite|mini|nano|economy|turbo|lightning|fast|20b|24b|26b|27b|30b|31b|32b|35b)(?:$|[-_./:]|\d)",
+    re.IGNORECASE,
+)
+
+# S-tier true frontier / flagship non-Flash models & >=100B+ behemoths
 _S_TIER_RE = re.compile(
-    r"(deepseek[-_./]v4|deepseek-r1(?![-_]distill)(?![-_]0528-qwen3-8b)|"
-    r"qwen4|qwen3\.8|qwen3\.5-397b|qwen3\.5-122b|qwen3-235b|"
-    r"glm[-_.]?5(?:\.[234])?|kimi[-_.]?k3|minimax[-_.]?m[34]|"
-    r"gemini-3\.[68]|gemini-4|gemma-4-31b|"
-    r"beam-contributor|beam-1\.0|nemotron-3-ultra|nemotron-3-super|nemotron-3\.5-super|"
-    r"gpt-oss-120b|step-5|intellect-4|mimo-v2\.6|longcat-2\.|doubao-seed-2-2|hy4(?:\.1)?(?:-flash)?(?:$|[-_:])|"
-    r"qwen3-coder-next|deepseek-v3(?:-250324)?)",
+    r"(deepseek[-_./]v4(?:[-_.]?pro)?(?:$|[-_:.]|-\d{4})|deepseek-r1(?![-_]distill)(?![-_]0528-qwen3-8b)|"
+    r"qwen3\.5-(?:397b|122b)|qwen3-(?:235b|coder-480b|coder-next)|qwen4-(?:122b|235b|397b|480b)|"
+    r"glm[-_.]?5(?:[-_.]?[234])?(?:$|[-_:.]|-\d{6})|"
+    r"kimi[-_.]?k3|minimax[-_.]?m[34](?:$|[-_.:]|-\d)|step[-_.]?5|"
+    r"gemini-4|gemini-3\.[68][-_.]pro|"
+    r"beam-contributor|beam-1\.0|intellect-4|"
+    r"nemotron-3(?:\.5)?-(?:ultra|super)|gpt-oss-120b)",
     re.IGNORECASE,
 )
 
-# A-tier strong daily workhorses
+# A-tier strong daily workhorses (next-gen Flash/Turbo + 24B–70B strong open models + enterprise workhorses)
 _A_TIER_RE = re.compile(
-    r"(gemini-3\.[15]-flash|gemini-3-flash|gemini-flash|gemini-2\.5-flash|"
-    r"gemma-4-26b|gemma-3-27b|nemotron-3\.5-lightning|nemotron-3-nano-omni|nemotron3-omni|nemotron3-nano|"
-    r"qwen3\.7|qwen3\.6-(?:27b|35b)|qwen3\.5-(?:27b|35b)|qwen3-32b|qwen-plus|qwen-turbo|qwen2[.-]?5-72b|"
-    r"glm-4\.[57]-flash|glm-4\.6v-flash|recursive/flint|solar-mini-4|"
-    r"longcat-flash-(?:chat|thinking)|ernie-4\.5|minimax[-_.]?m2\.7|mimo-v2(?:\.0)?-flash|"
-    r"llama-3[._]3-70b|llama-4-scout|gpt-oss-20b|mistral-small-(?:3|latest)|codestral|command-a|north-mini-code|"
-    r"coze-2-2-turbo|doubao-1-5-pro|doubao-seed-2-[01]-(?:pro|turbo)|"
-    r"laguna-|sarvam-105b|typhoon-v2\.5-30b|sea-lion.*(?:27b|70b)|"
-    r"deepseek/deepseek-flash|openai-fast|kilo-auto/free|openrouter/free|big-pickle)",
+    r"(deepseek[-_./]v4|deepseek-v3(?:-250324)?|"
+    r"glm[-_.]?5|glm-4\.7-flash|"
+    r"qwen4|qwen3\.[5678]|qwen3-32b|qwen-plus|qwen2[.-]?5-72b|"
+    r"gemini-3\.[1568]-flash|gemini-3-flash|gemini-flash-latest|gemini-2\.5-flash|"
+    r"gemma-4-(?:26b|31b)|gemma-3-27b|"
+    r"minimax[-_.]?m[34]|minimax[-_.]?m2\.7|mimo-v2(?:\.[06])?-flash|hy4(?:\.1)?-flash|"
+    r"longcat-2\.|longcat-flash-(?:chat|thinking)|"
+    r"doubao-seed-2-[012]-(?:pro|turbo)|doubao-1-5-pro|coze-2-2-turbo|"
+    r"nemotron-3\.5-lightning|nemotron-3-nano-omni|nemotron3-(?:omni|nano)|"
+    r"llama-3[._]3-70b|llama-4-scout|mistral-small-(?:3|latest)|codestral|"
+    r"command-a|north-mini-code|recursive/flint|flint-v1\.1|solar-mini-4|"
+    r"ernie-4\.5|laguna-|sarvam-105b|typhoon-v2\.5-30b|sea-lion.*(?:27b|70b))",
     re.IGNORECASE,
 )
 
-# B-tier lightweight 7B–14B / older models
+# B-tier lightweight 7B–20B models, older-gen Flash/Lite, and opaque auto-routers
 _B_TIER_RE = re.compile(
-    r"(?:(?:^|[-_:/])(?:7b|8b|9b|12b|14b)(?:$|[-_:/])|"
-    r"^glm-4-flash$|^glm-4v-flash$|glm-4-9b|glm-z1-9b|qwen2\.5-7b|qwen3-8b|qwen3\.5-9b|"
-    r"llama-3\.1-8b|doubao-1-5-lite|doubao-seed-2-0-lite|doubao-seed-2-0-mini|"
-    r"trinity-mini|longcat-flash-lite|^lite$|conatus-free|sensenova-6\.8-flash-lite|open-mistral-nemo)",
+    r"(?:(?:^|[-_:/])(?:7b|8b|9b|12b|14b|20b)(?:$|[-_:/])|"
+    r"^glm-4-flash$|^glm-4v-flash$|glm-4\.[56]v?-flash|glm-4-9b|glm-z1-9b|"
+    r"qwen2\.5-7b|qwen3-8b|qwen3\.5-9b|^qwen-turbo$|"
+    r"gemini-flash-lite-latest|^deepseek/deepseek-flash$|"
+    r"llama-3\.1-8b|doubao-1-5-lite|doubao-seed-2-0-(?:lite|mini)|"
+    r"trinity-mini|inkling-2-mini|longcat-flash-lite|^lite$|conatus-free|"
+    r"sensenova-6\.8-flash-lite|open-mistral-nemo|"
+    r"^openai-fast$|^openrouter/free$|^kilo-auto/free$|^big-pickle$)",
     re.IGNORECASE,
 )
 
@@ -153,7 +172,9 @@ def classify_model(
             "blocked": True,
         }
 
-    # 3. Hard non-chat / translation-only / toy <=4B / known sick models
+    # 3. Hard non-chat / translation-only / toy <=4B / deprecated ~ aliases / known sick models
+    if mid.startswith("~"):
+        return {"tier": "BLOCK", "score": 12, "rank": 0, "reason": "上游已隐藏/废弃别名模型 (~)", "blocked": True}
     if _NON_CHAT_RE.search(mid):
         return {"tier": "BLOCK", "score": 10, "rank": 0, "reason": "非通用对话模型（审核/音视频/向量）", "blocked": True}
     if _TRANSLATION_ONLY_RE.search(mid):
@@ -163,20 +184,19 @@ def classify_model(
     if _TINY_MODEL_RE.search(mid):
         return {"tier": "BLOCK", "score": 22, "rank": 0, "reason": "超小参数玩具模型 (≤4B)", "blocked": True}
 
-    # 4. S-tier flagship check (check B-tier exception like DeepSeek-R1-0528-Qwen3-8B already excluded by negative lookahead)
-    if _S_TIER_RE.search(mid):
-        return {"tier": "S", "score": 93, "rank": 4, "reason": "旗舰/准旗舰主力模型", "blocked": False}
+    # 4. S-tier true flagship check (strictly excludes Flash / Turbo / Economy / Lite / Mini / <=35B variants)
+    if _S_TIER_RE.search(mid) and not _NON_FLAGSHIP_MODIFIER_RE.search(mid):
+        return {"tier": "S", "score": 94, "rank": 4, "reason": "真旗舰 / 超大参数 (≥100B+) 重器", "blocked": False}
 
-    # 5. B-tier lightweight check BEFORE generic A-tier so 7B/8B/9B models stay cleanly in B
+    # 5. B-tier lightweight / older-gen Flash / opaque auto-routers BEFORE A-tier
     if _B_TIER_RE.search(mid):
-        return {"tier": "B", "score": 64, "rank": 2, "reason": "轻量 7B–9B 模型（仅适合简单任务/兜底）", "blocked": False}
+        is_router = mid.lower() in ("openrouter/free", "kilo-auto/free", "openai-fast", "big-pickle")
+        rsn = "不透明盲盒聚合路由（兜底用）" if is_router else "轻量 7B–20B 或上代 Flash（简单任务/兜底）"
+        return {"tier": "B", "score": 65, "rank": 2, "reason": rsn, "blocked": False}
 
-    # 6. A-tier strong daily workhorse
+    # 6. A-tier strong daily workhorse (next-gen Flash/Turbo + 24B–70B)
     if _A_TIER_RE.search(mid):
-        # Slightly lower score for opaque auto-routers so deterministic named models win ties
-        sc = 77 if mid.lower() in ("openrouter/free", "kilo-auto/free", "openai-fast") else 83
-        rsn = "官方免费路由/聚合模型" if sc == 77 else "主力高性价比模型"
-        return {"tier": "A", "score": sc, "rank": 3, "reason": rsn, "blocked": False}
+        return {"tier": "A", "score": 83, "rank": 3, "reason": "主力高性价比模型（新一代 Flash / 24B–70B）", "blocked": False}
 
     # 7. Unknown newer model on trusted flagship provider defaults to A- (75), otherwise B (62)
     if pid in ("dashscope", "volcengine-ark", "tencent-tokenhub", "gemini", "nvidia-nim", "modelscope", "vercel-ai-gateway"):
