@@ -2635,14 +2635,14 @@
 
           <div class="mast-metrics">
             <div class="kpi-item">
-              <span class="kpi-label">今日剩余免费 Token</span>
-              <span class="kpi-value num" id="kpiEstTokens" style="color:var(--brand);" title="基于官方单模型赠额与本机实测均耗动态折算">—</span>
-              <span class="kpi-sub-hint" id="kpiEstTokensBasis">已用 0 Tok · 0 元</span>
+              <span class="kpi-label">Token 免费池（按量扣）</span>
+              <span class="kpi-value num" id="kpiEstTokens" style="color:var(--brand);" title="仅统计按 Token 计费的官方免费池">—</span>
+              <span class="kpi-sub-hint" id="kpiEstTokensBasis">0 家按量 · 今日已用 0 Tok</span>
             </div>
             <div class="kpi-item">
-              <span class="kpi-label">剩余调用 / 在线通道</span>
-              <span class="kpi-value"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次 · <span id="odoLiveCount">0</span> 家</span></span>
-              <span class="kpi-sub-hint" id="kpiUsageSub">今日已调用 0 次</span>
+              <span class="kpi-label">按次免费池（RPD / 限速）</span>
+              <span class="kpi-value"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次/日 · <span id="odoLiveCount">0</span> 家</span></span>
+              <span class="kpi-sub-hint" id="kpiUsageSub">喂长文更划算</span>
             </div>
             <div class="kpi-item">
               <span class="kpi-label">统一本地接口（点击复制）</span>
@@ -3686,46 +3686,62 @@
       const accs = d.accounts || [];
       const live = accs.filter(isAccountAvailable);
       const unavail = accs.filter((a) => !isAccountAvailable(a));
-      const freeCap = live.reduce((s, a) => s + Number(a.remainingToday || 0), 0);
-      const liveEstDailyTokens = live.reduce((s, a) => s + Number(a.estDailyTokens || 0), 0);
-      const liveEstTokens = live.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
-      const totalQuotaStr = liveEstDailyTokens > 0 ? `≈ ${formatTokensZh(liveEstDailyTokens)} Tok` : "0 Tok";
-      const remQuotaStr = liveEstTokens > 0 ? `≈ ${formatTokensZh(liveEstTokens)} Tok` : "0 Tok";
+      const tokLive = live.filter((a) => a.quotaMode === "tokens");
+      const callLive = live.filter((a) => a.quotaMode !== "tokens");
+      const tokPoolRem = tokLive.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
+      const tokPoolDaily = tokLive.reduce((s, a) => s + Number(a.estDailyTokens || 0), 0);
+      const callPoolRem = callLive.reduce((s, a) => s + Number(a.remainingToday || 0), 0);
+      const callPoolDaily = callLive.reduce((s, a) => s + Number(a.dailyLimit || 0), 0);
+      const callPoolEstTok = callLive.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
+      const tokRemStr = tokPoolRem > 0 ? `≈ ${formatTokensZh(tokPoolRem)} Tok` : "0 Tok";
+      const tokShortStr = tokPoolRem > 0 ? formatTokensZh(tokPoolRem) : "0";
+      const callRemFmt = callPoolRem.toLocaleString("en-US");
 
       $("navLiveBadge").textContent = String(live.length);
       if ($("topQuotaText")) {
-        $("topQuotaText").textContent = live.length > 0 ? `总免费 ${totalQuotaStr}` : "未接入免费通道";
+        if (!live.length) {
+          $("topQuotaText").textContent = "未接入免费通道";
+        } else if (tokPoolRem > 0 && callPoolRem > 0) {
+          $("topQuotaText").textContent = `Token ${tokShortStr} · ${callRemFmt} 次`;
+        } else if (tokPoolRem > 0) {
+          $("topQuotaText").textContent = `Token 池 ${tokRemStr}`;
+        } else {
+          $("topQuotaText").textContent = `按次池 ${callRemFmt} 次/日`;
+        }
       }
       if ($("topQuotaDot")) {
         $("topQuotaDot").className = "sonar-dot " + (live.length > 0 ? "live" : "warn");
       }
       if ($("topQuotaPill")) {
         $("topQuotaPill").title = live.length > 0
-          ? `在线 ${live.length} 家总免费额度 ${totalQuotaStr} · 今日剩余 ${remQuotaStr}（${freeCap.toLocaleString("en-US")} 次）`
+          ? `按 Token 池（${tokLive.length} 家）：余 ${tokRemStr} / 总 ≈ ${formatTokensZh(tokPoolDaily)} Tok\n按次免费池（${callLive.length} 家）：余 ${callRemFmt} / ${callPoolDaily.toLocaleString("en-US")} 次/日（参考 ≈ ${formatTokensZh(callPoolEstTok)} Tok）`
           : "点击贴 Key 开通免费算力池";
       }
       $("mastTitle").textContent = live.length > 0
-        ? `总免费额度 ${totalQuotaStr}`
+        ? (tokPoolRem > 0 && callPoolRem > 0
+          ? `总免费额度：${tokShortStr} Tok + ${callRemFmt} 次/日`
+          : (tokPoolRem > 0 ? `总免费额度：${tokRemStr}` : `总免费额度：${callRemFmt} 次/日`))
         : "贴一个免费 API Key，10 秒开启零成本算力池";
       $("mastKickerText").textContent = state.refreshingAll
         ? "正在向各厂商实时查询余额并探活…"
-        : (live.length > 0 ? `${live.length} 家免费通道在线 · 遇 429 自动秒切` : "等待授权首家免费通道");
+        : (live.length > 0 ? `${live.length} 家免费通道在线（${tokLive.length} 家按 Token · ${callLive.length} 家按次）· 遇 429 自动秒切` : "等待授权首家免费通道");
       $("mastDot").className = "sonar-dot " + (live.length > 0 ? "live" : "warn");
 
-      if ($("odoLiveCount")) $("odoLiveCount").textContent = String(live.length);
-      setOdometer($("odoFreeCap"), freeCap);
+      if ($("odoLiveCount")) $("odoLiveCount").textContent = String(callLive.length);
+      setOdometer($("odoFreeCap"), callPoolRem);
       const sum = d.summary || {};
-      const avgTpc = Number(sum.avgTokensPerCall || 2000);
       const tokLabel = sum.tokensToday ? `${formatTokensZh(sum.tokensToday)} Tok` : "0 Tok";
       if ($("kpiEstTokens")) {
-        $("kpiEstTokens").textContent = remQuotaStr;
-        $("kpiEstTokens").title = `总免费额度 ${totalQuotaStr} · 按官方赠额 + 均耗 ${(avgTpc / 1000).toFixed(1)}K Tok/次动态折算`;
+        $("kpiEstTokens").textContent = tokRemStr;
+        $("kpiEstTokens").title = `${tokLive.length} 家按 Token 计额通道 · 总额 ≈ ${formatTokensZh(tokPoolDaily)} Tok · 剩余 ${tokRemStr}`;
       }
       if ($("kpiEstTokensBasis")) {
-        $("kpiEstTokensBasis").textContent = `今日已用 ${tokLabel} · 0 元消耗`;
+        $("kpiEstTokensBasis").textContent = `${tokLive.length} 家按量 · 今日总耗 ${tokLabel} · 0 元`;
       }
       if ($("kpiUsageSub")) {
-        $("kpiUsageSub").textContent = `今日已调 ${sum.callsToday || 0} 次 · 均耗 ${(avgTpc / 1000).toFixed(1)}K/次`;
+        $("kpiUsageSub").textContent = callPoolEstTok > 0
+          ? `参考 ≈ ${formatTokensZh(callPoolEstTok)} Tok · 喂长文更划算`
+          : `今日已调 ${sum.callsToday || 0} 次`;
       }
 
       const btnRef = $("btnRefreshAllBalances");
@@ -3827,14 +3843,20 @@
         $("mcKickerText").textContent = `实时同步本机号池 · ${sum.healthyPlatformCount || 0}/${sum.platformCount || 0} 家在线（共 ${sum.activeModelCount || 0} 个 S/A 模型）· 点击任意模型复制调用名`;
       }
 
-      // 1. Home-Aligned Horizontal KPI Strip (Total Quota First + Clear S / A / B Contrast)
+      // 1. Home-Aligned Horizontal KPI Strip (Token Pool vs Call Pool + S / A Tier)
       const kpiEl = $("mcKpiRow");
       if (kpiEl) {
+        const callRemNum = Number(sum.callPoolRemaining || 0).toLocaleString("en-US");
         kpiEl.innerHTML = `
           <div class="mc-kpi-cell">
-            <span class="mc-kpi-lbl">总免费额度</span>
-            <span class="mc-kpi-val" style="color:var(--brand);">${esc(sum.estDailyTokensLabel || sum.estRemainingTokensLabel || "—")}</span>
-            <span class="mc-kpi-sub">今日余 ${esc(sum.estRemainingTokensLabel || "—")} · ${sum.healthyPlatformCount || 0}/${sum.platformCount || 0} 家在线</span>
+            <span class="mc-kpi-lbl">Token 免费池</span>
+            <span class="mc-kpi-val" style="color:var(--brand);">${esc(sum.tokenPoolRemainingLabel || "0 Tok")}</span>
+            <span class="mc-kpi-sub">${sum.tokenPoolCount || 0} 家按量计费 · 总额 ${esc(sum.tokenPoolDailyLabel || "—")}</span>
+          </div>
+          <div class="mc-kpi-cell">
+            <span class="mc-kpi-lbl">按次免费池</span>
+            <span class="mc-kpi-val">${callRemNum}<span class="kpi-unit"> 次/日</span></span>
+            <span class="mc-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${esc(sum.callPoolEstRemainingTokensLabel || "—")}</span>
           </div>
           <div class="mc-kpi-cell">
             <span class="mc-kpi-lbl"><span class="tier-dot-S"></span>S 级旗舰</span>
@@ -3844,12 +3866,7 @@
           <div class="mc-kpi-cell">
             <span class="mc-kpi-lbl"><span class="tier-dot-A"></span>A 级主力</span>
             <span class="mc-kpi-val is-a">${sum.aTierModelCount || 0}<span class="kpi-unit"> 个</span></span>
-            <span class="mc-kpi-sub">日常高频 / 高速均衡</span>
-          </div>
-          <div class="mc-kpi-cell">
-            <span class="mc-kpi-lbl"><span class="tier-dot-B"></span>B 级兜底</span>
-            <span class="mc-kpi-val is-b">${bBackupCnt}<span class="kpi-unit"> 个</span></span>
-            <span class="mc-kpi-sub">另已滤 ${sum.retiredPlatformCount || 0} 家付费平台</span>
+            <span class="mc-kpi-sub">另 ${bBackupCnt} 个 B 级兜底 · 已滤 ${sum.retiredPlatformCount || 0} 家付费</span>
           </div>
         `;
       }
@@ -4049,7 +4066,9 @@
                 </div>
                 <div class="mc-quota-bar">
                   <div class="mc-qtrack"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
-                  <span title="${esc(pl.tokenBasis || "")}">${pl.estRemainingTokensLabel ? `<strong style="color:var(--brand);">${esc(pl.estRemainingTokensLabel)}</strong> · ` : ""}余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit}${pl.rpmLimit ? ` · ${pl.rpmLimit} RPM` : ""}</span>
+                  <span title="${esc(pl.tokenBasis || "")}">${pl.quotaMode === "tokens"
+                    ? `<strong style="color:var(--brand);">${esc(pl.estRemainingTokensLabel || "—")}</strong> · 按 Token${pl.rpmLimit ? ` · ${pl.rpmLimit} RPM` : ""}`
+                    : `余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit} 次${pl.estRemainingTokensLabel ? ` · 参考 ${esc(pl.estRemainingTokensLabel)}` : ""}${pl.rpmLimit ? ` · ${pl.rpmLimit} RPM` : ""}`}</span>
                 </div>
                 ${lanesHtml}
                 ${errHint}
@@ -4086,8 +4105,9 @@
                         <td style="white-space:nowrap;"><strong>${esc(pl.name)}</strong></td>
                         <td style="white-space:nowrap;"><div style="display:flex;gap:5px;align-items:center;">${reg}${st}</div></td>
                         <td>
-                          ${pl.estRemainingTokensLabel ? `<div style="font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;" title="${esc(pl.tokenBasis || "")}">${esc(pl.estRemainingTokensLabel)}</div>` : ""}
-                          <div style="font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit} 次</div>
+                          ${pl.quotaMode === "tokens"
+                            ? `<div style="font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;" title="${esc(pl.tokenBasis || "")}">${esc(pl.estRemainingTokensLabel || "—")}</div><div style="font-size:11px;color:var(--ink-3);">按 Token 计额</div>`
+                            : `<div style="font-weight:700;font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit} 次</div>${pl.estRemainingTokensLabel ? `<div style="font-size:11px;color:var(--ink-3);" title="${esc(pl.tokenBasis || "")}">参考 ${esc(pl.estRemainingTokensLabel)}</div>` : ""}`}
                           <div class="mc-qtrack" style="margin:4px 0;"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
                           <div style="font-size:11px;color:var(--ink-3);">${pl.rpmLimit || 0} RPM</div>
                         </td>
@@ -4224,22 +4244,24 @@
       const latBadgeCls = !isLive ? "badge-warn" : (lat > 3500 ? "badge-warn" : "badge-good");
       const routeSpec = `${a.providerId}::${a.defaultModel}`;
 
-      // Accurate real-time headline: intuitive Token count first + live call count
-      const hasTok = isLive && Boolean(a.estRemainingTokensLabel);
-      const headline = hasTok
-        ? a.estRemainingTokensLabel
-        : (isLive ? `今日余 ${a.remainingToday} / ${a.dailyLimit} 次` : (bal.headline || "暂不可用"));
+      // Honest quota headline: Token-billed channels lead with Tokens; Call-billed channels lead with Calls
+      const isTokenMode = a.quotaMode === "tokens";
+      let headline = bal.headline || "暂不可用";
       let subHint = "";
       if (!isLive) {
         subHint = String(bal.detail || a.lastError || "").slice(0, 88);
-      } else if (hasTok) {
-        subHint = `余 ${a.remainingToday}/${a.dailyLimit} 次${a.usedToday ? ` · 已用 ${a.usedToday}` : ""}`;
-      } else if (a.usedToday) {
-        subHint = `今日已调用 ${a.usedToday} 次`;
+      } else if (isTokenMode) {
+        headline = a.estRemainingTokensLabel || `余 ${a.remainingToday} / ${a.dailyLimit} 次`;
+        subHint = a.tokensToday
+          ? `按 Token · 今日已用 ${formatTokensZh(a.tokensToday)}`
+          : `按 Token · 总 ${a.estDailyTokensLabel || ""}`;
+      } else {
+        headline = `今日余 ${a.remainingToday} / ${a.dailyLimit} 次`;
+        subHint = a.estRemainingTokensLabel ? `参考 ${a.estRemainingTokensLabel}` : (a.usedToday ? `已用 ${a.usedToday} 次` : "");
       }
 
       const regionTag = isKeyless ? "免 Key" : (a.cnDirect ? "国内直连" : "海外");
-      const quotaTag = isPerm ? "永久免费" : (isGrant ? "百万免费额" : "免费额度");
+      const quotaTag = isTokenMode ? "按 Token" : (isPerm ? "按次永久免" : "按次免费");
 
       return `
         <article class="card ${isLive ? "live" : "muted-card"}" style="--i:${idx}">

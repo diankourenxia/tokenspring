@@ -104,7 +104,7 @@ def pack_model(m):
 packed_platforms = []
 scenario_counts = {"": 0, "strong": 0, "coding": 0, "reasoning": 0, "cn": 0, "giant": 0, "vision": 0}
 for pl in raw.get("platforms") or []:
-    flags = (1 if pl.get("cnDirect") else 0) | (2 if pl.get("isKeyless") else 0)
+    flags = (1 if pl.get("cnDirect") else 0) | (2 if pl.get("isKeyless") else 0) | (4 if pl.get("quotaMode") == "tokens" else 0)
     active = pl.get("activeModels") or []
     for m in active:
         tags = m.get("tags") or []
@@ -126,6 +126,7 @@ for pl in raw.get("platforms") or []:
         [pack_model(m) for m in active],
         [pack_model(m) for m in (pl.get("filteredModels") or []) if m.get("tier") == "B"],
         pl.get("estRemainingTokensLabel") or "",
+        int(pl.get("dailyLimit") or 0),
     ])
 
 compact = {
@@ -173,11 +174,13 @@ function buildSsrFragments(meta) {
   const sum = meta.summary || {};
   const sc = meta.scenarioCounts || {};
   const timeStr = String(meta.generatedAt || "").replace("T", " ").slice(0, 19);
-  const totalQuotaLbl = sum.estDailyTokensLabel || sum.estRemainingTokensLabel || "—";
+  const tokLbl = sum.tokenPoolRemainingLabel || "0 Tok";
+  const callDailyFmt = Number(sum.callPoolDaily || 0).toLocaleString("en-US");
+  const totalQuotaLbl = `${tokLbl} + ${callDailyFmt} 次/日`;
   const kpiHtml =
-    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">总免费额度</div><div class="ts-kpi-val">${totalQuotaLbl}</div><div class="ts-kpi-sub">${sum.platformCount || 0} 家免费平台（国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0}）</div></div>` +
-    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>` +
-    `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族 / 免 Key</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">OpenAI / Anthropic / MCP 零依赖直连</div></div>` +
+    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token 免费池（按量）</div><div class="ts-kpi-val">${tokLbl}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按 Token 计额平台</div></div>` +
+    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${sum.callPoolEstRemainingTokensLabel || "—"}</div></div>` +
+    `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 旗舰 ${sum.sTierModelCount || 0} · A 主力 ${sum.aTierModelCount || 0} · ${sum.platformCount || 0} 家平台</div></div>` +
     `<div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
   const scenarios = [
     ["", "全部用途"],

@@ -1893,6 +1893,7 @@ class TokenSpringCoreTests(unittest.TestCase):
             {"providerId": "dashscope", "models": ["qwen-a", "qwen-b", "qwen-c"], "dailyLimit": 2000, "usedToday": 10, "totalTokens": 500_000},
             avg_tokens_per_call=2000,
         )
+        self.assertEqual(ds["quotaMode"], "tokens")
         self.assertEqual(ds["estDailyTokens"], 3_000_000)
         self.assertEqual(ds["estRemainingTokens"], 2_500_000)
         self.assertEqual(ds["estRemainingTokensLabel"], "250万 Tok")
@@ -1903,6 +1904,7 @@ class TokenSpringCoreTests(unittest.TestCase):
             {"providerId": "dashscope", "models": ["qwen-a"], "dailyLimit": 2000, "usedToday": 10, "totalTokens": 6_000_000},
             avg_tokens_per_call=2000,
         )
+        self.assertEqual(ds_hist["quotaMode"], "tokens")
         self.assertEqual(ds_hist["estRemainingTokens"], 1990 * 2000)
         self.assertFalse(ds_hist["tokenExact"])
 
@@ -1910,6 +1912,7 @@ class TokenSpringCoreTests(unittest.TestCase):
             {"providerId": "vaaya", "dailyLimit": 500, "usedToday": 0, "tokensToday": 40_000},
             avg_tokens_per_call=2000,
         )
+        self.assertEqual(va["quotaMode"], "tokens")
         self.assertEqual(va["estRemainingTokens"], 160_000)
         self.assertEqual(va["estRemainingTokensLabel"], "16万 Tok")
 
@@ -1917,6 +1920,7 @@ class TokenSpringCoreTests(unittest.TestCase):
             {"providerId": "modelscope", "dailyLimit": 2000, "usedToday": 100},
             avg_tokens_per_call=2000,
         )
+        self.assertEqual(ms["quotaMode"], "calls")
         self.assertEqual(ms["estRemainingTokens"], 3_800_000)
         self.assertEqual(ms["estRemainingTokensLabel"], "≈ 380万 Tok")
 

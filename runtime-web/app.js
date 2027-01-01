@@ -110,9 +110,10 @@ function inflateCompactCatalog(raw) {
   if (raw && Array.isArray(raw.platforms) && raw.platforms[0]?.providerId) return raw;
   const famMap = {};
   const platforms = (raw.p || []).map((pl) => {
-    const [providerId, name, flags, regionLabel, portalUrl, rpmLimit, quotaNote, activeRows, filtRows, estRemainingTokensLabel] = pl;
+    const [providerId, name, flags, regionLabel, portalUrl, rpmLimit, quotaNote, activeRows, filtRows, estRemainingTokensLabel, dailyLimit] = pl;
     const cnDirect = Boolean(flags & 1);
     const isKeyless = Boolean(flags & 2);
+    const quotaMode = (flags & 4) ? "tokens" : "calls";
     const decodeModel = (row) => {
       const [id, humanName, tier, fam, tagMask] = row;
       const tags = [];
@@ -142,7 +143,7 @@ function inflateCompactCatalog(raw) {
       if (m.tier === "S") famMap[fk].sCount += 1;
       famMap[fk].models.push({ ...m, providerId, providerName: name, cnDirect, isKeyless, rpmLimit });
     }
-    return { providerId, name, cnDirect, isKeyless, regionLabel, portalUrl, rpmLimit, quotaNote, activeModels, filteredModels, estRemainingTokensLabel: estRemainingTokensLabel || "" };
+    return { providerId, name, cnDirect, isKeyless, quotaMode, regionLabel, portalUrl, rpmLimit, quotaNote, activeModels, filteredModels, estRemainingTokensLabel: estRemainingTokensLabel || "", dailyLimit: Number(dailyLimit || 0) };
   });
   const families = Object.values(famMap)
     .map((f) => ({ family: f.family, familyLabel: f.familyLabel, familyDesc: f.familyDesc, platformCount: f.pids.size, sCount: f.sCount, models: f.models }))
@@ -243,8 +244,10 @@ function renderPlatformCardHtml({ pl, display }) {
   const body = lanes.length
     ? `<div class="ts-lanes">${lanes.join("")}</div>`
     : `<div class="ts-lane ts-lane-B"><div class="ts-lane-head"><span>仅 B 级兜底</span><span>${(pl.filteredModels || []).length} 款</span></div></div>`;
-  const tokTag = pl.estRemainingTokensLabel ? `<span class="ts-tag ts-tag-rpm">${esc(pl.estRemainingTokensLabel)}</span>` : "";
-  return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}${tokTag}<span class="ts-tag ts-tag-rpm">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${body}</article>`;
+  const quotaTag = pl.quotaMode === "tokens"
+    ? (pl.estRemainingTokensLabel ? `<span class="ts-tag ts-tag-rpm">${esc(pl.estRemainingTokensLabel)}</span>` : "")
+    : (pl.dailyLimit ? `<span class="ts-tag ts-tag-rpm">${pl.dailyLimit.toLocaleString("en-US")} 次/日</span>` : "");
+  return `<article class="ts-pcard ${cls}"><div class="ts-phead"><div class="ts-ptitle"><strong>${esc(pl.name)}</strong>${rTag}${quotaTag}<span class="ts-tag ts-tag-rpm">${pl.rpmLimit || 0} RPM</span></div>${portal}</div>${body}</article>`;
 }
 
 let renderSeq = 0;
@@ -256,14 +259,15 @@ function renderCatalog(isInitial = false) {
   const sum = cat.summary || {};
 
   $("tsSnapshotTime").textContent = (cat.generatedAt || "").replace("T", " ").slice(0, 19);
-  const totalQuotaLbl = sum.estDailyTokensLabel || sum.estRemainingTokensLabel || "—";
-  if ($("tsTopQuota")) $("tsTopQuota").textContent = `总免费额度 ${totalQuotaLbl}`;
+  const tokLbl = sum.tokenPoolRemainingLabel || "0 Tok";
+  const callDailyFmt = Number(sum.callPoolDaily || 0).toLocaleString("en-US");
+  if ($("tsTopQuota")) $("tsTopQuota").textContent = `总免费：${tokLbl} + ${callDailyFmt} 次/日`;
 
   if (!isInitial || !$("tsKpiGrid").children.length) {
     $("tsKpiGrid").innerHTML = `
-      <div class="ts-kpi k-gold"><div class="ts-kpi-lbl">总免费额度</div><div class="ts-kpi-val">${esc(totalQuotaLbl)}</div><div class="ts-kpi-sub">${sum.platformCount || 0} 家免费平台（国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0}）</div></div>
-      <div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>
-      <div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族 / 免 Key</div><div class="ts-kpi-val">${(cat.families || []).length} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">OpenAI / Anthropic / MCP 零依赖直连</div></div>
+      <div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token 免费池（按量）</div><div class="ts-kpi-val">${esc(tokLbl)}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按 Token 计额平台</div></div>
+      <div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${esc(sum.callPoolEstRemainingTokensLabel || "—")}</div></div>
+      <div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 旗舰 ${sum.sTierModelCount || 0} · A 主力 ${sum.aTierModelCount || 0} · ${sum.platformCount || 0} 家平台</div></div>
       <div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>
     `;
   }
