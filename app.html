@@ -2570,6 +2570,11 @@
               <span class="kpi-value"><span class="odo" id="odoLiveCount">0</span><span class="kpi-unit">家</span></span>
             </div>
             <div class="kpi-item">
+              <span class="kpi-label">今日约剩免费 Token</span>
+              <span class="kpi-value num" id="kpiEstTokens" style="color:var(--brand);" title="基于官方单模型赠额与本机实测均耗动态折算">—</span>
+              <span class="kpi-sub-hint" id="kpiEstTokensBasis">按实测均耗动态折算</span>
+            </div>
+            <div class="kpi-item">
               <span class="kpi-label">今日剩余免费调用</span>
               <span class="kpi-value"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次</span></span>
               <span class="kpi-sub-hint" id="kpiUsageSub">今日已调用 0 次</span>
@@ -3601,6 +3606,15 @@
       return a.effectiveStatus === "healthy" || a.effectiveStatus === "untested";
     }
 
+    function formatTokensZh(n) {
+      const v = Math.max(0, Number(n || 0));
+      if (v >= 100000000) return `${(v / 100000000).toFixed(2).replace(/\.?0+$/, "")}亿`;
+      if (v >= 100000) return `${Math.round(v / 10000).toLocaleString("en-US")}万`;
+      if (v >= 10000) return `${(v / 10000).toFixed(1).replace(/\.0$/, "")}万`;
+      if (v >= 1000) return `${(v / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+      return String(Math.round(v));
+    }
+
     function renderAll(triggerCascade = false) {
       const d = state.data;
       if (!d) return;
@@ -3608,6 +3622,7 @@
       const live = accs.filter(isAccountAvailable);
       const unavail = accs.filter((a) => !isAccountAvailable(a));
       const freeCap = live.reduce((s, a) => s + Number(a.remainingToday || 0), 0);
+      const liveEstTokens = live.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
 
       $("navLiveBadge").textContent = String(live.length);
       $("mastTitle").textContent = live.length > 0
@@ -3621,9 +3636,17 @@
       setOdometer($("odoLiveCount"), live.length);
       setOdometer($("odoFreeCap"), freeCap);
       const sum = d.summary || {};
-      const tokK = sum.tokensToday ? `${(Number(sum.tokensToday) / 1000).toFixed(1)}k Tok` : "0 Tok";
+      const avgTpc = Number(sum.avgTokensPerCall || 2000);
+      if ($("kpiEstTokens")) {
+        $("kpiEstTokens").textContent = liveEstTokens > 0 ? `≈ ${formatTokensZh(liveEstTokens)} Tok` : "0 Tok";
+        $("kpiEstTokens").title = `基于官方单模型/日赠额 + 本机实测均耗 ${(avgTpc / 1000).toFixed(1)}K Tok/次动态折算`;
+      }
+      if ($("kpiEstTokensBasis")) {
+        $("kpiEstTokensBasis").textContent = `均耗 ${(avgTpc / 1000).toFixed(1)}K/次折算 · 悬停卡片看明细`;
+      }
+      const tokLabel = sum.tokensToday ? `${formatTokensZh(sum.tokensToday)} Tok` : "0 Tok";
       if ($("kpiUsageSub")) {
-        $("kpiUsageSub").textContent = `今日已调用 ${sum.callsToday || 0} 次 · ${tokK} · 0 元消耗`;
+        $("kpiUsageSub").textContent = `今日已调用 ${sum.callsToday || 0} 次 · ${tokLabel} · 0 元消耗`;
       }
 
       const btnRef = $("btnRefreshAllBalances");
@@ -3732,7 +3755,7 @@
           <div class="mc-kpi-cell">
             <span class="mc-kpi-lbl">在线免费平台</span>
             <span class="mc-kpi-val">${sum.healthyPlatformCount || 0}<span class="kpi-unit"> / ${sum.platformCount || 0} 家</span></span>
-            <span class="mc-kpi-sub">国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0} · 免Key ${sum.keylessPlatformCount || 0}</span>
+            <span class="mc-kpi-sub">约剩 ${esc(sum.estRemainingTokensLabel || "—")} · 国内 ${sum.cnPlatformCount || 0} / 海外 ${sum.globalPlatformCount || 0}</span>
           </div>
           <div class="mc-kpi-cell">
             <span class="mc-kpi-lbl"><span class="tier-dot-S"></span>S 级旗舰</span>
@@ -3947,7 +3970,7 @@
                 </div>
                 <div class="mc-quota-bar">
                   <div class="mc-qtrack"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
-                  <span>余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit}${pl.rpmLimit ? ` · ${pl.rpmLimit} RPM` : ""}</span>
+                  <span title="${esc(pl.tokenBasis || "")}">${pl.estRemainingTokensLabel ? `<strong style="color:var(--brand);">${esc(pl.estRemainingTokensLabel)}</strong> · ` : ""}余 <strong>${pl.remainingToday}</strong>/${pl.dailyLimit}${pl.rpmLimit ? ` · ${pl.rpmLimit} RPM` : ""}</span>
                 </div>
                 ${lanesHtml}
                 ${errHint}
@@ -3984,7 +4007,8 @@
                         <td style="white-space:nowrap;"><strong>${esc(pl.name)}</strong></td>
                         <td style="white-space:nowrap;"><div style="display:flex;gap:5px;align-items:center;">${reg}${st}</div></td>
                         <td>
-                          <div style="font-weight:650;font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit}</div>
+                          ${pl.estRemainingTokensLabel ? `<div style="font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;" title="${esc(pl.tokenBasis || "")}">${esc(pl.estRemainingTokensLabel)}</div>` : ""}
+                          <div style="font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;">${pl.remainingToday} / ${pl.dailyLimit} 次</div>
                           <div class="mc-qtrack" style="margin:4px 0;"><div class="mc-qfill ${qCls}" style="width:${pct}%;"></div></div>
                           <div style="font-size:11px;color:var(--ink-3);">${pl.rpmLimit || 0} RPM</div>
                         </td>
@@ -4121,16 +4145,16 @@
       const latBadgeCls = !isLive ? "badge-warn" : (lat > 3500 ? "badge-warn" : "badge-good");
       const routeSpec = `${a.providerId}::${a.defaultModel}`;
 
-      // Accurate real-time headline (never stale cached counts vs live remainingToday)
-      const headline = isLive
-        ? `今日余 ${a.remainingToday} / ${a.dailyLimit} 次`
-        : (bal.headline || "暂不可用");
-      const rawBalHint = String(bal.headline || "");
+      // Accurate real-time headline: intuitive Token count first + live call count
+      const hasTok = isLive && Boolean(a.estRemainingTokensLabel);
+      const headline = hasTok
+        ? a.estRemainingTokensLabel
+        : (isLive ? `今日余 ${a.remainingToday} / ${a.dailyLimit} 次` : (bal.headline || "暂不可用"));
       let subHint = "";
       if (!isLive) {
         subHint = String(bal.detail || a.lastError || "").slice(0, 88);
-      } else if (/(¥|\$|万\s*Tok|券|Neurons|每月|赠金|免费层)/i.test(rawBalHint)) {
-        subHint = rawBalHint.replace(/\s*·\s*\d+ms\s*$/, "");
+      } else if (hasTok) {
+        subHint = `余 ${a.remainingToday}/${a.dailyLimit} 次${a.usedToday ? ` · 已用 ${a.usedToday}` : ""}`;
       } else if (a.usedToday) {
         subHint = `今日已调用 ${a.usedToday} 次`;
       }
@@ -4157,7 +4181,7 @@
             ${a.rpmLimit ? `<span class="mini-tag num">${a.rpmLimit} RPM</span>` : ""}
           </div>
 
-          <div class="balance-box">
+          <div class="balance-box" title="${esc(a.tokenBasis || "")}">
             <div class="balance-main">
               <span class="num">${esc(headline)}</span>
               ${subHint ? `<span style="font-size:11.5px;font-weight:500;color:var(--ink-3);">${esc(subHint)}</span>` : ""}
@@ -6547,6 +6571,7 @@ Model   : ${model}
           .replace(/Homepage=https?:\/\/\S+\s*/gi, "")
           .trim() || e.title;
         const extraTags = [
+          e.estTokensLabel ? `<span class="badge badge-good" title="${esc(e.estTokensBasis || "估算 Token 额度")}">${esc(e.estTokensLabel)}</span>` : "",
           `<span class="badge badge-soft">${Number(e.score || 0)}分</span>`,
           e.aiVerified ? `<span class="badge badge-brand">AI验真</span>` : "",
           e.endpointAlive === true ? `<span class="badge badge-good">接口存活</span>` : "",

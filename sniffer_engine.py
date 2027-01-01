@@ -433,11 +433,20 @@ def record_event(
     ai_verified: bool = False,
     endpoint_alive: bool | None = None,
     models: list[str] | None = None,
+    est_tokens: int = 0,
+    est_tokens_label: str = "",
+    est_tokens_basis: str = "",
     dedup_key: str = "",
     notify_desktop: bool = False,
 ) -> dict[str, Any] | None:
     """Persist a deduplicated sniff finding, broadcast via SSE, and optionally pop macOS alert."""
     dkey = dedup_key or f"{kind}:{provider_id}:{model_id}:{url}"[:160]
+    if not est_tokens_label:
+        est_cat = "editor" if (kind == "editor_quota" or track == "editor") else "api"
+        est_info = pool_store.estimate_tokens_from_text(f"{title} {summary}", category=est_cat)
+        est_tokens = int(est_tokens or est_info["estTokens"])
+        est_tokens_label = est_info["estTokensLabel"]
+        est_tokens_basis = est_tokens_basis or est_info["estTokensBasis"]
     with _STATE_LOCK:
         doc = _load_events_doc()
         # Dedup against existing persisted items (avoid duplicate cards across restarts)
@@ -468,6 +477,9 @@ def record_event(
             "aiVerified": bool(ai_verified),
             "endpointAlive": endpoint_alive,
             "models": list(models or [])[:8],
+            "estTokens": int(est_tokens or 0),
+            "estTokensLabel": str(est_tokens_label or "")[:32],
+            "estTokensBasis": str(est_tokens_basis or "")[:80],
             "read": False,
             "status": "new",  # new | saved | dismissed | activated
         }
@@ -1264,7 +1276,7 @@ def _ai_extract_community_leads(candidates: list[dict[str, Any]]) -> dict[int, d
         "严格拒绝：普通软件 bug 修复更新、纯讨论帖、付费广告、盗号/拼车/破解 Key、逆向抓包/反代工具（如 *2api / 无限续杯）、纯本地部署教程、或明确要绑卡付费才能用的项目。\n"
         "只输出合法 JSON 对象：{\"leads\": [{\"index\": 0, \"isRealFreeApi\": true/false, \"category\": \"api或editor\", \"providerName\": \"平台或编辑器名\", "
         "\"officialUrl\": \"官方链接或原链\", \"baseUrl\": \"仅限api类且正文提及/v1地址否则空字符串\", \"quotaSummary\": \"25字内中文额度摘要\", "
-        "\"models\": [\"代表模型\"], \"noCard\": true/false, \"cnDirect\": true/false, \"confidence\": 0-100, \"reason\": \"15字内判定理由\"}]}。"
+        "\"estTokensLabel\": \"换算后的直观Token量如≈250万 Tok或空字符串\", \"models\": [\"代表模型\"], \"noCard\": true/false, \"cnDirect\": true/false, \"confidence\": 0-100, \"reason\": \"15字内判定理由\"}]}。"
     )
     user_prompt = "待审查线索：\n" + json.dumps(compact, ensure_ascii=False)
     try:
@@ -1425,6 +1437,7 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
                 mods = [str(m).strip() for m in (ai.get("models") or []) if str(m).strip()][:6]
                 cn_dir = bool(ai.get("cnDirect")) or item.get("region") == "cn"
                 no_card = bool(ai.get("noCard", True))
+                ai_tok_lbl = str(ai.get("estTokensLabel") or "").strip()
                 final_score = max(55, min(98, conf))
                 ai_ok = True
             else:
@@ -1437,6 +1450,7 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
                 mods = []
                 cn_dir = item.get("region") == "cn"
                 no_card = True
+                ai_tok_lbl = ""
                 final_score = int(item["heuristicScore"])
                 ai_ok = False
 
@@ -1468,6 +1482,7 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
                 ai_verified=ai_ok,
                 endpoint_alive=ep_alive,
                 models=mods,
+                est_tokens_label=ai_tok_lbl,
                 dedup_key=f"comm:{item['uid']}",
                 notify_desktop=True,
             )
@@ -1717,6 +1732,7 @@ def run_editor_track(*, force: bool = False, use_ai: bool | None = None) -> dict
                 mods = [str(m).strip() for m in (ai.get("models") or []) if str(m).strip()][:6]
                 no_card = bool(ai.get("noCard", True))
                 cn_dir = bool(ai.get("cnDirect", False))
+                ai_tok_lbl = str(ai.get("estTokensLabel") or "").strip()
                 final_score = max(60, min(98, conf))
                 ai_ok = True
             else:
@@ -1726,6 +1742,7 @@ def run_editor_track(*, force: bool = False, use_ai: bool | None = None) -> dict
                 mods = []
                 no_card = True
                 cn_dir = False
+                ai_tok_lbl = ""
                 final_score = int(item["heuristicScore"])
                 ai_ok = False
 
@@ -1746,6 +1763,7 @@ def run_editor_track(*, force: bool = False, use_ai: bool | None = None) -> dict
                 ai_verified=ai_ok,
                 endpoint_alive=None,
                 models=mods,
+                est_tokens_label=ai_tok_lbl,
                 dedup_key=item["uid"],
                 notify_desktop=True,
             )
@@ -1861,6 +1879,20 @@ def get_sniffer_status(*, include_dismissed: bool = False, limit: int = 60) -> d
     items = list(reversed(doc.get("items") or []))
     if not include_dismissed:
         items = [e for e in items if e.get("status") != "dismissed"]
+    enriched_items: list[dict[str, Any]] = []
+    for e in items[: max(1, min(150, int(limit or 60)))]:
+        row = dict(e)
+        eligible = bool(row.get("aiVerified")) or row.get("kind") in (
+            "editor_quota", "new_provider", "model_enrolled", "keyless_enrolled", "new_model"
+        ) or int(row.get("score") or 0) >= 75
+        if eligible and not row.get("estTokensLabel"):
+            est_cat = "editor" if (row.get("kind") == "editor_quota" or row.get("track") == "editor") else "api"
+            est = pool_store.estimate_tokens_from_text(f"{row.get('title', '')} {row.get('summary', '')}", category=est_cat)
+            if est["estTokensLabel"]:
+                row["estTokens"] = est["estTokens"]
+                row["estTokensLabel"] = est["estTokensLabel"]
+                row["estTokensBasis"] = est["estTokensBasis"]
+        enriched_items.append(row)
 
     src_map = st.get("sources") or {}
     sources_out: list[dict[str, Any]] = []
@@ -1917,7 +1949,7 @@ def get_sniffer_status(*, include_dismissed: bool = False, limit: int = 60) -> d
         "seq": int(doc.get("seq") or 0),
         "summary": get_sniffer_summary(),
         "sources": sources_out,
-        "events": items[: max(1, min(150, int(limit or 60)))],
+        "events": enriched_items,
     }
 
 

@@ -1365,7 +1365,175 @@ def save_pool_raw(data: dict[str, Any]) -> None:
             _POOL_CACHE = None
 
 
-def sanitize_account_for_ui(acc: dict[str, Any]) -> dict[str, Any]:
+def format_tokens_zh(tokens: int | float) -> str:
+    """Format a token count into compact, intuitive Chinese units (e.g. 5,670万 / 417万 / 1.2亿 / 2.5万 / 8.5K)."""
+    n = max(0.0, float(tokens or 0.0))
+    if n >= 100_000_000:
+        val = n / 100_000_000.0
+        txt = f"{val:.2f}".rstrip("0").rstrip(".")
+        return f"{txt}亿"
+    if n >= 100_000:
+        return f"{int(round(n / 10_000.0)):,}万"
+    if n >= 10_000:
+        val = n / 10_000.0
+        txt = f"{val:.1f}".rstrip("0").rstrip(".")
+        return f"{txt}万"
+    if n >= 1_000:
+        val = n / 1_000.0
+        txt = f"{val:.1f}".rstrip("0").rstrip(".")
+        return f"{txt}K"
+    return str(int(round(n)))
+
+
+def _compute_avg_tokens_per_call(accounts: list[dict[str, Any]]) -> int:
+    """Compute realistic average tokens/call from live pool telemetry (clamped 1,500–4,000, default 2,000)."""
+    calls_today = sum(int(a.get("usedToday") or 0) for a in accounts)
+    toks_today = sum(int(a.get("tokensToday") or 0) for a in accounts)
+    if calls_today >= 20 and toks_today > 0:
+        return max(1500, min(4000, int(round(toks_today / calls_today))))
+    tot_ok = sum(int(a.get("totalSuccess") or 0) for a in accounts)
+    tot_toks = sum(int(a.get("totalTokens") or 0) for a in accounts)
+    if tot_ok >= 20 and tot_toks > 0:
+        return max(1500, min(4000, int(round(tot_toks / tot_ok))))
+    return 2000
+
+
+def estimate_account_tokens(acc: dict[str, Any], avg_tokens_per_call: int = 2000) -> dict[str, Any]:
+    """Estimate total & remaining free tokens for one account with transparent basis."""
+    pid = str(acc.get("providerId") or "").strip().lower()
+    daily_lim = max(0, int(acc.get("dailyLimit") or 0))
+    used_today = max(0, int(acc.get("usedToday") or 0))
+    rem_today = max(0, daily_lim - used_today)
+    toks_today = max(0, int(acc.get("tokensToday") or 0))
+    tot_toks = max(0, int(acc.get("totalTokens") or 0))
+    n_models = max(1, len(acc.get("models") or []))
+    bal = acc.get("balanceInfo") if isinstance(acc.get("balanceInfo"), dict) else {}
+    bal_head = str(bal.get("headline") or "")
+    avg_tpc = max(1500, min(4000, int(avg_tokens_per_call or 2000)))
+
+    exact = False
+    if pid in ("dashscope", "volcengine-ark", "tencent-tokenhub"):
+        per_model = 1_000_000 if pid == "dashscope" else 500_000
+        unit_lbl = "100万" if pid == "dashscope" else "50万"
+        grant_total = n_models * per_model
+        if tot_toks < grant_total:
+            est_daily = grant_total
+            est_rem = max(0, grant_total - tot_toks)
+            basis = f"官方送 {unit_lbl}/模型 × {n_models} 模型（已扣本机记录）"
+            exact = True
+        else:
+            est_daily = daily_lim * avg_tpc
+            est_rem = rem_today * avg_tpc
+            basis = f"单模型 {unit_lbl} 赠额 · 今日按均耗 {avg_tpc / 1000:.1f}K/次折算"
+    elif pid == "vaaya":
+        est_daily = 200_000
+        est_rem = max(0, est_daily - toks_today) if toks_today > 0 else int(round(est_daily * (rem_today / max(1, daily_lim))))
+        basis = "官方每日 20万 Token 免费额"
+        exact = True
+    elif pid == "longcat":
+        est_daily = 500_000
+        est_rem = max(0, est_daily - toks_today) if toks_today < est_daily else rem_today * avg_tpc
+        basis = "美团实名免费日额约 50万 Tok（已扣今日实耗）"
+    elif pid == "cloudflare-workers-ai":
+        est_daily = 300_000
+        est_rem = int(round(est_daily * (rem_today / max(1, daily_lim))))
+        basis = "每日 10K Neurons ≈ 30万 Tok"
+    elif pid == "siliconflow":
+        m_cny = re.search(r"[¥￥]\s*(\d+(?:\.\d+)?)", bal_head)
+        if m_cny:
+            cny = float(m_cny.group(1))
+            est_daily = int(round(cny * 500_000))
+            est_rem = max(0, est_daily - toks_today)
+            basis = f"¥{cny:g} 赠金按 ¥2/1M 折算（另含永久免费小模型）"
+        else:
+            est_daily = daily_lim * avg_tpc
+            est_rem = rem_today * avg_tpc
+            basis = f"按本机均耗 {avg_tpc / 1000:.1f}K Tok/次折算"
+    else:
+        est_daily = daily_lim * avg_tpc
+        est_rem = rem_today * avg_tpc
+        basis = f"按本机均耗 {avg_tpc / 1000:.1f}K Tok/次折算"
+
+    prefix = "" if exact else "≈ "
+    return {
+        "estDailyTokens": int(est_daily),
+        "estRemainingTokens": int(est_rem),
+        "estDailyTokensLabel": f"{prefix}{format_tokens_zh(est_daily)} Tok",
+        "estRemainingTokensLabel": f"{prefix}{format_tokens_zh(est_rem)} Tok",
+        "tokenBasis": basis,
+        "tokenExact": exact,
+    }
+
+
+def estimate_tokens_from_text(text: str, *, category: str = "api") -> dict[str, Any]:
+    """Parse explicit tokens / USD / CNY credits / request counts from free-offer copy into an intuitive token estimate."""
+    raw = str(text or "")
+    if not raw:
+        return {"estTokens": 0, "estTokensLabel": "", "estTokensBasis": ""}
+
+    # 1. Explicit token amounts (CN or EN): e.g. 100万 token, 2亿 token, 500K tokens, 2M tokens
+    # Cap at 5亿 (500M) so historical stats like "1年消耗 978亿 token" are never misread as personal free quotas.
+    m_cn_tok = re.search(r"(\d+(?:\.\d+)?)\s*(亿|百万|千万|万)\s*(?:免费\s*)?(?:tokens?|tok\b|字)", raw, re.IGNORECASE)
+    if m_cn_tok:
+        val = float(m_cn_tok.group(1))
+        unit = m_cn_tok.group(2)
+        mult = {"亿": 1e8, "千万": 1e7, "百万": 1e6, "万": 1e4}[unit]
+        toks = int(round(val * mult))
+        if 10_000 <= toks <= 500_000_000:
+            return {"estTokens": toks, "estTokensLabel": f"{format_tokens_zh(toks)} Tok", "estTokensBasis": "原文直标 Token 额度"}
+
+    m_en_tok = re.search(r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*([kmb])?\s*(?:free\s+)?(?:tokens?|tok)\b", raw, re.IGNORECASE)
+    if m_en_tok:
+        val = float(m_en_tok.group(1).replace(",", ""))
+        u = (m_en_tok.group(2) or "").lower()
+        mult = {"k": 1e3, "m": 1e6, "b": 1e9}.get(u, 1.0)
+        toks = int(round(val * mult))
+        if 10_000 <= toks <= 500_000_000:
+            return {"estTokens": toks, "estTokensLabel": f"{format_tokens_zh(toks)} Tok", "estTokensBasis": "原文直标 Token 额度"}
+
+    has_grant_ctx = bool(re.search(r"(?:free|credit|bonus|grant|trial|quota|赠|免费|白嫖|体验金|代金券|额度|抵扣|送\s*\$|送\s*[¥￥]|\$\s*\d+[^,，。\n]{0,12}(?:免费|额度|credit|bonus|free|trial))", raw, re.IGNORECASE))
+
+    # 2. Explicit USD credits: e.g. $5 free credits, $1,250 额度 (blended $2 / 1M Tok -> $1 ≈ 50万 Tok)
+    for m_usd in re.finditer(r"(?:\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)|(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:usd|美金|美元))", raw, re.IGNORECASE):
+        tail = raw[m_usd.end(): m_usd.end() + 14]
+        if re.match(r"\s*(?:/\s*(?:mo|month|yr|year|m|月|年)|per\s+month|月付|年付)", tail, re.IGNORECASE):
+            continue
+        usd = float((m_usd.group(1) or m_usd.group(2) or "0").replace(",", ""))
+        if has_grant_ctx and 0.5 <= usd <= 2000:
+            toks = int(round(usd * 500_000))
+            return {"estTokens": toks, "estTokensLabel": f"≈ {format_tokens_zh(toks)} Tok", "estTokensBasis": f"${usd:g} 额度按 $2/1M 折算"}
+
+    # 3. Explicit CNY credits: e.g. 赠 ¥16, 送 20元体验金 (reject retail/VPS prices like ¥35/月, 原价¥48)
+    for m_cny in re.finditer(r"(?:[¥￥]\s*(\d+(?:,\d{3})*(?:\.\d+)?)|(\d+(?:,\d{3})*(?:\.\d+)?)\s*元(?:\s*(?:体验金|代金券|赠金|额度|余额)))", raw, re.IGNORECASE):
+        head = raw[max(0, m_cny.start() - 12): m_cny.start()]
+        tail = raw[m_cny.end(): m_cny.end() + 14]
+        if re.search(r"(?:原价|售价|买断|价格|收费|拼车|发车|月付|季付|年付)", head + tail):
+            continue
+        if re.match(r"\s*(?:/\s*(?:月|年|季)|一?个月)", tail):
+            continue
+        cny = float((m_cny.group(1) or m_cny.group(2) or "0").replace(",", ""))
+        if has_grant_ctx and 1.0 <= cny <= 500:
+            toks = int(round(cny * 500_000))
+            return {"estTokens": toks, "estTokensLabel": f"≈ {format_tokens_zh(toks)} Tok", "estTokensBasis": f"¥{cny:g} 按 ¥2/1M 折算"}
+
+    # 4. Explicit request / credit / completion counts (editors: ~15K Tok/req; API: ~2K Tok/req)
+    m_req = re.search(
+        r"(\d+(?:,\d{3})*)\s*(?:次(?:\s*/\s*(?:天|日|月))?|(?:free|fast|premium|bonus)?\s*(?:requests?|rpd|credits?|completions?|calls?))",
+        raw,
+        re.IGNORECASE,
+    )
+    if m_req:
+        cnt = int(m_req.group(1).replace(",", ""))
+        if 10 <= cnt <= 200_000:
+            per_req = 15_000 if category == "editor" else 2_000
+            toks = cnt * per_req
+            note = f"{cnt:,} 次按编码均耗 {per_req // 1000}K/次估算" if category == "editor" else f"{cnt:,} 次按均耗 {per_req // 1000}K/次估算"
+            return {"estTokens": toks, "estTokensLabel": f"≈ {format_tokens_zh(toks)} Tok", "estTokensBasis": note}
+
+    return {"estTokens": 0, "estTokensLabel": "", "estTokensBasis": ""}
+
+
+def sanitize_account_for_ui(acc: dict[str, Any], *, avg_tokens_per_call: int = 2000) -> dict[str, Any]:
     """Return UI-safe view of an account (NEVER includes plaintext apiKey)."""
     now_ts = time.time()
     cd_rem = max(0, int(float(acc.get("cooldownUntil") or 0.0) - now_ts))
@@ -1414,6 +1582,7 @@ def sanitize_account_for_ui(acc: dict[str, Any]) -> dict[str, Any]:
         {"id": m, **model_quality.classify_model(m, provider_id=acc.get("providerId") or "", blocked_patterns=b_pats)}
         for m in (acc.get("models") or [])
     ]
+    out.update(estimate_account_tokens(acc, avg_tokens_per_call=avg_tokens_per_call))
     return out
 
 
@@ -1463,7 +1632,9 @@ def record_paid_spend(tokens: int, est_cny_per_1m: float) -> float:
 
 def list_accounts_ui() -> list[dict[str, Any]]:
     data = load_pool_raw()
-    return [sanitize_account_for_ui(a) for a in data["accounts"]]
+    accs = data["accounts"]
+    avg_tpc = _compute_avg_tokens_per_call(accs)
+    return [sanitize_account_for_ui(a, avg_tokens_per_call=avg_tpc) for a in accs]
 
 
 def get_account_secret(account_id: str) -> dict[str, Any] | None:
@@ -1867,6 +2038,15 @@ def read_request_logs(limit: int = 120) -> list[dict[str, Any]]:
         return []
 
 
+def _is_account_live_free(a: dict[str, Any]) -> bool:
+    if not a.get("enabled"):
+        return False
+    bal = a.get("balanceInfo") if isinstance(a.get("balanceInfo"), dict) else {}
+    if bal.get("checked"):
+        return bool(bal.get("isFreeAvailable"))
+    return str(a.get("effectiveStatus") or "") in ("healthy", "untested")
+
+
 def compute_pool_summary() -> dict[str, Any]:
     accs = list_accounts_ui()
     total = len(accs)
@@ -1879,6 +2059,10 @@ def compute_pool_summary() -> dict[str, Any]:
     tokens_today = sum(int(a.get("tokensToday") or 0) for a in accs)
     daily_capacity = sum(int(a.get("dailyLimit") or 0) for a in accs if a["enabled"] and a["inPool"])
     remaining_capacity = sum(int(a.get("remainingToday") or 0) for a in accs if a["enabled"] and a["inPool"])
+    live_free = [a for a in accs if _is_account_live_free(a)]
+    est_daily_tokens = sum(int(a.get("estDailyTokens") or 0) for a in live_free)
+    est_remaining_tokens = sum(int(a.get("estRemainingTokens") or 0) for a in live_free)
+    avg_tpc = _compute_avg_tokens_per_call(accs)
     providers_covered = len({a["providerId"] for a in accs if a["enabled"]})
     return {
         "totalAccounts": total,
@@ -1893,6 +2077,11 @@ def compute_pool_summary() -> dict[str, Any]:
         "dailyCapacity": daily_capacity,
         "remainingCapacity": remaining_capacity,
         "remainingPct": round((remaining_capacity / daily_capacity) * 100, 1) if daily_capacity > 0 else 0.0,
+        "avgTokensPerCall": avg_tpc,
+        "estDailyTokens": est_daily_tokens,
+        "estRemainingTokens": est_remaining_tokens,
+        "estDailyTokensLabel": f"≈ {format_tokens_zh(est_daily_tokens)} Tok",
+        "estRemainingTokensLabel": f"≈ {format_tokens_zh(est_remaining_tokens)} Tok",
     }
 
 
@@ -2309,6 +2498,10 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
             "dailyLimit": daily_lim,
             "remainingToday": rem_today,
             "remainingPct": pct_rem,
+            "estDailyTokens": int(a.get("estDailyTokens") or 0),
+            "estRemainingTokens": int(a.get("estRemainingTokens") or 0),
+            "estRemainingTokensLabel": str(a.get("estRemainingTokensLabel") or ""),
+            "tokenBasis": str(a.get("tokenBasis") or ""),
             "rpmLimit": rpm_lim,
             "quotaNote": str(preset.get("quotaNote") or ""),
             "lastError": str(a.get("lastError") or "")[:140] if eff_status != "healthy" else "",
@@ -2376,9 +2569,13 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
         for pid, reason in RETIRED_FREE_PROVIDER_REASONS.items()
     ]
 
+    healthy_plats = [p for p in platforms if p["healthy"]]
+    cat_tok_src = healthy_plats if healthy_plats else platforms
+    cat_est_daily_tok = sum(int(p.get("estDailyTokens") or 0) for p in cat_tok_src)
+    cat_est_rem_tok = sum(int(p.get("estRemainingTokens") or 0) for p in cat_tok_src)
     summary = {
         "platformCount": len(platforms),
-        "healthyPlatformCount": sum(1 for p in platforms if p["healthy"]),
+        "healthyPlatformCount": len(healthy_plats),
         "cnPlatformCount": sum(1 for p in platforms if p["cnDirect"]),
         "globalPlatformCount": sum(1 for p in platforms if not p["cnDirect"]),
         "keylessPlatformCount": sum(1 for p in platforms if p["isKeyless"]),
@@ -2391,6 +2588,10 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
         "filteredModelCount": filtered_count,
         "unclaimedPresetCount": len(unclaimed_presets),
         "retiredPlatformCount": len(retired_providers),
+        "estDailyTokens": cat_est_daily_tok,
+        "estRemainingTokens": cat_est_rem_tok,
+        "estDailyTokensLabel": f"≈ {format_tokens_zh(cat_est_daily_tok)} Tok",
+        "estRemainingTokensLabel": f"≈ {format_tokens_zh(cat_est_rem_tok)} Tok",
     }
 
     out: dict[str, Any] = {
@@ -2407,10 +2608,10 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
     if include_markdown:
         lines = [
             f"# 算力泉 TokenSpring · 免费平台与模型全景清单",
-            f"> 当前质量门槛：`{min_tier}` 级及以上 ｜ 已接入免费平台：**{summary['platformCount']} 家**（健康 **{summary['healthyPlatformCount']}** 家，国内直连 **{summary['cnPlatformCount']}** 家）｜ 可用高质量免费模型：**{summary['activeModelCount']} 个**（S 级 **{s_count}** / A 级 **{a_count}**）",
+            f"> 当前质量门槛：`{min_tier}` 级及以上 ｜ 已接入免费平台：**{summary['platformCount']} 家**（健康 **{summary['healthyPlatformCount']}** 家，国内直连 **{summary['cnPlatformCount']}** 家）｜ 预计可调免费 Token：**{summary['estRemainingTokensLabel']}** ｜ 可用高质量免费模型：**{summary['activeModelCount']} 个**（S 级 **{s_count}** / A 级 **{a_count}**）",
             "",
-            "| 平台 | 线路 | 状态 | 剩余/日额度 | 可用免费模型（★为首选） |",
-            "|------|------|------|-------------|--------------------------|",
+            "| 平台 | 线路 | 状态 | 约剩免费 Token / 调用额度 | 可用免费模型（★为首选） |",
+            "|------|------|------|---------------------------|--------------------------|",
         ]
         for pl in platforms:
             st = "健康" if pl["healthy"] else ("冷却/待检" if pl["status"] in ("cooldown", "untested") else "暂不可用")
@@ -2422,7 +2623,8 @@ def build_free_model_catalog(*, include_markdown: bool = False) -> dict[str, Any
                 )
             else:
                 m_str = f"（仅 B 级兜底：{len(pl['filteredModels'])} 个）"
-            lines.append(f"| **{pl['name']}** | {reg} | {st} | {pl['remainingToday']}/{pl['dailyLimit']} ({pl['rpmLimit']} RPM) | {m_str} |")
+            tok_prefix = f"{pl['estRemainingTokensLabel']} · " if pl.get("estRemainingTokensLabel") else ""
+            lines.append(f"| **{pl['name']}** | {reg} | {st} | {tok_prefix}{pl['remainingToday']}/{pl['dailyLimit']} ({pl['rpmLimit']} RPM) | {m_str} |")
         if retired_providers:
             lines.extend([
                 "",

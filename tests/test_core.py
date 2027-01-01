@@ -1880,6 +1880,83 @@ class TokenSpringCoreTests(unittest.TestCase):
             pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
             pool_store.clear_caches()
 
+    def test_token_estimation_for_accounts_summary_and_sniffer_text(self) -> None:
+        # 1) Compact Chinese token formatter
+        self.assertEqual(pool_store.format_tokens_zh(850), "850")
+        self.assertEqual(pool_store.format_tokens_zh(8_500), "8.5K")
+        self.assertEqual(pool_store.format_tokens_zh(25_000), "2.5万")
+        self.assertEqual(pool_store.format_tokens_zh(4_170_000), "417万")
+        self.assertEqual(pool_store.format_tokens_zh(120_000_000), "1.2亿")
+
+        # 2) Account-level token estimation (official grants + daily limits + safe fallback)
+        ds = pool_store.estimate_account_tokens(
+            {"providerId": "dashscope", "models": ["qwen-a", "qwen-b", "qwen-c"], "dailyLimit": 2000, "usedToday": 10, "totalTokens": 500_000},
+            avg_tokens_per_call=2000,
+        )
+        self.assertEqual(ds["estDailyTokens"], 3_000_000)
+        self.assertEqual(ds["estRemainingTokens"], 2_500_000)
+        self.assertEqual(ds["estRemainingTokensLabel"], "250万 Tok")
+        self.assertTrue(ds["tokenExact"])
+
+        # DashScope fallback when historical totalTokens exceeds current listed models' raw grant
+        ds_hist = pool_store.estimate_account_tokens(
+            {"providerId": "dashscope", "models": ["qwen-a"], "dailyLimit": 2000, "usedToday": 10, "totalTokens": 6_000_000},
+            avg_tokens_per_call=2000,
+        )
+        self.assertEqual(ds_hist["estRemainingTokens"], 1990 * 2000)
+        self.assertFalse(ds_hist["tokenExact"])
+
+        va = pool_store.estimate_account_tokens(
+            {"providerId": "vaaya", "dailyLimit": 500, "usedToday": 0, "tokensToday": 40_000},
+            avg_tokens_per_call=2000,
+        )
+        self.assertEqual(va["estRemainingTokens"], 160_000)
+        self.assertEqual(va["estRemainingTokensLabel"], "16万 Tok")
+
+        ms = pool_store.estimate_account_tokens(
+            {"providerId": "modelscope", "dailyLimit": 2000, "usedToday": 100},
+            avg_tokens_per_call=2000,
+        )
+        self.assertEqual(ms["estRemainingTokens"], 3_800_000)
+        self.assertEqual(ms["estRemainingTokensLabel"], "≈ 380万 Tok")
+
+        # 3) Sniffer text -> Token estimator (CN/EN tokens, USD/CNY credits, editor vs API requests + noise guards)
+        self.assertEqual(pool_store.estimate_tokens_from_text("注册送 100万 token 免费体验")["estTokensLabel"], "100万 Tok")
+        self.assertEqual(pool_store.estimate_tokens_from_text("Free 500K tokens daily")["estTokensLabel"], "50万 Tok")
+        self.assertEqual(pool_store.estimate_tokens_from_text("New accounts get $5 free credits")["estTokensLabel"], "≈ 250万 Tok")
+        self.assertEqual(pool_store.estimate_tokens_from_text("白嫖 $1,250 额度！新账号免费")["estTokensLabel"], "≈ 6.25亿 Tok")
+        self.assertEqual(pool_store.estimate_tokens_from_text("新人领免费 ¥16 体验金")["estTokensLabel"], "≈ 800万 Tok")
+        self.assertEqual(pool_store.estimate_tokens_from_text("500 fast requests free per month", category="editor")["estTokensLabel"], "≈ 750万 Tok")
+        self.assertEqual(pool_store.estimate_tokens_from_text("1,000 requests/day free", category="api")["estTokensLabel"], "≈ 200万 Tok")
+        # Guard against retail/VPS prices & astronomical historical stats
+        self.assertEqual(pool_store.estimate_tokens_from_text("COX家宽发车 ¥35/月 拼车")["estTokensLabel"], "")
+        self.assertEqual(pool_store.estimate_tokens_from_text("iOS 应用原价 ¥48 限免")["estTokensLabel"], "")
+        self.assertEqual(pool_store.estimate_tokens_from_text("开源产品 1 年消耗 978 亿 token")["estTokensLabel"], "")
+
+        # 4) sniffer_engine.record_event auto-populates estTokensLabel from summary/title
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.clear_caches()
+                ev = sniffer_engine.record_event(
+                    kind="editor_quota",
+                    track="editor",
+                    source_id="editor_test",
+                    source_name="Test Editor",
+                    title="Test IDE Free Plan",
+                    summary="Monthly 500 fast requests included free",
+                    score=85,
+                    dedup_key="test:tok:1",
+                )
+                self.assertIsNotNone(ev)
+                self.assertEqual(ev["estTokensLabel"], "≈ 750万 Tok")
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+            pool_store.clear_caches()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -125,6 +125,7 @@ for pl in raw.get("platforms") or []:
         pl["quotaNote"],
         [pack_model(m) for m in active],
         [pack_model(m) for m in (pl.get("filteredModels") or []) if m.get("tier") == "B"],
+        pl.get("estRemainingTokensLabel") or "",
     ])
 
 compact = {
@@ -172,8 +173,9 @@ function buildSsrFragments(meta) {
   const sum = meta.summary || {};
   const sc = meta.scenarioCounts || {};
   const timeStr = String(meta.generatedAt || "").replace("T", " ").slice(0, 19);
+  const tokSub = sum.estRemainingTokensLabel ? ` · 约 ${sum.estRemainingTokensLabel}` : "";
   const kpiHtml =
-    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内直连 ${sum.cnPlatformCount || 0} 家 · 海外与聚合 ${sum.globalPlatformCount || 0} 家</div></div>` +
+    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0}${tokSub}</div></div>` +
     `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>` +
     `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>` +
     `<div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
@@ -286,7 +288,7 @@ async function run() {
   process.stdout.write(`Imported Zero-Waterfall HTML (${imported.meta?.byteLength || totalBytes} bytes, 0 external OSS hops)\n`);
 
   const published = await mainApi(apiKey, `/publish/${project.id}`, "POST", {
-    releaseNotes: "算力泉 TokenSpring 升级：S/A/B 三级强对比分层图鉴、实时双轨免费 Token SSE 嗅探与精简高信噪比界面",
+    releaseNotes: "算力泉 TokenSpring 升级：直观免费 Token 折算显示、S/A/B 三级强对比分层图鉴、AI 编辑器与 API 实时嗅探",
   });
   const liveSub = published.data?.subdomain || project.subdomain || project.slug || TARGET_SUBDOMAIN;
   const liveOrigin = `https://${liveSub}.wodeapp.cn`;
