@@ -173,11 +173,11 @@ function buildSsrFragments(meta) {
   const sum = meta.summary || {};
   const sc = meta.scenarioCounts || {};
   const timeStr = String(meta.generatedAt || "").replace("T", " ").slice(0, 19);
-  const tokSub = sum.estRemainingTokensLabel ? ` · 约 ${sum.estRemainingTokensLabel}` : "";
+  const totalQuotaLbl = sum.estDailyTokensLabel || sum.estRemainingTokensLabel || "—";
   const kpiHtml =
-    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">已实测真免费平台</div><div class="ts-kpi-val">${sum.platformCount || 0} 家</div><div class="ts-kpi-sub">国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0}${tokSub}</div></div>` +
-    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">S / A 级可用免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>` +
-    `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族与免 Key 通道</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">支持 OpenAI / Anthropic / MCP 三协议接入</div></div>` +
+    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">总免费额度</div><div class="ts-kpi-val">${totalQuotaLbl}</div><div class="ts-kpi-sub">${sum.platformCount || 0} 家免费平台（国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0}）</div></div>` +
+    `<div class="ts-kpi k-emerald"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 级旗舰 ${sum.sTierModelCount || 0} 个 · A 级主力 ${sum.aTierModelCount || 0} 个</div></div>` +
+    `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">模型家族 / 免 Key</div><div class="ts-kpi-val">${meta.familyCount || 0} 系 / ${sum.keylessPlatformCount || 0} 路</div><div class="ts-kpi-sub">OpenAI / Anthropic / MCP 零依赖直连</div></div>` +
     `<div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
   const scenarios = [
     ["", "全部用途"],
@@ -189,7 +189,7 @@ function buildSsrFragments(meta) {
   const scHtml = scenarios
     .map(([id, name]) => `<button class="ts-sc${id === "" ? " active" : ""}" type="button" data-sc="${id}"><span class="ts-sc-dot"></span><span>${name}</span><span class="ts-sc-cnt">${sc[id] || 0}</span></button>`)
     .join("");
-  return { timeStr, kpiHtml, scHtml };
+  return { timeStr, totalQuotaLbl, kpiHtml, scHtml };
 }
 
 async function mainApi(apiKey, path, method = "GET", body = undefined) {
@@ -230,7 +230,7 @@ async function run() {
   const rawCss = readFileSync(resolve(webDir, "styles.css"), "utf8");
   const rawJs = readFileSync(resolve(webDir, "app.js"), "utf8");
   const { compactJson, meta } = buildCompactCatalogBundle();
-  const { timeStr, kpiHtml, scHtml } = buildSsrFragments(meta);
+  const { timeStr, totalQuotaLbl, kpiHtml, scHtml } = buildSsrFragments(meta);
 
   checkRuntimeStandards(rawHtml, "runtime-web/index.html");
   checkRuntimeStandards(rawCss, "runtime-web/styles.css");
@@ -242,6 +242,7 @@ async function run() {
   // Self-contained zero-waterfall HTML: zero external OSS requests, single valid <script> tag (zero CustomCode parse errors), instant 0ms first paint!
   const bundledHtml = rawHtml
     .replace('<link rel="stylesheet" href="./styles.css" />', `<style>${minCss}</style>`)
+    .replace("__INITIAL_TOTAL_QUOTA__", totalQuotaLbl)
     .replace("__INITIAL_TIME__", timeStr)
     .replace("__INITIAL_KPI_HTML__", kpiHtml)
     .replace("__INITIAL_SCENARIOS_HTML__", scHtml)

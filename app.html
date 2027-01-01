@@ -353,6 +353,72 @@
     .brand-link:hover .brand-mark {
       transform: translateY(-1px) scale(1.04);
     }
+    .topbar-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      justify-self: start;
+      min-width: 0;
+    }
+    .top-quota-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hover);
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-expo), border-color 0.2s ease;
+    }
+    .top-quota-pill:hover {
+      transform: translateY(-1px);
+      border-color: var(--brand);
+    }
+    @media (max-width: 1120px) {
+      .brand-en { display: none; }
+    }
+    @media (max-width: 920px) {
+      .top-quota-pill { display: none; }
+    }
+    .home-fold {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 12px 16px;
+      transition: border-color 0.2s ease;
+    }
+    .home-fold:hover { border-color: var(--border-hover); }
+    .home-fold > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      user-select: none;
+    }
+    .home-fold > summary::-webkit-details-marker { display: none; }
+    .home-fold-hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .home-fold[open] > summary {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
     .brand-mark .ring-outer,
     .brand-mark .ring-inner {
       transform-origin: 16px 21px;
@@ -2485,20 +2551,26 @@
   <!-- Sticky Top Floating Command Deck -->
   <div class="topbar-shell">
     <nav class="topbar" id="topbar" aria-label="主导航">
-      <a class="brand-link" id="brandHome" href="#home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
-            <circle class="ring-outer" cx="16" cy="21" r="9" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.7"/>
-            <circle class="ring-inner" cx="16" cy="21" r="5.2" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.8"/>
-            <path d="M16 5.5c2.8 4 4.9 7.2 4.9 9.9a4.9 4.9 0 1 1-9.8 0c0-2.7 2.1-5.9 4.9-9.9z" fill="currentColor"/>
-            <circle cx="16" cy="16" r="1.8" fill="var(--brand)"/>
-          </svg>
-        </span>
-        <span class="brand-wordmark">
-          <span class="brand-cn">算力泉</span>
-          <span class="brand-en">TokenSpring</span>
-        </span>
-      </a>
+      <div class="topbar-left">
+        <a class="brand-link" id="brandHome" href="#home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+              <circle class="ring-outer" cx="16" cy="21" r="9" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.7"/>
+              <circle class="ring-inner" cx="16" cy="21" r="5.2" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.8"/>
+              <path d="M16 5.5c2.8 4 4.9 7.2 4.9 9.9a4.9 4.9 0 1 1-9.8 0c0-2.7 2.1-5.9 4.9-9.9z" fill="currentColor"/>
+              <circle cx="16" cy="16" r="1.8" fill="var(--brand)"/>
+            </svg>
+          </span>
+          <span class="brand-wordmark">
+            <span class="brand-cn">算力泉</span>
+            <span class="brand-en">TokenSpring</span>
+          </span>
+        </a>
+        <button type="button" class="top-quota-pill num" id="topQuotaPill" title="当前在线通道总免费额度 · 点击回到额度总览">
+          <span class="sonar-dot live" id="topQuotaDot"></span>
+          <span id="topQuotaText">总免费 —</span>
+        </button>
+      </div>
 
       <div class="seg-nav" id="segNav" role="tablist" aria-label="功能切换">
         <span class="seg-pill" id="navPill" aria-hidden="true"></span>
@@ -2552,31 +2624,24 @@
          TAB 1: 我的额度（登录授权 + 真实余额 + 一键领新免费额度）
          ================================================================ -->
     <section id="view-home" class="view-pane active">
-      <!-- Editorial Masthead with Rolling Odometer KPIs -->
+      <!-- Editorial Masthead: Total Free Quota Front & Center -->
       <header class="masthead" id="mastheadCard">
         <div>
-          <div class="mast-kicker-row">
-            <div class="mast-kicker" style="margin-bottom:0;">
-              <span class="sonar-dot live" id="mastDot"></span>
-              <span id="mastKickerText">本地免费大模型聚流池运行中</span>
-            </div>
-            <button type="button" class="guide-jump-pill" id="btnMastOpenGuide" title="查看 3 分钟上手教程、免费领 Key 清单与工具接入快捷跳转">📖 3 分钟新手教程 →</button>
+          <div class="mast-kicker">
+            <span class="sonar-dot live" id="mastDot"></span>
+            <span id="mastKickerText">本地免费大模型聚流池运行中</span>
           </div>
-          <h1 class="mast-title" id="mastTitle">正在汇集免费算力余量…</h1>
+          <h1 class="mast-title num" id="mastTitle">总免费额度加载中…</h1>
 
           <div class="mast-metrics">
             <div class="kpi-item">
-              <span class="kpi-label">已连通免费通道</span>
-              <span class="kpi-value"><span class="odo" id="odoLiveCount">0</span><span class="kpi-unit">家</span></span>
-            </div>
-            <div class="kpi-item">
-              <span class="kpi-label">今日约剩免费 Token</span>
+              <span class="kpi-label">今日剩余免费 Token</span>
               <span class="kpi-value num" id="kpiEstTokens" style="color:var(--brand);" title="基于官方单模型赠额与本机实测均耗动态折算">—</span>
-              <span class="kpi-sub-hint" id="kpiEstTokensBasis">按实测均耗动态折算</span>
+              <span class="kpi-sub-hint" id="kpiEstTokensBasis">已用 0 Tok · 0 元</span>
             </div>
             <div class="kpi-item">
-              <span class="kpi-label">今日剩余免费调用</span>
-              <span class="kpi-value"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次</span></span>
+              <span class="kpi-label">剩余调用 / 在线通道</span>
+              <span class="kpi-value"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次 · <span id="odoLiveCount">0</span> 家</span></span>
               <span class="kpi-sub-hint" id="kpiUsageSub">今日已调用 0 次</span>
             </div>
             <div class="kpi-item">
@@ -2592,19 +2657,19 @@
         <div class="mast-actions">
           <button class="btn" id="btnRefreshAllBalances">
             <svg class="spin-icon" id="refreshSpinIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-            <span id="refreshBtnText">刷新真实余额</span>
+            <span id="refreshBtnText">刷新余额</span>
           </button>
           <button class="btn btn-brand-soft" id="btnToggleCdpStudio">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>同页登录领 Key</span>
+            <span>同页领 Key</span>
           </button>
           <button class="btn" id="btnToggleBillingDrawer">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span>充值 / 付费兜底</span>
+            <span>付费兜底</span>
           </button>
           <button class="btn btn-cta" id="btnToggleQuickAuth">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>粘 Key 授权</span>
+            <span>粘 Key</span>
           </button>
         </div>
       </header>
@@ -2727,8 +2792,8 @@
       <!-- Section A: Authorized Live Free Channels -->
       <div class="sec-head first">
         <div>
-          <div class="sec-title">已授权 · 现在就能免费用 <span class="badge badge-good num" id="cntLive">0 家</span></div>
-          <div class="sec-sub">开启「自动轮询」后，发给 `auto:free` 或「批量去跑」会自动在这些免费通道间切号分流</div>
+          <div class="sec-title">已连通免费通道 <span class="badge badge-good num" id="cntLive">0 家</span></div>
+          <div class="sec-sub">默认参与 <code>auto:free</code> 自动轮询，遇 429 自动秒切</div>
         </div>
         <button class="btn btn-sm" id="btnBenchAllLive" title="并发实测所有已连通免费通道的真实响应延迟">⚡ 并发测速</button>
       </div>
@@ -2765,27 +2830,7 @@
         </details>
       </div>
 
-      <!-- Section B: 2-Step Inline Claim & One-Click Batch Direct Auth -->
-      <div class="sec-head">
-        <div>
-          <div class="sec-title">继续扩充免费额度 · 勾选一键领 Key <span class="badge badge-soft num" id="cntUnclaimed">0 家</span></div>
-          <div class="sec-sub">填一次手机号、勾选几家平台，下面直接出各自的验证码输入框，收到短信填进去回车就自动领 Key 入池</div>
-        </div>
-      </div>
-      <div class="batch-claim-bar" id="batchClaimBar">
-        <div class="batch-claim-left">
-          <input class="input num" id="unifiedPhoneInput" type="tel" style="height:32px;width:210px;font-size:12.5px;" placeholder="统一默认手机号（全平台共用）" title="填一次默认手机号，批量发验证码时自动给每家预填" />
-          <button type="button" class="btn btn-xs" id="btnPickCnDirect">✓ 勾选国内直连</button>
-          <button type="button" class="btn btn-xs" id="btnPickNoCard">✓ 勾选免绑卡</button>
-          <button type="button" class="btn btn-xs btn-ghost" id="btnPickClear">清空勾选</button>
-        </div>
-        <button type="button" class="btn btn-sm btn-cta" id="btnBatchDirectAuth" disabled>
-          ⚡ 一键填手机号发码（已选 0 家）
-        </button>
-      </div>
-      <div class="cards-grid animate-cards" id="unclaimedProvidersGrid"></div>
-
-      <!-- Section B2: Real-Time Dual-Track Free Token Sniffer (SSE Live Feed) -->
+      <!-- Section B: Real-Time Free Token Sniffer (API + AI Editors) -->
       <div class="sniffer-panel" id="snifferLivePanel">
         <div class="sniffer-top">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
@@ -2801,14 +2846,11 @@
               <input type="checkbox" id="chkSnifferNotify" checked />
               <span>弹窗</span>
             </label>
-            <button type="button" class="btn btn-xs btn-ghost" id="btnSniffMarkRead">全部已读</button>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnSniffMarkRead">已读</button>
           </div>
         </div>
-        <div id="snifferMetaLine" style="font-size:12px;color:var(--ink-3);">
-          快轨 10m ETag · 编辑器 10 路官网日志 · 社区 7 路情报 AI 提纯
-        </div>
         <details class="sniffer-src-details" id="snifferSrcDetails">
-          <summary id="snifferSrcSummary">查看 24 路嗅探源状态 ▾</summary>
+          <summary id="snifferSrcSummary">24 路嗅探源在线状态 ▾</summary>
           <div class="sniffer-sources" id="snifferSourcesStrip"></div>
         </details>
         <div class="sniffer-filter-row">
@@ -2824,21 +2866,44 @@
         <div class="cards-grid" id="snifferFeedGrid"></div>
       </div>
 
-      <!-- Section C: Continuous Free Model Discovery Opportunities (Concise) -->
-      <div id="discoverySectionWrap">
-        <div class="sec-head">
-          <div>
-            <div class="sec-title">待接入高分免费机会</div>
-            <div class="sec-sub" id="radarSubNote">从全网 90+ 免费源筛选出的高分未接入平台</div>
+      <!-- Collapsed Section C1: Unclaimed Built-In Presets (Zero Clutter Until Expanded) -->
+      <details class="home-fold" id="unclaimedFold">
+        <summary>
+          <span style="display:inline-flex;align-items:center;gap:8px;">
+            <span>继续扩充 · 未接入内置免费平台</span>
+            <span class="badge badge-soft num" id="cntUnclaimed">0 家</span>
+          </span>
+          <span class="home-fold-hint">展开批量勾选领 Key ▾</span>
+        </summary>
+        <div class="batch-claim-bar" id="batchClaimBar">
+          <div class="batch-claim-left">
+            <input class="input num" id="unifiedPhoneInput" type="tel" style="height:32px;width:210px;font-size:12.5px;" placeholder="统一默认手机号（全平台共用）" title="填一次默认手机号，批量发验证码时自动给每家预填" />
+            <button type="button" class="btn btn-xs" id="btnPickCnDirect">✓ 国内直连</button>
+            <button type="button" class="btn btn-xs" id="btnPickNoCard">✓ 免绑卡</button>
+            <button type="button" class="btn btn-xs btn-ghost" id="btnPickClear">清空</button>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-brand-soft" id="btnRunDiscovery">刷新全网发掘</button>
-            <button class="btn btn-sm" id="btnScanRadar" style="display:none;">扫全网最新羊毛</button>
+          <button type="button" class="btn btn-sm btn-cta" id="btnBatchDirectAuth" disabled>
+            ⚡ 一键填手机号发码（已选 0 家）
+          </button>
+        </div>
+        <div class="cards-grid animate-cards" id="unclaimedProvidersGrid"></div>
+      </details>
+
+      <!-- Collapsed Section C2: Full-Web Discovery Opportunities -->
+      <details class="home-fold" id="discoverySectionWrap">
+        <summary>
+          <span>全网发掘候选平台（90+ 免费源筛选）</span>
+          <span class="home-fold-hint">展开查看高分免卡渠道 ▾</span>
+        </summary>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div id="discoverySummaryBar" style="font-size:12px;color:var(--ink-3);display:none;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;">
+            <button class="btn btn-xs btn-brand-soft" id="btnRunDiscovery">刷新全网发掘</button>
+            <button class="btn btn-xs" id="btnScanRadar" style="display:none;">扫全网最新羊毛</button>
           </div>
         </div>
-        <div id="discoverySummaryBar" style="margin-bottom:10px;font-size:12px;color:var(--ink-3);display:none;"></div>
         <div class="cards-grid animate-cards" id="flashFreebiesGrid"></div>
-      </div>
+      </details>
     </section>
 
     <!-- ================================================================
@@ -3622,36 +3687,50 @@
       const live = accs.filter(isAccountAvailable);
       const unavail = accs.filter((a) => !isAccountAvailable(a));
       const freeCap = live.reduce((s, a) => s + Number(a.remainingToday || 0), 0);
+      const liveEstDailyTokens = live.reduce((s, a) => s + Number(a.estDailyTokens || 0), 0);
       const liveEstTokens = live.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
+      const totalQuotaStr = liveEstDailyTokens > 0 ? `≈ ${formatTokensZh(liveEstDailyTokens)} Tok` : "0 Tok";
+      const remQuotaStr = liveEstTokens > 0 ? `≈ ${formatTokensZh(liveEstTokens)} Tok` : "0 Tok";
 
       $("navLiveBadge").textContent = String(live.length);
+      if ($("topQuotaText")) {
+        $("topQuotaText").textContent = live.length > 0 ? `总免费 ${totalQuotaStr}` : "未接入免费通道";
+      }
+      if ($("topQuotaDot")) {
+        $("topQuotaDot").className = "sonar-dot " + (live.length > 0 ? "live" : "warn");
+      }
+      if ($("topQuotaPill")) {
+        $("topQuotaPill").title = live.length > 0
+          ? `在线 ${live.length} 家总免费额度 ${totalQuotaStr} · 今日剩余 ${remQuotaStr}（${freeCap.toLocaleString("en-US")} 次）`
+          : "点击贴 Key 开通免费算力池";
+      }
       $("mastTitle").textContent = live.length > 0
-        ? `${live.length} 家免费大模型通道正在为你轮询供水`
-        : "贴一个免费 API Key，10 秒开启本地零成本算力池";
+        ? `总免费额度 ${totalQuotaStr}`
+        : "贴一个免费 API Key，10 秒开启零成本算力池";
       $("mastKickerText").textContent = state.refreshingAll
         ? "正在向各厂商实时查询余额并探活…"
-        : (live.length > 0 ? "本地聚流网关在线 · 遇 429 自动秒切下一个免费号" : "等待授权首家免费通道");
+        : (live.length > 0 ? `${live.length} 家免费通道在线 · 遇 429 自动秒切` : "等待授权首家免费通道");
       $("mastDot").className = "sonar-dot " + (live.length > 0 ? "live" : "warn");
 
-      setOdometer($("odoLiveCount"), live.length);
+      if ($("odoLiveCount")) $("odoLiveCount").textContent = String(live.length);
       setOdometer($("odoFreeCap"), freeCap);
       const sum = d.summary || {};
       const avgTpc = Number(sum.avgTokensPerCall || 2000);
+      const tokLabel = sum.tokensToday ? `${formatTokensZh(sum.tokensToday)} Tok` : "0 Tok";
       if ($("kpiEstTokens")) {
-        $("kpiEstTokens").textContent = liveEstTokens > 0 ? `≈ ${formatTokensZh(liveEstTokens)} Tok` : "0 Tok";
-        $("kpiEstTokens").title = `基于官方单模型/日赠额 + 本机实测均耗 ${(avgTpc / 1000).toFixed(1)}K Tok/次动态折算`;
+        $("kpiEstTokens").textContent = remQuotaStr;
+        $("kpiEstTokens").title = `总免费额度 ${totalQuotaStr} · 按官方赠额 + 均耗 ${(avgTpc / 1000).toFixed(1)}K Tok/次动态折算`;
       }
       if ($("kpiEstTokensBasis")) {
-        $("kpiEstTokensBasis").textContent = `均耗 ${(avgTpc / 1000).toFixed(1)}K/次折算 · 悬停卡片看明细`;
+        $("kpiEstTokensBasis").textContent = `今日已用 ${tokLabel} · 0 元消耗`;
       }
-      const tokLabel = sum.tokensToday ? `${formatTokensZh(sum.tokensToday)} Tok` : "0 Tok";
       if ($("kpiUsageSub")) {
-        $("kpiUsageSub").textContent = `今日已调用 ${sum.callsToday || 0} 次 · ${tokLabel} · 0 元消耗`;
+        $("kpiUsageSub").textContent = `今日已调 ${sum.callsToday || 0} 次 · 均耗 ${(avgTpc / 1000).toFixed(1)}K/次`;
       }
 
       const btnRef = $("btnRefreshAllBalances");
       btnRef.disabled = state.refreshingAll;
-      $("refreshBtnText").textContent = state.refreshingAll ? "核验真实余额中…" : "刷新真实余额";
+      $("refreshBtnText").textContent = state.refreshingAll ? "核验中…" : "刷新余额";
       $("refreshSpinIcon").classList.toggle("spinning", state.refreshingAll);
       $("liveAccountsGrid").classList.toggle("is-refreshing", state.refreshingAll);
 
@@ -3748,19 +3827,19 @@
         $("mcKickerText").textContent = `实时同步本机号池 · ${sum.healthyPlatformCount || 0}/${sum.platformCount || 0} 家在线（共 ${sum.activeModelCount || 0} 个 S/A 模型）· 点击任意模型复制调用名`;
       }
 
-      // 1. Home-Aligned Horizontal KPI Strip (Clear S / A / B Tier Contrast)
+      // 1. Home-Aligned Horizontal KPI Strip (Total Quota First + Clear S / A / B Contrast)
       const kpiEl = $("mcKpiRow");
       if (kpiEl) {
         kpiEl.innerHTML = `
           <div class="mc-kpi-cell">
-            <span class="mc-kpi-lbl">在线免费平台</span>
-            <span class="mc-kpi-val">${sum.healthyPlatformCount || 0}<span class="kpi-unit"> / ${sum.platformCount || 0} 家</span></span>
-            <span class="mc-kpi-sub">约剩 ${esc(sum.estRemainingTokensLabel || "—")} · 国内 ${sum.cnPlatformCount || 0} / 海外 ${sum.globalPlatformCount || 0}</span>
+            <span class="mc-kpi-lbl">总免费额度</span>
+            <span class="mc-kpi-val" style="color:var(--brand);">${esc(sum.estDailyTokensLabel || sum.estRemainingTokensLabel || "—")}</span>
+            <span class="mc-kpi-sub">今日余 ${esc(sum.estRemainingTokensLabel || "—")} · ${sum.healthyPlatformCount || 0}/${sum.platformCount || 0} 家在线</span>
           </div>
           <div class="mc-kpi-cell">
             <span class="mc-kpi-lbl"><span class="tier-dot-S"></span>S 级旗舰</span>
             <span class="mc-kpi-val is-s">${sum.sTierModelCount || 0}<span class="kpi-unit"> 个</span></span>
-            <span class="mc-kpi-sub">复杂推理 / 编程主力</span>
+            <span class="mc-kpi-sub">国内 ${sum.cnPlatformCount || 0} · 海外 ${sum.globalPlatformCount || 0} · 免Key ${sum.keylessPlatformCount || 0}</span>
           </div>
           <div class="mc-kpi-cell">
             <span class="mc-kpi-lbl"><span class="tier-dot-A"></span>A 级主力</span>
@@ -3768,9 +3847,9 @@
             <span class="mc-kpi-sub">日常高频 / 高速均衡</span>
           </div>
           <div class="mc-kpi-cell">
-            <span class="mc-kpi-lbl"><span class="tier-dot-B"></span>B 级兜底 / 已滤</span>
-            <span class="mc-kpi-val is-b">${bBackupCnt}<span class="kpi-unit"> 兜底</span></span>
-            <span class="mc-kpi-sub">另已屏蔽 ${sum.retiredPlatformCount || 0} 家付费平台</span>
+            <span class="mc-kpi-lbl"><span class="tier-dot-B"></span>B 级兜底</span>
+            <span class="mc-kpi-val is-b">${bBackupCnt}<span class="kpi-unit"> 个</span></span>
+            <span class="mc-kpi-sub">另已滤 ${sum.retiredPlatformCount || 0} 家付费平台</span>
           </div>
         `;
       }
@@ -4855,6 +4934,12 @@ Model   : ${model}
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
 
+      if ($("topQuotaPill")) {
+        $("topQuotaPill").addEventListener("click", () => {
+          switchTab("home");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
       if ($("btnMastOpenGuide")) {
         $("btnMastOpenGuide").addEventListener("click", () => {
           switchTab("guide");
@@ -6522,7 +6607,9 @@ Model   : ${model}
           `编辑器官网（${esc(eTs)}） · 社区轨 ${sum.communityIntervalMin || 20}m（${esc(cTs)}）`;
       }
       if ($("snifferSrcSummary") && sn) {
-        $("snifferSrcSummary").textContent = `查看 ${sum.okSources || 0}/${sum.totalSources || 24} 路嗅探源状态 ▾`;
+        const fTs = sum.lastFastRunAt ? String(sum.lastFastRunAt).slice(11, 16) : "待扫";
+        const eTs = sum.lastEditorRunAt ? String(sum.lastEditorRunAt).slice(11, 16) : "待扫";
+        $("snifferSrcSummary").textContent = `${sum.okSources || 0}/${sum.totalSources || 24} 路嗅探源在线 · 快轨 ${fTs} · 编辑器 ${eTs} · 304 零耗 ${sum.totalHits304 || 0} 次 ▾`;
       }
       if (srcEl && sn && Array.isArray(sn.sources)) {
         srcEl.innerHTML = sn.sources.map((s) => {

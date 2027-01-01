@@ -129,6 +129,19 @@ a:hover { text-decoration: underline; }
 }
 .ts-nav-link:hover { background: var(--surface-subtle); color: var(--ink); text-decoration: none; }
 .ts-top-actions { display: flex; align-items: center; gap: 8px; }
+.ts-top-quota {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  border: 1px solid var(--border-hover);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Buttons */
 .ts-btn {
