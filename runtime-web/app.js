@@ -266,8 +266,8 @@ function renderCatalog(isInitial = false) {
   if (!isInitial || !$("tsKpiGrid").children.length) {
     $("tsKpiGrid").innerHTML = `
       <div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token 免费池（按量）</div><div class="ts-kpi-val">${esc(tokLbl)}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按 Token 计额平台</div></div>
-      <div class="ts-kpi"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${esc(sum.callPoolEstRemainingTokensLabel || "—")}</div></div>
-      <div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 旗舰 ${sum.sTierModelCount || 0} · A 主力 ${sum.aTierModelCount || 0} · ${sum.platformCount || 0} 家平台</div></div>
+      <div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${esc(sum.callPoolEstRemainingTokensLabel || "—")}</div></div>
+      <div class="ts-kpi"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 旗舰 ${sum.sTierModelCount || 0} · A 主力 ${sum.aTierModelCount || 0} · ${sum.platformCount || 0} 家平台</div></div>
       <div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>
     `;
   }

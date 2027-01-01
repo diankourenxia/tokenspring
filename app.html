@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,25 +8,26 @@
   <style>
     /* =====================================================================
        TokenSpring (算力泉) — WodeApp Unified Design System
-       Light: Warm Parchment & Deep Gold (#f5f3ec / #fcfaf6 / #9a6608)
-       Dark : Obsidian & 24K Gold (#050507 / #0c0c10 / #ffd978)
+       Default Dark: Obsidian & 24K Gold (#050507 / #0c0c10 / #ffd978 / #93c5fd)
+       Light Toggle: Warm Parchment & Deep Gold (#f5f3ec / #fcfaf6 / #9a6608)
        ===================================================================== */
     :root {
-      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Inter', 'Segoe UI', sans-serif;
-      --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Monaco, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Inter', sans-serif;
+      --font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 
       /* Motion Curves & Durations */
       --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
       --ease-soft: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
       /* WodeApp Light Mode — Warm Parchment & Deep Gold */
       --ground: #f5f3ec;
       --surface: #fcfaf6;
+      --surface-card: linear-gradient(155deg, #fcfaf6, #f7f4ec);
       --surface-subtle: #efece2;
       --surface-tint: #e8e3d6;
-      --surface-glass: rgba(252, 250, 246, 0.88);
-      --surface-glass-strong: rgba(252, 250, 246, 0.96);
+      --surface-glass: rgba(245, 243, 236, 0.95);
+      --surface-glass-strong: rgba(245, 243, 236, 0.98);
 
       --ink: #171614;
       --ink-2: #46423b;
@@ -37,9 +38,16 @@
       --brand-soft: rgba(180, 122, 16, 0.11);
       --brand-ring: rgba(168, 112, 12, 0.28);
       --brand-grad: linear-gradient(135deg, #171614 0%, #2d2820 100%);
+      --gold-cta: linear-gradient(135deg, #171614 0%, #2a2723 100%);
+      --gold-cta-fg: #fff4d2;
+      --gold-cta-shadow: 0 8px 22px rgba(23, 22, 20, 0.18);
+
+      --sky: #2b5486;
+      --sky-soft: rgba(51, 92, 145, 0.10);
+      --sky-line: rgba(51, 92, 145, 0.24);
 
       --cta-bg: #171614;
-      --cta-fg: #fcfaf6;
+      --cta-fg: #fff4d2;
       --cta-hover: #9a6608;
 
       --ok: #9a6608;
@@ -56,48 +64,58 @@
       --border: rgba(28, 25, 20, 0.11);
       --border-soft: rgba(28, 25, 20, 0.06);
       --border-hover: rgba(168, 112, 12, 0.42);
+      --nav-border: rgba(28, 25, 20, 0.12);
 
       --shadow-xs: 0 1px 2px rgba(28, 25, 20, 0.04);
       --shadow-sm: 0 4px 16px -4px rgba(28, 25, 20, 0.07), 0 1px 2px rgba(28, 25, 20, 0.03);
       --shadow-md: 0 16px 36px -10px rgba(28, 25, 20, 0.12), 0 2px 6px rgba(28, 25, 20, 0.05);
-      --shadow-nav: 0 12px 32px -12px rgba(28, 25, 20, 0.14), 0 1px 3px rgba(28, 25, 20, 0.05);
+      --shadow-nav: 0 8px 24px -10px rgba(28, 25, 20, 0.12);
 
       --sheen: rgba(206, 152, 42, 0.09);
+      --aurora: radial-gradient(ellipse 68% 44% at 50% 0%, rgba(206, 152, 42, 0.14), transparent 62%), radial-gradient(ellipse 48% 36% at 86% 68%, rgba(184, 132, 34, 0.07), transparent 60%);
       --code-bg: #121218;
       --code-fg: #e6e8f0;
-      --code-border: rgba(255, 217, 120, 0.18);
+      --code-border: rgba(255, 217, 120, 0.22);
     }
 
-    /* WodeApp Dark Mode — Obsidian & 24K Gold */
+    /* WodeApp Signature Dark Mode — Obsidian & 24K Gold (Default) */
     [data-theme="dark"] {
       --ground: #050507;
-      --surface: #0c0c10;
-      --surface-subtle: #121218;
-      --surface-tint: #181822;
-      --surface-glass: rgba(12, 12, 16, 0.86);
-      --surface-glass-strong: rgba(12, 12, 16, 0.96);
+      --surface: #0d0f16;
+      --surface-card: linear-gradient(155deg, #12141e 0%, #0b0d14 100%);
+      --surface-subtle: #11131b;
+      --surface-tint: rgba(255, 255, 255, 0.045);
+      --surface-glass: rgba(5, 5, 7, 0.94);
+      --surface-glass-strong: rgba(5, 5, 7, 0.97);
 
       --ink: #ffffff;
       --ink-2: #d4d7e1;
       --ink-3: #8a8f9e;
 
       --brand: #ffd978;
-      --brand-2: #f5c64f;
+      --brand-2: #e5af43;
       --brand-soft: rgba(255, 217, 120, 0.14);
       --brand-ring: rgba(255, 217, 120, 0.34);
-      --brand-grad: linear-gradient(135deg, #c9971c 0%, #ffd978 100%);
+      --brand-grad: linear-gradient(135deg, #fff5d6 0%, #ffd978 60%, #e5af43 100%);
+      --gold-cta: linear-gradient(135deg, #fff5d6 0%, #ffd978 60%, #e5af43 100%);
+      --gold-cta-fg: #050507;
+      --gold-cta-shadow: 0 10px 28px rgba(255, 217, 120, 0.22), inset 0 -2px 0 rgba(120, 74, 8, 0.28);
+
+      --sky: #93c5fd;
+      --sky-soft: rgba(147, 197, 253, 0.13);
+      --sky-line: rgba(147, 197, 253, 0.28);
 
       --cta-bg: #ffd978;
-      --cta-fg: #09090d;
-      --cta-hover: #ffe59e;
+      --cta-fg: #050507;
+      --cta-hover: #fff1c2;
 
       --ok: #ffd978;
       --ok-soft: rgba(255, 217, 120, 0.14);
       --ok-bar: #ffd978;
 
-      --warm: #f6c04f;
-      --warm-soft: rgba(246, 192, 79, 0.16);
-      --warm-bar: #e3a324;
+      --warm: #fdba74;
+      --warm-soft: rgba(253, 186, 116, 0.14);
+      --warm-bar: #e5af43;
 
       --danger: #fca5a5;
       --danger-soft: rgba(248, 113, 113, 0.14);
@@ -105,16 +123,18 @@
       --border: rgba(255, 255, 255, 0.09);
       --border-soft: rgba(255, 255, 255, 0.055);
       --border-hover: rgba(255, 217, 120, 0.44);
+      --nav-border: rgba(255, 217, 120, 0.14);
 
-      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --shadow-sm: 0 6px 20px -6px rgba(0, 0, 0, 0.50);
-      --shadow-md: 0 20px 44px -12px rgba(0, 0, 0, 0.68);
-      --shadow-nav: 0 16px 38px -12px rgba(0, 0, 0, 0.72);
+      --shadow-xs: 0 8px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --shadow-sm: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-md: 0 20px 48px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 234, 168, 0.12);
+      --shadow-nav: 0 10px 30px rgba(0, 0, 0, 0.55);
 
-      --sheen: rgba(255, 217, 120, 0.10);
-      --code-bg: #07070a;
+      --sheen: rgba(255, 217, 120, 0.11);
+      --aurora: radial-gradient(ellipse 68% 48% at 50% 6%, rgba(255, 217, 120, 0.13), transparent 62%), radial-gradient(ellipse 52% 38% at 80% 72%, rgba(229, 175, 67, 0.06), transparent 60%);
+      --code-bg: #08090e;
       --code-fg: #e6e8f0;
-      --code-border: rgba(255, 217, 120, 0.20);
+      --code-border: rgba(255, 217, 120, 0.30);
       color-scheme: dark;
     }
 
@@ -145,7 +165,7 @@
     .num { font-variant-numeric: tabular-nums; }
 
     /* =====================================================================
-       Ambient Subtle Architectural Watermark Stage (Flat Mineral, Zero Slop)
+       WodeApp Radial 24K Gold Aurora + Delicate Concentric Orbital Stage
        ===================================================================== */
     .ambient-stage {
       position: fixed;
@@ -153,13 +173,14 @@
       z-index: -1;
       overflow: hidden;
       pointer-events: none;
+      background: var(--aurora);
     }
     .ambient-ring {
       position: absolute;
       border-radius: 50%;
       border: 1px solid var(--border-soft);
       will-change: transform;
-      opacity: 0.72;
+      opacity: 0.55;
     }
     .ambient-ring.r-1 {
       width: 640px;
@@ -192,58 +213,59 @@
     }
 
     /* =====================================================================
-       Sticky Top Floating Command Deck (Original Shell — Zero Left Capsule)
+       WodeApp Full-Bleed Fixed 58px Hairline Command Navbar (Zero Overlap)
        ===================================================================== */
     .topbar-shell {
-      position: sticky;
-      top: 14px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
       z-index: 900;
-      max-width: 1180px;
-      margin: 14px auto 0;
-      padding: 0 20px;
+      background: var(--surface-glass);
+      border-bottom: 1px solid var(--nav-border);
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .topbar {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      max-width: 1180px;
+      height: 58px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 8px 10px 8px 14px;
-      border-radius: 20px;
-      background: var(--surface-glass);
-      backdrop-filter: blur(22px) saturate(1.45);
-      -webkit-backdrop-filter: blur(22px) saturate(1.45);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-xs);
-      transition: background-color 0.3s ease, box-shadow 0.35s var(--ease-expo), border-color 0.3s ease, transform 0.35s var(--ease-expo);
+      justify-content: space-between;
+      gap: 14px;
     }
     .topbar.scrolled {
+      background: transparent;
+    }
+    .topbar-shell.scrolled {
       background: var(--surface-glass-strong);
       box-shadow: var(--shadow-nav);
-      border-color: var(--border-hover);
     }
 
-    /* Brand Lockup + Animated Concentric Ripple Mark */
+    /* Brand Lockup */
     .brand-link {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       text-decoration: none;
       color: var(--ink);
-      justify-self: start;
       cursor: pointer;
       user-select: none;
+      flex-shrink: 0;
     }
     .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--surface-subtle);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 217, 120, 0.10);
       border: 1px solid var(--border-hover);
       color: var(--brand);
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      transition: transform 0.35s var(--ease-spring), border-color 0.25s ease;
+      transition: transform 0.3s var(--ease-spring), border-color 0.2s ease;
     }
     .brand-link:hover .brand-mark {
       transform: translateY(-1px) scale(1.04);
@@ -251,35 +273,34 @@
     .topbar-left {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      justify-self: start;
-      min-width: 0;
+      gap: 12px;
+      flex-shrink: 0;
     }
     .top-quota-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 28px;
-      padding: 0 10px;
+      height: 30px;
+      padding: 0 11px;
       border-radius: 999px;
-      border: 1px solid var(--border-hover);
-      background: var(--brand-soft);
+      border: 1px solid var(--border);
+      background: var(--surface-tint);
       color: var(--brand);
-      font-family: inherit;
-      font-size: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
-      transition: transform 0.16s var(--ease-expo), border-color 0.2s ease;
+      transition: transform 0.16s var(--ease-spring), border-color 0.2s ease;
     }
     .top-quota-pill:hover {
       transform: translateY(-1px);
-      border-color: var(--brand);
+      border-color: var(--border-hover);
     }
-    @media (max-width: 1120px) {
+    @media (max-width: 1180px) {
       .brand-en { display: none; }
     }
-    @media (max-width: 920px) {
+    @media (max-width: 1020px) {
       .top-quota-pill { display: none; }
     }
     .home-fold {
@@ -347,36 +368,30 @@
       color: var(--ink-3);
     }
 
-    /* Segmented 3-Tab Switcher with Physics FLIP Sliding Pill */
+    /* WodeApp Pill Navigation Strip with Gold Gliding Capsule */
     .seg-nav {
       position: relative;
       display: inline-flex;
       align-items: center;
-      padding: 4px;
-      border-radius: 14px;
-      background: var(--surface-tint);
-      border: 1px solid var(--border-soft);
-      gap: 2px;
-      justify-self: center;
+      padding: 2px;
+      gap: 4px;
     }
     .seg-pill {
       position: absolute;
-      top: 4px;
+      top: 2px;
       left: 0;
-      height: calc(100% - 8px);
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: 0 3px 10px -2px rgba(0, 0, 0, 0.08);
+      height: calc(100% - 4px);
+      border-radius: 999px;
+      background: var(--brand-soft);
+      border: 1px solid var(--border-hover);
       pointer-events: none;
       z-index: 0;
       opacity: 0;
       transform: translate3d(0, 0, 0);
       transition:
-        transform 0.42s var(--ease-spring),
-        width 0.42s var(--ease-spring),
-        opacity 0.22s ease,
-        background-color 0.3s ease;
+        transform 0.4s var(--ease-spring),
+        width 0.4s var(--ease-spring),
+        opacity 0.2s ease;
       will-change: transform, width;
     }
     .seg-btn {
@@ -385,65 +400,82 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 14px;
+      height: 32px;
+      padding: 0 13px;
       border: none;
-      border-radius: 10px;
+      border-radius: 999px;
       background: transparent;
-      color: var(--ink-2);
+      color: var(--ink-3);
       font-family: inherit;
       font-size: 13px;
-      font-weight: 650;
+      font-weight: 550;
       cursor: pointer;
       white-space: nowrap;
-      transition: color 0.22s ease, transform 0.16s var(--ease-expo);
+      transition: color 0.18s ease, transform 0.16s var(--ease-spring);
     }
     .seg-btn:hover { color: var(--ink); }
     .seg-btn:active { transform: scale(0.97); }
-    .seg-btn.active { color: var(--ink); }
+    .seg-btn.active { color: var(--brand); font-weight: 650; }
     .seg-btn svg {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       opacity: 0.72;
-      transition: opacity 0.22s ease, color 0.22s ease, transform 0.28s var(--ease-spring);
+      transition: opacity 0.2s ease, color 0.2s ease;
     }
     .seg-btn.active svg {
       opacity: 1;
       color: var(--brand);
-      transform: scale(1.06);
     }
     .seg-count {
+      font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--brand-soft);
-      color: var(--brand);
-      transition: background-color 0.25s ease, color 0.25s ease;
+      font-weight: 650;
+      color: var(--ink-3);
     }
+    .seg-btn.active .seg-count { color: var(--brand); opacity: 0.9; }
 
     /* Topbar Right Controls */
     .topbar-right {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      justify-self: end;
+      flex-shrink: 0;
     }
+    .btn-gold-pill {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--gold-cta);
+      color: var(--gold-cta-fg);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--gold-cta-shadow);
+      transition: transform 0.2s var(--ease-spring), opacity 0.16s ease;
+    }
+    .btn-gold-pill:hover { transform: translateY(-1.5px) scale(1.02); }
+    .btn-gold-pill:active { transform: scale(0.96); }
 
     .icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 11px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: transparent;
       color: var(--ink-2);
       display: grid;
       place-items: center;
       cursor: pointer;
-      transition: all 0.24s var(--ease-expo);
+      transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-spring);
     }
     .icon-btn:hover {
-      color: var(--ink);
+      color: var(--brand);
       border-color: var(--border-hover);
       transform: translateY(-1px);
     }
@@ -452,12 +484,12 @@
     [data-theme="dark"] #btnToggleTheme svg { transform: rotate(180deg); }
 
     /* =====================================================================
-       Main Centered Workspace
+       Main Centered Workspace (Below 58px Fixed Navbar)
        ===================================================================== */
     .workspace {
       max-width: 1180px;
       margin: 0 auto;
-      padding: 24px 20px 76px;
+      padding: 82px 24px 76px;
     }
 
     /* View Cross-Slide Choreography */
@@ -488,97 +520,236 @@
     }
 
     /* =====================================================================
-       Editorial Masthead + Rolling Mechanical Odometer KPI Strip
+       WodeApp 2-Column Command Hero + Gold-Bordered Terminal Connect Dock
        ===================================================================== */
     .masthead {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 20px;
-      align-items: end;
-      padding: 24px 26px;
-      margin-bottom: 18px;
-      border-radius: 24px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
+      grid-template-columns: minmax(0, 1.15fr) minmax(350px, 0.95fr);
+      gap: 28px;
+      align-items: center;
+      padding: 14px 0 30px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
       position: relative;
-      overflow: hidden;
-      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
-    .masthead::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 26px;
-      right: 26px;
-      height: 2.5px;
-      border-radius: 0 0 6px 6px;
-      background: var(--brand);
-      opacity: 0.9;
-    }
-    .masthead::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(520px circle at var(--mx, 80%) var(--my, 15%), var(--sheen), transparent 60%);
-      opacity: 0;
-      transition: opacity 0.4s ease;
-    }
-    @media (hover: hover) {
-      .masthead:hover::after { opacity: 1; }
+    @media (max-width: 960px) {
+      .masthead { grid-template-columns: 1fr; gap: 20px; }
     }
 
     .mast-kicker {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--brand);
-      margin-bottom: 6px;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 10px;
     }
     .mast-title {
-      font-size: clamp(22px, 2.6vw, 28px);
+      font-size: clamp(28px, 3.1vw, 40px);
       font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.22;
+      letter-spacing: -0.025em;
+      line-height: 1.14;
       color: var(--ink);
+    }
+    [data-theme="dark"] .mast-title {
+      background: linear-gradient(100deg, #fffdf7 0%, #ffd978 52%, #e5af43 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
     .mast-metrics {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 26px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-soft);
+      align-items: flex-start;
+      gap: 14px 32px;
+      margin-top: 18px;
     }
     .kpi-item {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
     .kpi-label {
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 550;
       color: var(--ink-3);
     }
     .kpi-value {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.025em;
       color: var(--ink);
       display: inline-flex;
       align-items: baseline;
-      gap: 4px;
+      gap: 5px;
       line-height: 1.15;
     }
     .kpi-unit {
       font-size: 12.5px;
-      font-weight: 650;
-      color: var(--ink-2);
+      font-weight: 600;
+      color: var(--ink-3);
     }
+    .mast-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .btn-pill-gold {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--gold-cta);
+      color: var(--gold-cta-fg);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--gold-cta-shadow);
+      transition: transform 0.22s var(--ease-spring), opacity 0.16s ease;
+    }
+    .btn-pill-gold:hover { transform: translateY(-2px) scale(1.02); }
+    .btn-pill-gold:active { transform: scale(0.96); }
+    .btn-pill-glass {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-tint);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s var(--ease-spring), border-color 0.18s ease, color 0.18s ease;
+    }
+    .btn-pill-glass:hover:not(:disabled) {
+      border-color: var(--border-hover);
+      color: var(--brand);
+      transform: translateY(-1.5px);
+    }
+    .btn-pill-glass:active:not(:disabled) { transform: scale(0.96); }
+    .btn-pill-glass:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* WodeApp Signature Gold-Bordered Terminal Connect Dock */
+    .hero-dock {
+      border-radius: 18px;
+      border: 1px solid var(--code-border);
+      background: linear-gradient(165deg, rgba(14, 16, 24, 0.90) 0%, rgba(8, 9, 14, 0.95) 100%);
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 234, 168, 0.22);
+      overflow: hidden;
+      color: #e6e8f0;
+    }
+    [data-theme="light"] .hero-dock {
+      background: #14151c;
+      border-color: rgba(154, 102, 8, 0.34);
+      box-shadow: 0 14px 34px rgba(28, 25, 20, 0.14);
+    }
+    .hero-dock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: #a6adbf;
+    }
+    .hero-dock-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .hero-dock-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #8a8f9e;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .hero-dock-tab:hover { color: #ffffff; }
+    .hero-dock-tab.active {
+      color: #ffd978;
+      background: rgba(255, 217, 120, 0.12);
+      border-color: rgba(255, 217, 120, 0.34);
+    }
+    .hero-dock-body {
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: #e6e8f0;
+      min-height: 92px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .hero-dock-body .hd-cmt { color: #7a8194; }
+    .hero-dock-body .hd-prompt { color: #ffd978; font-weight: 700; }
+    .hero-dock-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px 13px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      flex-wrap: wrap;
+    }
+    .hero-dock-copy {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 217, 120, 0.34);
+      background: rgba(255, 217, 120, 0.10);
+      color: #ffd978;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .hero-dock-copy:hover {
+      background: rgba(255, 217, 120, 0.20);
+      border-color: #ffd978;
+    }
+    .hero-dock-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
+    .hero-dock-links a, .hero-dock-links button {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #8a8f9e;
+      font-family: inherit;
+      font-size: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .hero-dock-links a:hover, .hero-dock-links button:hover { color: #ffd978; }
 
     /* Rolling Odometer Digits */
     .odo {
@@ -968,41 +1139,24 @@
       flex-shrink: 0;
     }
     .tier-badge-S {
-      background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
-      color: #ffffff;
-      box-shadow: 0 1px 4px rgba(180, 83, 9, 0.28);
+      background: var(--brand-soft);
+      color: var(--brand);
+      border: 1px solid var(--border-hover);
     }
     .tier-badge-A {
-      background: rgba(29, 78, 216, 0.11);
-      color: #1d4ed8;
-      border: 1px solid rgba(29, 78, 216, 0.30);
+      background: var(--sky-soft);
+      color: var(--sky);
+      border: 1px solid var(--sky-line);
     }
     .tier-badge-B {
-      background: var(--surface-subtle);
+      background: var(--surface-tint);
       color: var(--ink-3);
       border: 1px dashed var(--border);
       font-weight: 600;
     }
-    [data-theme="dark"] .tier-badge-S {
-      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
-      color: #1b1102;
-      box-shadow: 0 1px 6px rgba(251, 191, 36, 0.28);
-    }
-    [data-theme="dark"] .tier-badge-A {
-      background: rgba(96, 165, 250, 0.18);
-      color: #93c5fd;
-      border-color: rgba(96, 165, 250, 0.40);
-    }
-    [data-theme="dark"] .tier-badge-B {
-      background: var(--surface-subtle);
-      color: var(--ink-3);
-      border-color: var(--border);
-    }
-    .tier-dot-S { width: 7px; height: 7px; border-radius: 50%; background: #d97706; display: inline-block; flex-shrink: 0; }
-    .tier-dot-A { width: 7px; height: 7px; border-radius: 50%; background: #2563eb; display: inline-block; flex-shrink: 0; }
-    .tier-dot-B { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); opacity: 0.65; display: inline-block; flex-shrink: 0; }
-    [data-theme="dark"] .tier-dot-S { background: #fbbf24; }
-    [data-theme="dark"] .tier-dot-A { background: #60a5fa; }
+    .tier-dot-S { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); display: inline-block; flex-shrink: 0; }
+    .tier-dot-A { width: 6px; height: 6px; border-radius: 50%; background: var(--sky); display: inline-block; flex-shrink: 0; }
+    .tier-dot-B { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); opacity: 0.65; display: inline-block; flex-shrink: 0; }
 
     /* =====================================================================
        Ultra-Minimal One-Phone -> Per-Provider Verification Code Panel (CDP)
@@ -1416,55 +1570,125 @@
 
     .card {
       position: relative;
-      background: var(--surface);
+      background: var(--surface-card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 17px 18px 15px;
+      border-radius: 16px;
+      padding: 18px 20px 15px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
-      box-shadow: var(--shadow-xs);
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
       overflow: hidden;
       transition:
-        transform 0.3s var(--ease-expo),
-        box-shadow 0.3s var(--ease-expo),
-        border-color 0.26s ease,
-        background-color 0.3s ease;
+        transform 0.28s var(--ease-expo),
+        box-shadow 0.28s var(--ease-expo),
+        border-color 0.22s ease;
     }
-    /* Specular Pointer Glow */
+    /* Specular Optical Pointer Glow (WodeApp Spotlight Card) */
     .card::before {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: inherit;
       pointer-events: none;
-      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), var(--sheen), transparent 62%);
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), var(--sheen), transparent 62%);
       opacity: 0;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.3s ease;
     }
     @media (hover: hover) {
       .card:hover {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
         box-shadow: var(--shadow-md);
         border-color: var(--border-hover);
       }
       .card:hover::before { opacity: 1; }
     }
     .card > * { position: relative; z-index: 1; }
+    .card.muted-card { opacity: 0.72; }
 
-    /* Delicate top status hairline for active live channels */
-    .card.live::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 18px;
-      right: 18px;
-      height: 2px;
-      border-radius: 0 0 4px 4px;
-      background: var(--brand-grad);
-      opacity: 0.85;
+    /* WodeApp Cover Card Hero Metric */
+    .card-kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-3);
     }
-    .card.muted-card { opacity: 0.82; background: var(--surface-subtle); }
+    .card-kicker-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .card-kicker-left .card-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--brand);
+    }
+    .card-dot.is-call { background: var(--sky); }
+    .card-dot.is-off { background: var(--ink-3); opacity: 0.6; }
+    .card-lat {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .card-hero-metric {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: var(--brand);
+    }
+    .card-hero-metric.is-call { color: var(--sky); }
+    .card-hero-metric.is-off { color: var(--ink-3); font-size: 17px; }
+    .card-hero-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-hair-bar {
+      height: 3px;
+      border-radius: 999px;
+      background: var(--surface-tint);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .card-hair-bar .bar-fill { background: var(--brand); }
+    .card-hair-bar.is-call .bar-fill { background: var(--sky); }
+    .card-link-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 3px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 0.16s ease, background-color 0.16s ease;
+    }
+    .card-link-btn:hover:not(:disabled) {
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .card-link-btn.is-danger:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .card-link-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     /* Cascade Entrance (triggered cleanly via .animate-cards parent class) */
     .animate-cards .card {
@@ -2417,17 +2641,17 @@
     <div class="ambient-ring r-3"></div>
   </div>
 
-  <!-- Sticky Top Floating Command Deck -->
-  <div class="topbar-shell">
+  <!-- WodeApp Full-Bleed Fixed 58px Command Navbar -->
+  <div class="topbar-shell" id="topbarShell">
     <nav class="topbar" id="topbar" aria-label="主导航">
       <div class="topbar-left">
         <a class="brand-link" id="brandHome" href="#home">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
-              <circle class="ring-outer" cx="16" cy="21" r="9" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.7"/>
+            <svg width="17" height="17" viewBox="0 0 32 32" fill="none">
+              <circle class="ring-outer" cx="16" cy="21" r="9" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.8"/>
               <circle class="ring-inner" cx="16" cy="21" r="5.2" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.8"/>
               <path d="M16 5.5c2.8 4 4.9 7.2 4.9 9.9a4.9 4.9 0 1 1-9.8 0c0-2.7 2.1-5.9 4.9-9.9z" fill="currentColor"/>
-              <circle cx="16" cy="16" r="1.8" fill="var(--brand)"/>
+              <circle cx="16" cy="16" r="1.8" fill="var(--ground)"/>
             </svg>
           </span>
           <span class="brand-wordmark">
@@ -2435,49 +2659,42 @@
             <span class="brand-en">TokenSpring</span>
           </span>
         </a>
-        <button type="button" class="top-quota-pill num" id="topQuotaPill" title="当前在线通道总免费额度 · 点击回到额度总览">
-          <span class="sonar-dot live" id="topQuotaDot"></span>
-          <span id="topQuotaText">总免费 —</span>
-        </button>
       </div>
 
       <div class="seg-nav" id="segNav" role="tablist" aria-label="功能切换">
         <span class="seg-pill" id="navPill" aria-hidden="true"></span>
         <button class="seg-btn active" role="tab" aria-selected="true" data-tab="home" data-idx="0">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
           <span>我的额度</span>
           <span class="seg-count num" id="navLiveBadge">0</span>
         </button>
         <button class="seg-btn" role="tab" aria-selected="false" data-tab="models" data-idx="1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
           <span>免费模型表</span>
           <span class="seg-count num" id="navModelsBadge">0</span>
         </button>
         <button class="seg-btn" role="tab" aria-selected="false" data-tab="batch" data-idx="2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           <span>批量去跑</span>
         </button>
         <button class="seg-btn" role="tab" aria-selected="false" data-tab="ai" data-idx="3">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M12 8V4H8"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M9 13v2"/><path d="M15 13v2"/></svg>
           <span>给 AI 用</span>
         </button>
         <button class="seg-btn" role="tab" aria-selected="false" data-tab="guide" data-idx="4">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
           <span>使用教程</span>
         </button>
       </div>
 
       <div class="topbar-right">
-        <button class="btn btn-sm" id="btnOpenSavingsCard" title="生成可分享的免费算力省钱战报卡片（支持小红书 / X / GitHub）">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-          <span>分享战报</span>
+        <button type="button" class="top-quota-pill num" id="topQuotaPill" title="当前在线通道总免费额度 · 点击回到额度总览">
+          <span class="sonar-dot live" id="topQuotaDot"></span>
+          <span id="topQuotaText">总免费 —</span>
         </button>
-        <button class="btn btn-sm btn-brand-soft" id="btnCopyForAi" title="把本机免费接口和可用模型一键复制给 AI">
-          <svg class="copy-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span class="copy-ai-label">复制给 AI</span>
+        <button class="icon-btn" id="btnOpenSavingsCard" title="生成免费算力省钱战报卡片" aria-label="分享战报">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
         </button>
         <button class="icon-btn" id="btnToggleTheme" title="切换深浅模式" aria-label="切换深浅模式">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+        <button class="btn-gold-pill" id="btnCopyForAi" title="把本机免费接口和可用模型一键复制给 AI">
+          <span class="copy-ai-label">复制给 AI ↗</span>
         </button>
       </div>
     </nav>
@@ -2488,7 +2705,7 @@
          TAB 1: 我的额度（登录授权 + 真实余额 + 一键领新免费额度）
          ================================================================ -->
     <section id="view-home" class="view-pane active">
-      <!-- Editorial Masthead: Total Free Quota Front & Center -->
+      <!-- WodeApp 2-Column Command Hero: Luminous Gold Total Quota + Gold-Bordered Terminal Dock -->
       <header class="masthead" id="mastheadCard">
         <div>
           <div class="mast-kicker">
@@ -2505,37 +2722,52 @@
             </div>
             <div class="kpi-item">
               <span class="kpi-label">按次免费池（RPD / 限速）</span>
-              <span class="kpi-value"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次/日 · <span id="odoLiveCount">0</span> 家</span></span>
+              <span class="kpi-value" style="color:var(--sky);"><span class="odo" id="odoFreeCap">0</span><span class="kpi-unit">次/日 · <span id="odoLiveCount">0</span> 家</span></span>
               <span class="kpi-sub-hint" id="kpiUsageSub">喂长文更划算</span>
             </div>
-            <div class="kpi-item">
-              <span class="kpi-label">统一本地接口（点击复制）</span>
-              <button class="endpoint-chip" id="btnMastEndpoint" type="button" title="复制 OpenAI 兼容 Base URL">
-                <span>127.0.0.1:8789/v1</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              </button>
-            </div>
+          </div>
+
+          <div class="mast-actions">
+            <button class="btn-pill-gold" id="btnToggleQuickAuth">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>粘 Key 授权</span>
+            </button>
+            <button class="btn-pill-glass" id="btnToggleCdpStudio">
+              <span>同页领 Key</span>
+            </button>
+            <button class="btn-pill-glass" id="btnRefreshAllBalances">
+              <svg class="spin-icon" id="refreshSpinIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span id="refreshBtnText">刷新余额</span>
+            </button>
+            <button class="btn-pill-glass" id="btnToggleBillingDrawer">
+              <span>付费兜底</span>
+            </button>
           </div>
         </div>
 
-        <div class="mast-actions">
-          <button class="btn" id="btnRefreshAllBalances">
-            <svg class="spin-icon" id="refreshSpinIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-            <span id="refreshBtnText">刷新余额</span>
-          </button>
-          <button class="btn btn-brand-soft" id="btnToggleCdpStudio">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>同页领 Key</span>
-          </button>
-          <button class="btn" id="btnToggleBillingDrawer">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span>付费兜底</span>
-          </button>
-          <button class="btn btn-cta" id="btnToggleQuickAuth">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>粘 Key</span>
-          </button>
-        </div>
+        <aside class="hero-dock" aria-label="本地接口快速对接">
+          <div class="hero-dock-head">
+            <span class="mono" style="font-weight:600;color:#d4d7e1;">&gt;_ API / MCP 快速对接</span>
+            <div class="hero-dock-tabs" id="heroDockTabs">
+              <button type="button" class="hero-dock-tab active" data-hdock="openai">OpenAI /v1</button>
+              <button type="button" class="hero-dock-tab" data-hdock="anthropic">Anthropic</button>
+              <button type="button" class="hero-dock-tab" data-hdock="mcp">MCP</button>
+            </div>
+          </div>
+          <div class="hero-dock-body" id="heroDockCode"><span class="hd-cmt"># OpenAI 兼容网关 · 严格 0 元免费自动轮询</span>
+<span class="hd-prompt">$</span> BASE_URL=http://127.0.0.1:8789/v1  MODEL=auto:free</div>
+          <div class="hero-dock-foot">
+            <button class="hero-dock-copy" id="btnMastEndpoint" type="button" title="复制当前对接地址或命令">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="heroDockCopyLbl">复制 Base URL</span>
+            </button>
+            <div class="hero-dock-links">
+              <a href="/llms.txt" target="_blank" rel="noopener">llms.txt ↗</a>
+              <button type="button" data-jump-tab="models">模型表 ↗</button>
+              <button type="button" data-jump-tab="ai">试调台 ↗</button>
+            </div>
+          </div>
+        </aside>
       </header>
 
       <!-- Smooth Spring Drawer: Official Provider Recharge & Paid-Fallback Guard -->
@@ -3441,10 +3673,10 @@
 
     // ── Theme Switching with Circular View-Transition Reveal (WodeApp Unified) ──
     function applyTheme(theme) {
-      const t = theme === "dark" ? "dark" : "light";
+      const t = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", t);
       document.documentElement.removeAttribute("data-palette");
-      localStorage.setItem("ts_theme", t);
+      localStorage.setItem("ts_theme_v2", t);
       try { localStorage.removeItem("ts_palette"); } catch {}
     }
 
@@ -3579,8 +3811,8 @@
       }
       $("mastTitle").textContent = live.length > 0
         ? (tokPoolRem > 0 && callPoolRem > 0
-          ? `总免费额度：${tokShortStr} Tok + ${callRemFmt} 次/日`
-          : (tokPoolRem > 0 ? `总免费额度：${tokRemStr}` : `总免费额度：${callRemFmt} 次/日`))
+          ? `${tokShortStr} Tok + ${callRemFmt} 次/日`
+          : (tokPoolRem > 0 ? `${tokRemStr}` : `${callRemFmt} 次/日`))
         : "贴一个免费 API Key，10 秒开启零成本算力池";
       $("mastKickerText").textContent = state.refreshingAll
         ? "正在向各厂商实时查询余额并探活…"
@@ -4104,62 +4336,58 @@
       const latBadgeCls = !isLive ? "badge-warn" : (lat > 3500 ? "badge-warn" : "badge-good");
       const routeSpec = `${a.providerId}::${a.defaultModel}`;
 
-      // Honest quota headline: Token-billed channels lead with Tokens; Call-billed channels lead with Calls
+      // WodeApp Editorial Cover Card: Calm Hierarchy + Luminous Hero Metric + Minimal Chrome
       const isTokenMode = a.quotaMode === "tokens";
-      let headline = bal.headline || "暂不可用";
-      let subHint = "";
-      if (!isLive) {
-        subHint = String(bal.detail || a.lastError || "").slice(0, 88);
-      } else if (isTokenMode) {
-        headline = a.estRemainingTokensLabel || `余 ${a.remainingToday} / ${a.dailyLimit} 次`;
-        subHint = a.tokensToday
-          ? `按 Token · 今日已用 ${formatTokensZh(a.tokensToday)}`
-          : `按 Token · 总 ${a.estDailyTokensLabel || ""}`;
-      } else {
-        headline = `今日余 ${a.remainingToday} / ${a.dailyLimit} 次`;
-        subHint = a.estRemainingTokensLabel ? `参考 ${a.estRemainingTokensLabel}` : (a.usedToday ? `已用 ${a.usedToday} 次` : "");
-      }
-
       const regionTag = isKeyless ? "免 Key" : (a.cnDirect ? "国内直连" : "海外");
-      const quotaTag = isTokenMode ? "按 Token" : (isPerm ? "按次永久免" : "按次免费");
+      let heroVal = bal.headline || "暂不可用";
+      let heroSub = "";
+      if (!isLive) {
+        heroSub = String(bal.detail || a.lastError || "").slice(0, 76);
+      } else if (isTokenMode) {
+        heroVal = a.estRemainingTokensLabel || `${a.remainingToday} 次`;
+        heroSub = [
+          a.tokensToday ? `今日已用 ${formatTokensZh(a.tokensToday)}` : `按 Token 计额`,
+          regionTag,
+          a.rpmLimit ? `${a.rpmLimit} RPM` : "",
+        ].filter(Boolean).join(" · ");
+      } else {
+        heroVal = `${Number(a.remainingToday || 0).toLocaleString("en-US")} 次/日`;
+        heroSub = [
+          `余 ${a.remainingToday}/${a.dailyLimit}`,
+          a.estRemainingTokensLabel ? `参考 ${a.estRemainingTokensLabel}` : "",
+          regionTag,
+          a.rpmLimit ? `${a.rpmLimit} RPM` : "",
+        ].filter(Boolean).join(" · ");
+      }
+      const metricCls = !isLive ? "is-off" : (isTokenMode ? "" : "is-call");
+      const dotCls = !isLive ? "is-off" : (isTokenMode ? "" : "is-call");
 
       return `
         <article class="card ${isLive ? "live" : "muted-card"}" style="--i:${idx}">
-          <div class="card-head">
-            <div style="min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;" title="${esc(a.alias || a.providerName)} · ${esc(a.maskedKey || "已配置")}">
-              <div class="card-name">${esc(a.providerName)}</div>
-              <span class="tier-badge tier-badge-${esc(topTier)}" title="${esc(a.qualityReason || "")}">${esc(tierName + tierCountHint)}</span>
+          <div class="card-kicker-row">
+            <div class="card-kicker-left" title="${esc(a.alias || a.providerName)} · ${esc(a.maskedKey || "已配置")}">
+              <span class="card-dot ${dotCls}"></span>
+              <span class="card-name" style="font-size:14px;font-weight:700;">${esc(a.providerName)}</span>
+              <span class="tier-badge tier-badge-${esc(topTier)}" style="height:19px;padding:0 6px;font-size:10.5px;" title="${esc(a.qualityReason || "")}">${esc(tierName + tierCountHint)}</span>
             </div>
-            <span class="badge ${latBadgeCls}">
-              <span class="sonar-dot ${isLive ? "live" : "warn"}"></span>
-              ${isLive ? (lat ? `${lat}ms` : "在线") : "不可用"}
-            </span>
+            <span class="card-lat">${isLive ? (lat ? `${lat}ms` : "在线") : "不可用"}</span>
           </div>
 
-          <div class="card-tags-row">
-            <span class="mini-tag ${isKeyless ? "keyless" : ""}">${esc(regionTag)}</span>
-            <span class="mini-tag ${isPerm ? "perm" : ""}">${esc(quotaTag)}</span>
-            ${a.rpmLimit ? `<span class="mini-tag num">${a.rpmLimit} RPM</span>` : ""}
-          </div>
-
-          <div class="balance-box" title="${esc(a.tokenBasis || "")}">
-            <div class="balance-main">
-              <span class="num">${esc(headline)}</span>
-              ${subHint ? `<span style="font-size:11.5px;font-weight:500;color:var(--ink-3);">${esc(subHint)}</span>` : ""}
-            </div>
-            <div class="bar-track"><div class="bar-fill ${barCls} ${checking ? "shimmer" : ""}" style="width:${Math.max(4, pct)}%"></div></div>
+          <div title="${esc(a.tokenBasis || "")}">
+            <div class="card-hero-metric num ${metricCls}">${esc(heroVal)}</div>
+            ${heroSub ? `<div class="card-hero-sub">${esc(heroSub)}</div>` : ""}
+            <div class="card-hair-bar ${isTokenMode ? "" : "is-call"}"><div class="bar-fill ${barCls} ${checking ? "shimmer" : ""}" style="width:${Math.max(4, pct)}%"></div></div>
           </div>
 
           <div class="inline-model-row">
-            <span style="white-space:nowrap;">模型</span>
-            <select class="inline-select" data-model-acc="${esc(a.id)}">
+            <select class="inline-select" data-model-acc="${esc(a.id)}" aria-label="选择模型">
               ${models.map((m) => {
                 const qi = qModelsMap[m];
                 const tag = qi ? `[${qi.tier}] ` : "";
                 return `<option value="${esc(m)}" ${m === a.defaultModel ? "selected" : ""}>${esc(tag + m)}</option>`;
               }).join("")}
             </select>
-            <button type="button" class="route-copy-btn" data-copy-route="${esc(routeSpec)}" title="复制精确调用名：${esc(routeSpec)}">
+            <button type="button" class="route-copy-btn" data-copy-route="${esc(routeSpec)}" title="复制调用名：${esc(routeSpec)}">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
           </div>
@@ -4167,13 +4395,13 @@
           <div class="card-foot">
             <div style="display:flex;align-items:center;gap:7px;">
               <button class="switch ${a.enabled && a.inPool ? "on" : ""}" data-pool-acc="${esc(a.id)}" data-pool-next="${a.enabled && a.inPool ? "0" : "1"}" title="开启后自动参与免费轮询"></button>
-              <span style="font-size:12px;color:var(--ink-2);">${a.enabled && a.inPool ? "轮询中" : "已暂停"}</span>
+              <span style="font-size:11.5px;color:var(--ink-3);">${a.enabled && a.inPool ? "轮询中" : "已暂停"}</span>
             </div>
-            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-              <button class="btn btn-xs btn-brand-soft" data-ping-acc="${esc(a.id)}" ${testing ? "disabled" : ""}>${testing ? "试调中…" : "试一句"}</button>
-              <button class="btn btn-xs" data-check-bal="${esc(a.id)}" ${checking ? "disabled" : ""}>${checking ? "核验中…" : "核验"}</button>
-              ${isLive ? `<button class="btn btn-xs" data-open-pg="${esc(routeSpec)}" title="在试调台打开">试调</button>` : ""}
-              <button class="btn btn-xs btn-ghost" data-del-acc="${esc(a.id)}" title="移除">移除</button>
+            <div style="display:flex;gap:2px;align-items:center;">
+              <button class="card-link-btn" data-ping-acc="${esc(a.id)}" ${testing ? "disabled" : ""}>${testing ? "测中…" : "试一句"}</button>
+              <button class="card-link-btn" data-check-bal="${esc(a.id)}" ${checking ? "disabled" : ""}>${checking ? "查中…" : "核验"}</button>
+              ${isLive ? `<button class="card-link-btn" data-open-pg="${esc(routeSpec)}">试调</button>` : ""}
+              <button class="card-link-btn is-danger" data-del-acc="${esc(a.id)}" title="移除">×</button>
             </div>
           </div>
         </article>
@@ -4786,14 +5014,58 @@ Model   : ${model}
 
     // ── Event Wiring & Initialization ───────────────────────────────────────
     function init() {
-      const savedTheme = localStorage.getItem("ts_theme") || localStorage.getItem("fmc_theme") || "light";
+      const savedTheme = localStorage.getItem("ts_theme_v2") || "dark";
       applyTheme(savedTheme);
       initSpecularPointer();
 
-      // Sticky topbar scroll elevation
-      const onScroll = () => $("topbar").classList.toggle("scrolled", window.scrollY > 12);
+      // Fixed topbar scroll elevation
+      const onScroll = () => {
+        const sc = window.scrollY > 12;
+        $("topbar").classList.toggle("scrolled", sc);
+        if ($("topbarShell")) $("topbarShell").classList.toggle("scrolled", sc);
+      };
       window.addEventListener("scroll", onScroll, { passive: true });
       onScroll();
+
+      // Hero Quick-Connect Terminal Dock tabs
+      const HERO_DOCK_SNIPPETS = {
+        openai: {
+          html: `<span class="hd-cmt"># OpenAI 兼容网关 · 严格 0 元免费自动轮询</span>\n<span class="hd-prompt">$</span> BASE_URL=http://127.0.0.1:8789/v1  MODEL=auto:free`,
+          copy: "http://127.0.0.1:8789/v1",
+          btn: "复制 Base URL",
+          toast: "OpenAI 兼容 Base URL",
+        },
+        anthropic: {
+          html: `<span class="hd-cmt"># Anthropic 协议兼容 · Claude Code 免改订阅直连</span>\n<span class="hd-prompt">$</span> ANTHROPIC_BASE_URL=http://127.0.0.1:8789  claude-free`,
+          copy: "http://127.0.0.1:8789",
+          btn: "复制 Anthropic URL",
+          toast: "Anthropic 兼容地址",
+        },
+        mcp: {
+          html: `<span class="hd-cmt"># MCP HTTP / Stdio 双协议（6 工具自动检索免费池）</span>\n<span class="hd-prompt">$</span> curl -s http://127.0.0.1:8789/api/mcp/tools`,
+          copy: "http://127.0.0.1:8789/mcp",
+          btn: "复制 MCP 端点",
+          toast: "MCP HTTP 端点",
+        },
+      };
+      state.heroDockKey = "openai";
+      document.querySelectorAll("[data-hdock]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.hdock || "openai";
+          state.heroDockKey = k;
+          document.querySelectorAll("[data-hdock]").forEach((b) => b.classList.toggle("active", b === btn));
+          const info = HERO_DOCK_SNIPPETS[k] || HERO_DOCK_SNIPPETS.openai;
+          if ($("heroDockCode")) $("heroDockCode").innerHTML = info.html;
+          if ($("heroDockCopyLbl")) $("heroDockCopyLbl").textContent = info.btn;
+        });
+      });
+      document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          switchTab(btn.dataset.jumpTab);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+      state.getHeroDockCopy = () => HERO_DOCK_SNIPPETS[state.heroDockKey || "openai"] || HERO_DOCK_SNIPPETS.openai;
 
       // Light / Dark switch (with circular ripple reveal)
       $("btnToggleTheme").addEventListener("click", (e) => {
@@ -4952,7 +5224,10 @@ Model   : ${model}
           copy(btn.dataset.epCopy, `接口路径 ${btn.dataset.epCopy}`);
         });
       }
-      $("btnMastEndpoint").addEventListener("click", () => copy("http://127.0.0.1:8789/v1", "统一接口地址"));
+      $("btnMastEndpoint").addEventListener("click", (e) => {
+        const info = typeof state.getHeroDockCopy === "function" ? state.getHeroDockCopy() : { copy: "http://127.0.0.1:8789/v1", toast: "统一接口地址" };
+        copy(info.copy, info.toast, e.currentTarget);
+      });
 
       // Refresh All Real Balances (with auto-import & model self-healing)
       $("btnRefreshAllBalances").addEventListener("click", async () => {

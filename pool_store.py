@@ -1092,7 +1092,7 @@ def load_settings() -> dict[str, Any]:
             "maxRetries": 4,
             "requestTimeoutSec": 45,
             "defaultConcurrency": 3,
-            "theme": "light",
+            "theme": "dark",
             "themeColor": "wodeapp",
             "paidFallbackEnabled": False,
             "dailyPaidBudgetCny": 5.0,
