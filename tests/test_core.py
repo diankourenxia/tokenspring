@@ -1780,6 +1780,106 @@ class TokenSpringCoreTests(unittest.TestCase):
             pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
             pool_store.clear_caches()
 
+    def test_sniffer_editor_free_quota_track_and_anti_noise_guards(self) -> None:
+        # 1) Pre-filter keeps genuine AI editor free quota offers & rejects false positives / *2api bypass tools
+        self.assertFalse(sniffer_engine._prefilter_editor_item({
+            "title": "Cline v3.9.0",
+            "text": "Bug-free sidebar layout fix. Feel free to open issues on GitHub.",
+        })[0])
+        self.assertFalse(sniffer_engine._prefilter_community_item({
+            "title": "开源 cursor2api 无限续杯白嫖脚本",
+            "text": "逆向反代免费额度",
+        })[0])
+        keep_ed, sc_ed, _, cat_ed = sniffer_engine._prefilter_community_item({
+            "title": "Trae 国际版限免开放免费 Claude 额度",
+            "text": "官方限时免费额度，无需绑卡",
+            "region": "cn",
+        })
+        self.assertTrue(keep_ed)
+        self.assertEqual(cat_ed, "editor")
+        self.assertGreaterEqual(sc_ed, 74)
+
+        # 2) Official Atom release parsing + ETag 304 + AI-verified editor_quota emission
+        orig_data, orig_pool, orig_settings = pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pool_store.DATA_DIR = Path(td)
+                pool_store.POOL_PATH = Path(td) / "pool.json"
+                pool_store.SETTINGS_PATH = Path(td) / "settings.json"
+                pool_store.clear_caches()
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+
+                atom_xml = """<?xml version="1.0" encoding="UTF-8"?>
+                <feed xmlns="http://www.w3.org/2005/Atom">
+                  <entry>
+                    <id>tag:github.com,2008:Repository/1/v4.1.0</id>
+                    <title>v4.1.0 Free Stealth Flagship Model</title>
+                    <link href="https://github.com/cline/cline/releases/tag/v4.1.0"/>
+                    <updated>2027-01-01T00:00:00Z</updated>
+                    <content>Added limited-time free access to a new stealth frontier model with 0 credits cost.</content>
+                  </entry>
+                  <entry>
+                    <id>tag:github.com,2008:Repository/1/v4.0.9</id>
+                    <title>v4.0.9 Minor Fix</title>
+                    <link href="https://github.com/cline/cline/releases/tag/v4.0.9"/>
+                    <updated>2026-12-30T00:00:00Z</updated>
+                    <content>Feel free to test bug-free scrolling.</content>
+                  </entry>
+                </feed>"""
+
+                def fake_ed_fetch(url, etag="", last_modified="", force=False, timeout=11):
+                    if etag == '"ed-v1"' and not force:
+                        return {"ok": True, "status": 304, "notModified": True, "etag": '"ed-v1"', "lastModified": "", "body": "", "latencyMs": 10, "error": ""}
+                    if "cline/cline" in url:
+                        return {"ok": True, "status": 200, "notModified": False, "etag": '"ed-v1"', "lastModified": "", "body": atom_xml, "latencyMs": 32, "error": ""}
+                    return {"ok": True, "status": 304, "notModified": True, "etag": '"ed-v1"', "lastModified": "", "body": "", "latencyMs": 10, "error": ""}
+
+                fake_ai = (
+                    200,
+                    {
+                        "choices": [{
+                            "message": {
+                                "content": json.dumps({
+                                    "leads": [{
+                                        "index": 0,
+                                        "isRealFreeApi": True,
+                                        "category": "editor",
+                                        "providerName": "Cline",
+                                        "officialUrl": "https://github.com/cline/cline/releases/tag/v4.1.0",
+                                        "baseUrl": "",
+                                        "quotaSummary": "限时 0 积分免费开放新旗舰模型",
+                                        "models": ["stealth-frontier"],
+                                        "noCard": True,
+                                        "cnDirect": False,
+                                        "confidence": 90,
+                                        "reason": "官方发布限时免费模型",
+                                    }]
+                                }, ensure_ascii=False)
+                            }
+                        }]
+                    },
+                )
+                with (
+                    mock.patch.object(sniffer_engine, "_fetch_conditional", side_effect=fake_ed_fetch),
+                    mock.patch.object(gateway_engine, "route_chat_completion", return_value=fake_ai),
+                ):
+                    r1 = sniffer_engine.run_editor_track(force=True, use_ai=True)
+                    self.assertTrue(r1["aiExtracted"])
+                    self.assertEqual(r1["newEventsCount"], 1)
+                    ev = r1["newEvents"][0]
+                    self.assertEqual(ev["kind"], "editor_quota")
+                    self.assertEqual(ev["track"], "editor")
+                    self.assertEqual(ev["providerName"], "Cline")
+                    self.assertEqual(ev["baseUrl"], "")
+
+                    # Second run honors ETag 304 across all 10 editor sources
+                    r2 = sniffer_engine.run_editor_track(force=False, use_ai=True)
+                    self.assertEqual(r2["hits304"], len(sniffer_engine.EDITOR_SOURCES))
+                    self.assertEqual(r2["newEventsCount"], 0)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+            pool_store.clear_caches()
+
 
 if __name__ == "__main__":
     unittest.main()

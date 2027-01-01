@@ -56,6 +56,7 @@ USER_AGENT = "TokenSpring-Sniffer/1.0 (+https://github.com/diankourenxia/tokensp
 _STATE_LOCK = threading.RLock()
 _FAST_LOCK = threading.Lock()
 _COMM_LOCK = threading.Lock()
+_EDITOR_LOCK = threading.Lock()
 _SUB_LOCK = threading.Lock()
 _SUBSCRIBERS: set[queue.Queue[dict[str, Any]]] = set()
 
@@ -127,6 +128,12 @@ COMMUNITY_SOURCES: list[dict[str, str]] = [
         "extraUrl": "https://hn.algolia.com/api/v1/search_by_date?query=free+api+credits+AI&tags=story&hitsPerPage=18",
     },
     {
+        "id": "hn_editors",
+        "name": "HN 编辑器福利",
+        "region": "global",
+        "url": "https://hn.algolia.com/api/v1/search_by_date?query=cursor+OR+windsurf+OR+trae+OR+kiro+OR+zed+OR+cline+OR+copilot+free&tags=story&hitsPerPage=15",
+    },
+    {
         "id": "github_search",
         "name": "GitHub 新仓",
         "region": "global",
@@ -159,6 +166,90 @@ COMMUNITY_SOURCES: list[dict[str, str]] = [
     },
 ]
 
+# Official AI Editor & Coding Agent Release/Changelog Feeds (Zero-CAPTCHA, ETag 304)
+EDITOR_SOURCES: list[dict[str, str]] = [
+    {
+        "id": "editor_cline",
+        "name": "Cline Releases",
+        "editor": "Cline",
+        "format": "atom",
+        "url": "https://github.com/cline/cline/releases.atom",
+        "homeUrl": "https://github.com/cline/cline/releases",
+    },
+    {
+        "id": "editor_roocode",
+        "name": "Roo Code Releases",
+        "editor": "Roo Code",
+        "format": "atom",
+        "url": "https://github.com/RooCodeInc/Roo-Code/releases.atom",
+        "homeUrl": "https://github.com/RooCodeInc/Roo-Code/releases",
+    },
+    {
+        "id": "editor_kilocode",
+        "name": "Kilo Code Releases",
+        "editor": "Kilo Code",
+        "format": "atom",
+        "url": "https://github.com/Kilo-Org/kilocode/releases.atom",
+        "homeUrl": "https://github.com/Kilo-Org/kilocode/releases",
+    },
+    {
+        "id": "editor_opencode",
+        "name": "OpenCode Releases",
+        "editor": "OpenCode",
+        "format": "atom",
+        "url": "https://github.com/anomalyco/opencode/releases.atom",
+        "homeUrl": "https://github.com/anomalyco/opencode/releases",
+    },
+    {
+        "id": "editor_zed",
+        "name": "Zed Releases",
+        "editor": "Zed",
+        "format": "atom",
+        "url": "https://github.com/zed-industries/zed/releases.atom",
+        "homeUrl": "https://github.com/zed-industries/zed/releases",
+    },
+    {
+        "id": "editor_continue",
+        "name": "Continue Releases",
+        "editor": "Continue",
+        "format": "atom",
+        "url": "https://github.com/continuedev/continue/releases.atom",
+        "homeUrl": "https://github.com/continuedev/continue/releases",
+    },
+    {
+        "id": "editor_copilot_rss",
+        "name": "GitHub Copilot 日志",
+        "editor": "GitHub Copilot",
+        "format": "rss",
+        "url": "https://github.blog/changelog/label/copilot/feed/",
+        "homeUrl": "https://github.blog/changelog/label/copilot/",
+    },
+    {
+        "id": "editor_kiro",
+        "name": "AWS Kiro 日志",
+        "editor": "AWS Kiro",
+        "format": "html",
+        "url": "https://kiro.dev/changelog/",
+        "homeUrl": "https://kiro.dev/changelog/",
+    },
+    {
+        "id": "editor_cursor",
+        "name": "Cursor 官方日志",
+        "editor": "Cursor",
+        "format": "html",
+        "url": "https://cursor.com/changelog",
+        "homeUrl": "https://cursor.com/changelog",
+    },
+    {
+        "id": "editor_windsurf",
+        "name": "Windsurf 官方日志",
+        "editor": "Windsurf",
+        "format": "html",
+        "url": "https://windsurf.com/changelog",
+        "homeUrl": "https://windsurf.com/changelog",
+    },
+]
+
 # Bilingual pre-filter regexes (Stage 1 deterministic filter)
 _AI_SIGNAL_RE = re.compile(
     r"(llm|openai|anthropic|claude|gpt|deepseek|qwen|glm|gemini|kimi|minimax|nemotron|gemma|"
@@ -166,10 +257,31 @@ _AI_SIGNAL_RE = re.compile(
     r"token|tokens|大模型|模型|算力|中转|推理|百炼|方舟|魔搭|硅基|智谱|混元|豆包|千问|免费api)",
     re.IGNORECASE,
 )
+_EDITOR_NAME_RE = re.compile(
+    r"(\bcursor\b|\bwindsurf\b|\btrae\b|\bkiro\b|\bqoder\b|\bcodebuddy\b|\bzed\b|\bcline\b|"
+    r"roo[\s-]?code|kilo[\s-]?code|opencode|github\s*copilot|augment\s*code|continue\.dev|"
+    r"marscode|void\s*editor|pearai|통의|通义灵码|文心快码|智谱\s*codegeex|ai\s*ide|ai\s*编辑器|编程助手)",
+    re.IGNORECASE,
+)
 _FREE_SIGNAL_RE = re.compile(
-    r"(\bfree\b|free[\s-]tier|free[\s-]api|free[\s-]credit|free[\s-]token|gratis|keyless|no[\s-]card|"
-    r"zero[\s-]cost|open[\s-]access|\$0\b|:free|免费|白嫖|公益|送\s*\d+|百万\s*token|亿\s*token|免费额度|"
-    r"体验金|代金券|羊毛|零成本|不限次|限免|福利)",
+    r"(\bfree\b|free[\s-]tier|free[\s-]api|free[\s-]credit|free[\s-]token|free[\s-]model|free[\s-]trial|"
+    r"free[\s-]pro|0\s*credit|0x\s*credit|complimentary|stealth\s+model|bonus\s+credit|gratis|keyless|"
+    r"no[\s-]card|zero[\s-]cost|open[\s-]access|\$0\b|:free|免费|白嫖|公益|送\s*\d+|百万\s*token|"
+    r"亿\s*token|免费额度|体验金|代金券|羊毛|零成本|不限次|限免|限时免费|零积分|福利|公测)",
+    re.IGNORECASE,
+)
+_EDITOR_FREE_OFFER_RE = re.compile(
+    r"(free\s+(?:model|tier|credit|quota|trial|access|preview|month|plan|usage|requests?|tokens?|inference|pro)|"
+    r"(?:models?|claude|gemini|deepseek|qwen|glm|gpt|sonnet|opus)\s+(?:is|are|now)?\s*free|"
+    r"\bfree\b[^.\n]{0,45}(?:model|credit|quota|token|tier|pro|claude|gemini|deepseek|sonnet|opus|qwen|glm)|"
+    r"0\s*credits?|0x\s*(?:credit|multiplier|cost)|zero[\s-]cost|complimentary|stealth\s+model|bonus\s+credits?|"
+    r"promo\s+credits?|limited[\s-]time\s+free|免费额度|限时免费|限免|免费使用|免费开放|送\s*\d+\s*(?:次|万|美金|\$|credit|积分)|"
+    r"零积分|免费\s*pro|免费公测)",
+    re.IGNORECASE,
+)
+_FALSE_FREE_RE = re.compile(
+    r"(feel\s+free|free\s+to\s+(?:reach|contact|open|submit|ask|try|use\s+issues)|bug[\s-]free|free\s+up\s+(?:memory|space|disk|ram)|"
+    r"memory[\s-]free|hassle[\s-]free|distraction[\s-]free|hands[\s-]free|error[\s-]free|free[\s-]form|conflict[\s-]free|lock[\s-]free)",
     re.IGNORECASE,
 )
 _API_ACTION_RE = re.compile(
@@ -179,6 +291,7 @@ _API_ACTION_RE = re.compile(
 )
 _SPAM_OR_NOISE_RE = re.compile(
     r"(破解|盗号|拼车|合租|出号|收号|卖号|求购|代充|低价出|闲鱼|发卡网|小黄鱼|aff\s*链接|"
+    r"cursor2api|kiro2api|windsurf2api|trae2api|copilot2api|逆向反代|白嫖脚本|无限续杯|无限重置|"
     r"cracked|leaked\s+key|stolen\s+key|buy\s+account|selling\s+account|torrent|vpn\s*节点|机场|梯子)",
     re.IGNORECASE,
 )
@@ -202,13 +315,17 @@ def _default_state() -> dict[str, Any]:
         "lastFastRunTs": 0.0,
         "lastCommunityRunAt": "",
         "lastCommunityRunTs": 0.0,
+        "lastEditorRunAt": "",
+        "lastEditorRunTs": 0.0,
         "totalFastRuns": 0,
         "totalCommunityRuns": 0,
+        "totalEditorRuns": 0,
         "totalHits304": 0,
         "sources": {},
         "fastModels": {},
         "fastProviders": [],
         "seenCommunityIds": [],
+        "seenEditorIds": [],
     }
 
 
@@ -222,7 +339,7 @@ def _load_state() -> dict[str, Any]:
         for key in ("sources", "fastModels"):
             if not isinstance(base.get(key), dict):
                 base[key] = {}
-        for key in ("fastProviders", "seenCommunityIds"):
+        for key in ("fastProviders", "seenCommunityIds", "seenEditorIds"):
             if not isinstance(base.get(key), list):
                 base[key] = []
         return base
@@ -233,6 +350,8 @@ def _save_state(st: dict[str, Any]) -> None:
         st["updatedAt"] = pool_store.iso_now()
         if len(st.get("seenCommunityIds") or []) > MAX_SEEN_COMMUNITY_IDS:
             st["seenCommunityIds"] = list(st["seenCommunityIds"])[-MAX_SEEN_COMMUNITY_IDS:]
+        if len(st.get("seenEditorIds") or []) > MAX_SEEN_COMMUNITY_IDS:
+            st["seenEditorIds"] = list(st["seenEditorIds"])[-MAX_SEEN_COMMUNITY_IDS:]
         pool_store._atomic_write(_state_path(), st)
 
 
@@ -883,7 +1002,7 @@ def _parse_community_source(src: dict[str, str], bodies: list[str]) -> list[dict
     region = src.get("region", "global")
     items: list[dict[str, Any]] = []
 
-    if sid == "hn_algolia":
+    if sid in ("hn_algolia", "hn_editors"):
         seen_ids: set[str] = set()
         for body in bodies:
             try:
@@ -1051,33 +1170,43 @@ def _parse_community_source(src: dict[str, str], bodies: list[str]) -> list[dict
     return items
 
 
-def _prefilter_community_item(item: dict[str, Any]) -> tuple[bool, int, str]:
-    """Stage-1 deterministic filter: fast bilingual AI+Free+API relevance check & heuristic score."""
+def _prefilter_community_item(item: dict[str, Any]) -> tuple[bool, int, str, str]:
+    """Stage-1 deterministic filter: bilingual Free API OR AI Editor Free Quota pre-filter.
+    Returns `(keep, heuristic_score, base_url_hint, category)` where category is `"api"` or `"editor"`.
+    """
     blob = f"{item.get('title', '')} {item.get('text', '')}"
     if _SPAM_OR_NOISE_RE.search(blob):
-        return False, 0, ""
-    if not _AI_SIGNAL_RE.search(blob):
-        return False, 0, ""
-    if not _FREE_SIGNAL_RE.search(blob):
-        return False, 0, ""
-    if not _API_ACTION_RE.search(blob):
-        return False, 0, ""
+        return False, 0, "", ""
 
-    score = 62
-    if re.search(r"(openai|v1/|free[\s-]api|免费\s*api|百万\s*token|送.*token|free[\s-]credit|keyless|公益)", blob, re.IGNORECASE):
+    clean_blob = _FALSE_FREE_RE.sub(" ", blob)
+    if not _FREE_SIGNAL_RE.search(clean_blob):
+        return False, 0, "", ""
+
+    is_editor = bool(_EDITOR_NAME_RE.search(clean_blob))
+    is_ai_api = bool(_AI_SIGNAL_RE.search(clean_blob) and _API_ACTION_RE.search(clean_blob))
+
+    if not is_ai_api and not (is_editor and (_EDITOR_FREE_OFFER_RE.search(clean_blob) or _FREE_SIGNAL_RE.search(clean_blob))):
+        return False, 0, "", ""
+
+    # Prefer "editor" category when the post is primarily about an AI IDE / coding editor free quota
+    m_base = _BASE_URL_HINT_RE.search(blob)
+    base_hint = m_base.group(0) if m_base else ""
+    category = "editor" if (is_editor and not base_hint) else "api"
+
+    score = 64 if category == "editor" else 62
+    if category == "editor" and _EDITOR_FREE_OFFER_RE.search(clean_blob):
         score += 12
-    if re.search(r"(deepseek|qwen|glm|claude|gemini|kimi|minimax|nemotron|gemma)", blob, re.IGNORECASE):
+    elif re.search(r"(openai|v1/|free[\s-]api|免费\s*api|百万\s*token|送.*token|free[\s-]credit|keyless|公益)", clean_blob, re.IGNORECASE):
+        score += 12
+    if re.search(r"(deepseek|qwen|glm|claude|gemini|kimi|minimax|nemotron|gemma|sonnet|opus)", clean_blob, re.IGNORECASE):
         score += 8
     if int(item.get("points") or 0) >= 15:
         score += 6
     if item.get("region") == "cn":
         score += 4
-
-    m_base = _BASE_URL_HINT_RE.search(blob)
-    base_hint = m_base.group(0) if m_base else ""
     if base_hint:
         score += 6
-    return True, min(92, score), base_hint
+    return True, min(92, score), base_hint, category
 
 
 def _probe_base_url_alive(base_url: str, timeout: int = 5) -> bool | None:
@@ -1129,10 +1258,12 @@ def _ai_extract_community_leads(candidates: list[dict[str, Any]]) -> dict[int, d
             "snippet": c["text"][:320],
         })
     sys_prompt = (
-        "你是免费大模型 API 情报审查官。审查给定社区帖子列表，严格判断每条是否是【真实可用、合规的免费 LLM API 额度 / 新免费模型 / 免绑卡注册送 Token / 公益 OpenAI 兼容接口】。\n"
-        "拒绝：纯新闻讨论、付费广告、盗号/拼车/破解 Key、纯本地部署教程（无免费云 API）、已停服或明确要绑卡/充值才能用的平台。\n"
-        "只输出合法 JSON 对象：{\"leads\": [{\"index\": 0, \"isRealFreeApi\": true/false, \"providerName\": \"平台名\", "
-        "\"officialUrl\": \"官方链接或原链\", \"baseUrl\": \"若正文提及/v1地址否则空字符串\", \"quotaSummary\": \"25字内中文额度摘要\", "
+        "你是免费大模型与 AI 编程编辑器额度情报审查官。审查给定列表，严格判断每条是否是以下两类之一：\n"
+        "1) category=\"api\"：真实可用、合规的免费 LLM API 额度 / 新免费模型 / 免绑卡注册送 Token / 公益 OpenAI 兼容接口；\n"
+        "2) category=\"editor\"：主流或新出的 AI 编辑器 / 编程助手（如 Cursor / Windsurf / Trae / Kiro / Zed / Cline / Roo Code / Kilo Code / OpenCode / GitHub Copilot / Qoder / CodeBuddy / 通义灵码 等）官方推出的免费额度、限时免费旗舰模型、免费 Pro 试用或免费赠送积分活动。\n"
+        "严格拒绝：普通软件 bug 修复更新、纯讨论帖、付费广告、盗号/拼车/破解 Key、逆向抓包/反代工具（如 *2api / 无限续杯）、纯本地部署教程、或明确要绑卡付费才能用的项目。\n"
+        "只输出合法 JSON 对象：{\"leads\": [{\"index\": 0, \"isRealFreeApi\": true/false, \"category\": \"api或editor\", \"providerName\": \"平台或编辑器名\", "
+        "\"officialUrl\": \"官方链接或原链\", \"baseUrl\": \"仅限api类且正文提及/v1地址否则空字符串\", \"quotaSummary\": \"25字内中文额度摘要\", "
         "\"models\": [\"代表模型\"], \"noCard\": true/false, \"cnDirect\": true/false, \"confidence\": 0-100, \"reason\": \"15字内判定理由\"}]}。"
     )
     user_prompt = "待审查线索：\n" + json.dumps(compact, ensure_ascii=False)
@@ -1252,10 +1383,11 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
                             continue
                         seen_ids.add(uid)
                         newly_seen_uids.append(uid)
-                        keep, hscore, base_hint = _prefilter_community_item(item)
+                        keep, hscore, base_hint, cat_kind = _prefilter_community_item(item)
                         if keep:
                             item["heuristicScore"] = hscore
                             item["baseUrlHint"] = base_hint
+                            item["leadCategory"] = cat_kind
                             prefiltered.append(item)
             src_meta[sid] = prev
 
@@ -1270,17 +1402,20 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
 
         for idx, item in enumerate(top_cands):
             ai = ai_map.get(idx)
+            lead_cat = str(item.get("leadCategory") or "api")
             if ai is not None:
                 if not ai.get("isRealFreeApi"):
                     continue
                 conf = int(ai.get("confidence") or 0)
                 if conf < 55:
                     continue
+                if str(ai.get("category") or "").strip().lower() in ("api", "editor"):
+                    lead_cat = str(ai.get("category")).strip().lower()
                 pname = str(ai.get("providerName") or "").strip()
                 pid_guess = discovery_engine._canonical_pid(pname, pname) if pname else ""
-                if pid_guess and (pid_guess in discovery_engine.EXCLUDED_OPPORTUNITY_IDS or pool_store.is_retired_or_paid_provider(pid_guess)):
+                if lead_cat == "api" and pid_guess and (pid_guess in discovery_engine.EXCLUDED_OPPORTUNITY_IDS or pool_store.is_retired_or_paid_provider(pid_guess)):
                     continue
-                burl = str(ai.get("baseUrl") or item.get("baseUrlHint") or "").strip().rstrip("/")
+                burl = "" if lead_cat == "editor" else str(ai.get("baseUrl") or item.get("baseUrlHint") or "").strip().rstrip("/")
                 official_url = str(ai.get("officialUrl") or item["url"]).strip()
                 qsum = str(ai.get("quotaSummary") or "").strip()
                 reason = str(ai.get("reason") or "").strip()
@@ -1296,7 +1431,7 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
                 # Deterministic heuristic fallback if AI extraction skipped or unavailable
                 pname = ""
                 pid_guess = ""
-                burl = str(item.get("baseUrlHint") or "").strip().rstrip("/")
+                burl = "" if lead_cat == "editor" else str(item.get("baseUrlHint") or "").strip().rstrip("/")
                 official_url = item["url"]
                 summary_txt = (item["text"][:180] or item["title"])
                 mods = []
@@ -1309,21 +1444,22 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
             if ep_alive is True:
                 final_score = min(98, final_score + 6)
 
-            already_in_pool = bool(pid_guess and pid_guess in pool_pids)
+            already_in_pool = bool(lead_cat == "api" and pid_guess and pid_guess in pool_pids)
             title_txt = (
                 f"[{item['sourceName']}] {pname}：{item['title'][:80]}"
                 if pname and pname.lower() not in item["title"].lower()
                 else f"[{item['sourceName']}] {item['title'][:96]}"
             )
+            evt_kind = "editor_quota" if lead_cat == "editor" else "community_lead"
             evt = record_event(
-                kind="community_lead",
+                kind=evt_kind,
                 track="community",
                 title=title_txt,
                 summary=summary_txt + (" · 已有同平台在池" if already_in_pool else ""),
                 source_id=item["sourceId"],
                 source_name=item["sourceName"],
                 score=final_score,
-                provider_id=pid_guess if pid_guess and pid_guess not in pool_pids else "",
+                provider_id=(pid_guess if lead_cat == "api" and pid_guess and pid_guess not in pool_pids else ""),
                 provider_name=pname,
                 url=official_url,
                 base_url=burl,
@@ -1366,6 +1502,284 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
         _COMM_LOCK.release()
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Track 3: Official AI Editor & Coding Agent Free Quota Sniffer (Atom/RSS/HTML)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _parse_editor_source(src: dict[str, str], body: str) -> list[dict[str, Any]]:
+    sid = src["id"]
+    editor = src["editor"]
+    fmt = src.get("format", "atom")
+    home_url = src.get("homeUrl") or src["url"]
+    items: list[dict[str, Any]] = []
+
+    if fmt == "atom":
+        try:
+            root = ET.fromstring(body)
+        except Exception:
+            return []
+        ns = {"a": "http://www.w3.org/2005/Atom"}
+        entries = root.findall("a:entry", ns) or root.findall("entry")
+        for node in entries[:8]:
+            eid = (node.findtext("a:id", default="", namespaces=ns) or node.findtext("id") or "").strip()
+            title = _strip_html(node.findtext("a:title", default="", namespaces=ns) or node.findtext("title") or "")
+            content = _strip_html(node.findtext("a:content", default="", namespaces=ns) or node.findtext("content") or "")[:900]
+            link_el = node.find("a:link", ns)
+            if link_el is None:
+                link_el = node.find("link")
+            link = (link_el.attrib.get("href") if link_el is not None else "") or home_url
+            updated = (node.findtext("a:updated", default="", namespaces=ns) or node.findtext("updated") or "").strip()
+            if title:
+                items.append({
+                    "uid": f"ed:{sid}:{(eid or title)[-60:]}",
+                    "sourceId": sid,
+                    "sourceName": src["name"],
+                    "editor": editor,
+                    "title": f"{editor} {title}",
+                    "text": content,
+                    "url": link.strip(),
+                    "publishedAt": updated,
+                })
+
+    elif fmt == "rss":
+        try:
+            root = ET.fromstring(body)
+        except Exception:
+            return []
+        for node in root.findall(".//item")[:15]:
+            title = _strip_html(node.findtext("title") or "")
+            link = (node.findtext("link") or home_url).strip()
+            guid = (node.findtext("guid") or link or title).strip()
+            desc = _strip_html(node.findtext("description") or "")[:900]
+            pub = (node.findtext("pubDate") or "").strip()
+            if title:
+                items.append({
+                    "uid": f"ed:{sid}:{guid[-60:]}",
+                    "sourceId": sid,
+                    "sourceName": src["name"],
+                    "editor": editor,
+                    "title": f"{editor}: {title}",
+                    "text": desc,
+                    "url": link,
+                    "publishedAt": pub,
+                })
+
+    elif fmt == "html":
+        # Extract top changelog sections (<h1/h2/h3> + following text window) cleanly with stdlib regex
+        cleaned_html = re.sub(r"<(script|style|nav|footer)[^>]*>[\s\S]*?</\1>", " ", body[:180000], flags=re.I)
+        matches = list(re.finditer(r"<h[123][^>]*>([\s\S]*?)</h[123]>", cleaned_html, flags=re.I))
+        seen_titles: set[str] = set()
+        for i, m in enumerate(matches[:28]):
+            h_txt = _strip_html(m.group(1)).lstrip("# ").strip()
+            if len(h_txt) < 6 or len(h_txt) > 130:
+                continue
+            low_h = h_txt.lower()
+            if low_h in ("changelog", "documentation index", "on this page", "releases", "accounts", "security", "before you upgrade") or low_h in seen_titles:
+                continue
+            seen_titles.add(low_h)
+            seg_end = matches[i + 1].start() if (i + 1 < len(matches)) else min(len(cleaned_html), m.end() + 1800)
+            snippet = _strip_html(cleaned_html[m.end():min(seg_end, m.end() + 1800)])[:700]
+            items.append({
+                "uid": f"ed:{sid}:{re.sub(r'[^a-z0-9]+', '-', low_h)[:56]}",
+                "sourceId": sid,
+                "sourceName": src["name"],
+                "editor": editor,
+                "title": f"{editor}: {h_txt}",
+                "text": snippet,
+                "url": home_url,
+                "publishedAt": "",
+            })
+            if len(items) >= 12:
+                break
+
+    return items
+
+
+def _prefilter_editor_item(item: dict[str, Any]) -> tuple[bool, int]:
+    """Strict filter for official editor releases/changelogs: only pass genuine free-model/credit/tier announcements."""
+    blob = f"{item.get('title', '')} {item.get('text', '')}"
+    if _SPAM_OR_NOISE_RE.search(blob):
+        return False, 0
+    clean = _FALSE_FREE_RE.sub(" ", blob)
+    if not _EDITOR_FREE_OFFER_RE.search(clean):
+        return False, 0
+    score = 74
+    if re.search(r"(claude|sonnet|opus|gemini|deepseek|qwen|glm|gpt-5|gpt-4|stealth|unlimited|bonus\s+credit|free\s+tier|0\s*credit|0x|免费额度|限时免费)", clean, re.IGNORECASE):
+        score += 10
+    if re.search(r"(free\s+model|free\s+credit|free\s+tier|free\s+trial|0\s*credit|stealth\s+model|免费开放)", clean, re.IGNORECASE):
+        score += 6
+    return True, min(94, score)
+
+
+def run_editor_track(*, force: bool = False, use_ai: bool | None = None) -> dict[str, Any]:
+    """Monitor 10 official AI Editor / Coding Agent release & changelog feeds for free quotas & free models."""
+    if not _EDITOR_LOCK.acquire(blocking=False):
+        return {"ok": True, "busy": True, "track": "editors", "message": "编辑器免费额度嗅探正在运行中"}
+
+    t0 = time.time()
+    try:
+        settings = pool_store.load_settings()
+        if use_ai is None:
+            use_ai = bool(settings.get("snifferAiExtractEnabled", True))
+
+        state = _load_state()
+        src_meta = state["sources"]
+        seen_ids = set(state.get("seenEditorIds") or [])
+
+        fetched: dict[str, dict[str, Any]] = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+            fmap = {}
+            for src in EDITOR_SOURCES:
+                prev = src_meta.get(src["id"]) or {}
+                fmap[
+                    ex.submit(
+                        _fetch_conditional,
+                        src["url"],
+                        etag=str(prev.get("etag") or ""),
+                        last_modified=str(prev.get("lastModified") or ""),
+                        force=force,
+                        timeout=11,
+                    )
+                ] = src
+            for fut in concurrent.futures.as_completed(fmap):
+                src = fmap[fut]
+                try:
+                    fetched[src["id"]] = fut.result()
+                except Exception as exc:
+                    fetched[src["id"]] = {"ok": False, "status": 0, "notModified": False, "body": "", "error": str(exc)[:120]}
+
+        now_iso = pool_store.iso_now()
+        ok_count = 0
+        hits_304 = 0
+        total_scanned = 0
+        prefiltered: list[dict[str, Any]] = []
+        newly_seen_uids: list[str] = []
+
+        for src in EDITOR_SOURCES:
+            sid = src["id"]
+            res = fetched.get(sid) or {}
+            prev = dict(src_meta.get(sid) or {})
+            prev.update({
+                "id": sid,
+                "name": src["name"],
+                "track": "editor",
+                "lastCheckedAt": now_iso,
+                "lastStatus": int(res.get("status") or 0),
+                "latencyMs": int(res.get("latencyMs") or 0),
+                "lastError": str(res.get("error") or ""),
+            })
+            if res.get("ok"):
+                ok_count += 1
+                prev["etag"] = str(res.get("etag") or prev.get("etag") or "")
+                prev["lastModified"] = str(res.get("lastModified") or prev.get("lastModified") or "")
+                if res.get("notModified"):
+                    hits_304 += 1
+                    prev["hitCount304"] = int(prev.get("hitCount304") or 0) + 1
+                else:
+                    prev["hitCount200"] = int(prev.get("hitCount200") or 0) + 1
+                    prev["lastChangedAt"] = now_iso
+                    parsed = _parse_editor_source(src, str(res.get("body") or ""))
+                    prev["itemCount"] = len(parsed)
+                    total_scanned += len(parsed)
+                    for item in parsed:
+                        uid = item["uid"]
+                        if uid in seen_ids:
+                            continue
+                        seen_ids.add(uid)
+                        newly_seen_uids.append(uid)
+                        keep, hscore = _prefilter_editor_item(item)
+                        if keep:
+                            item["heuristicScore"] = hscore
+                            prefiltered.append(item)
+            src_meta[sid] = prev
+
+        prefiltered.sort(key=lambda x: -x["heuristicScore"])
+        top_cands = prefiltered[:6]
+        ai_map = _ai_extract_community_leads(top_cands) if (use_ai and top_cands) else {}
+        ai_used = bool(ai_map)
+
+        new_events: list[dict[str, Any]] = []
+        for idx, item in enumerate(top_cands):
+            ai = ai_map.get(idx)
+            if ai is not None:
+                if not ai.get("isRealFreeApi"):
+                    continue
+                conf = int(ai.get("confidence") or 0)
+                if conf < 60:
+                    continue
+                pname = str(ai.get("providerName") or item["editor"]).strip()
+                official_url = str(ai.get("officialUrl") or item["url"]).strip()
+                qsum = str(ai.get("quotaSummary") or "").strip()
+                reason = str(ai.get("reason") or "").strip()
+                summary_txt = f"{qsum}" + (f"（{reason}）" if reason and reason not in qsum else "")
+                if not summary_txt:
+                    summary_txt = item["text"][:160] or item["title"]
+                mods = [str(m).strip() for m in (ai.get("models") or []) if str(m).strip()][:6]
+                no_card = bool(ai.get("noCard", True))
+                cn_dir = bool(ai.get("cnDirect", False))
+                final_score = max(60, min(98, conf))
+                ai_ok = True
+            else:
+                pname = item["editor"]
+                official_url = item["url"]
+                summary_txt = (item["text"][:170] or item["title"])
+                mods = []
+                no_card = True
+                cn_dir = False
+                final_score = int(item["heuristicScore"])
+                ai_ok = False
+
+            evt = record_event(
+                kind="editor_quota",
+                track="editor",
+                title=f"[{item['editor']}] {item['title'].removeprefix(item['editor']).lstrip(': ').strip()[:92]}",
+                summary=summary_txt,
+                source_id=item["sourceId"],
+                source_name=item["sourceName"],
+                score=final_score,
+                provider_id="",
+                provider_name=pname,
+                url=official_url,
+                base_url="",
+                cn_direct=cn_dir,
+                no_card=no_card,
+                ai_verified=ai_ok,
+                endpoint_alive=None,
+                models=mods,
+                dedup_key=item["uid"],
+                notify_desktop=True,
+            )
+            if evt:
+                new_events.append(evt)
+
+        state["seenEditorIds"] = (list(state.get("seenEditorIds") or []) + newly_seen_uids)[-MAX_SEEN_COMMUNITY_IDS:]
+        state["lastEditorRunAt"] = now_iso
+        state["lastEditorRunTs"] = time.time()
+        state["totalEditorRuns"] = int(state.get("totalEditorRuns") or 0) + 1
+        state["totalHits304"] = int(state.get("totalHits304") or 0) + hits_304
+        state["sources"] = src_meta
+        _save_state(state)
+
+        summary = {
+            "ok": ok_count > 0,
+            "track": "editors",
+            "scannedAt": now_iso,
+            "durationMs": int((time.time() - t0) * 1000),
+            "okSources": ok_count,
+            "totalSources": len(EDITOR_SOURCES),
+            "hits304": hits_304,
+            "scannedPosts": total_scanned,
+            "prefilteredCount": len(prefiltered),
+            "aiExtracted": ai_used,
+            "newEventsCount": len(new_events),
+            "newEvents": new_events,
+        }
+        _broadcast_sse("cycle_complete", summary)
+        return summary
+    finally:
+        _EDITOR_LOCK.release()
+
+
 def run_sniffer_now(*, track: str = "all", force: bool = True, use_ai: bool | None = None) -> dict[str, Any]:
     t = str(track or "all").strip().lower()
     out: dict[str, Any] = {"ok": True, "track": t}
@@ -1373,12 +1787,14 @@ def run_sniffer_now(*, track: str = "all", force: bool = True, use_ai: bool | No
         out["fast"] = run_fast_track(force=force, probe_new=True)
     if t in ("community", "all"):
         out["community"] = run_community_track(force=force, use_ai=use_ai)
+    if t in ("editors", "editor", "all"):
+        out["editors"] = run_editor_track(force=force, use_ai=use_ai)
     out["status"] = get_sniffer_status()
     return out
 
 
 def maybe_run_scheduled_sniff() -> dict[str, Any]:
-    """Called every 60s by the gateway background sniffer thread. Respects fast/community intervals."""
+    """Called every 60s by the gateway background sniffer thread. Respects fast/community/editor intervals."""
     settings = pool_store.load_settings()
     if not settings.get("snifferEnabled", True):
         return {"ok": True, "skipped": True, "reason": "disabled"}
@@ -1394,6 +1810,9 @@ def maybe_run_scheduled_sniff() -> dict[str, Any]:
         ran["skipped"] = False
     if (now_ts - float(state.get("lastCommunityRunTs") or 0.0)) >= comm_due_sec:
         ran["community"] = run_community_track(force=False)
+        ran["skipped"] = False
+    if (now_ts - float(state.get("lastEditorRunTs") or 0.0)) >= comm_due_sec:
+        ran["editors"] = run_editor_track(force=False)
         ran["skipped"] = False
     return ran
 
@@ -1421,11 +1840,13 @@ def get_sniffer_summary() -> dict[str, Any]:
         "aiExtractEnabled": bool(settings.get("snifferAiExtractEnabled", True)),
         "lastFastRunAt": st.get("lastFastRunAt") or "",
         "lastCommunityRunAt": st.get("lastCommunityRunAt") or "",
+        "lastEditorRunAt": st.get("lastEditorRunAt") or "",
         "totalFastRuns": int(st.get("totalFastRuns") or 0),
         "totalCommunityRuns": int(st.get("totalCommunityRuns") or 0),
+        "totalEditorRuns": int(st.get("totalEditorRuns") or 0),
         "totalHits304": int(st.get("totalHits304") or 0),
         "okSources": ok_srcs,
-        "totalSources": len(FAST_SOURCES) + len(COMMUNITY_SOURCES),
+        "totalSources": len(FAST_SOURCES) + len(COMMUNITY_SOURCES) + len(EDITOR_SOURCES),
         "unreadCount": unread,
         "highValueCount": high_val,
         "totalEvents": len(items),
@@ -1465,6 +1886,22 @@ def get_sniffer_status(*, include_dismissed: bool = False, limit: int = 60) -> d
             "name": s["name"],
             "track": "community",
             "region": s.get("region", "global"),
+            "lastStatus": int(meta.get("lastStatus") or 0),
+            "lastCheckedAt": meta.get("lastCheckedAt") or "",
+            "lastChangedAt": meta.get("lastChangedAt") or "",
+            "latencyMs": int(meta.get("latencyMs") or 0),
+            "itemCount": int(meta.get("itemCount") or 0),
+            "hitCount304": int(meta.get("hitCount304") or 0),
+            "hitCount200": int(meta.get("hitCount200") or 0),
+            "lastError": meta.get("lastError") or "",
+        })
+    for s in EDITOR_SOURCES:
+        meta = dict(src_map.get(s["id"]) or {})
+        sources_out.append({
+            "id": s["id"],
+            "name": s["name"],
+            "track": "editor",
+            "editor": s.get("editor", ""),
             "lastStatus": int(meta.get("lastStatus") or 0),
             "lastCheckedAt": meta.get("lastCheckedAt") or "",
             "lastChangedAt": meta.get("lastChangedAt") or "",

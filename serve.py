@@ -1188,12 +1188,15 @@ def _sniffer_loop() -> None:
             if not sres.get("skipped"):
                 fast_r = sres.get("fast") or {}
                 comm_r = sres.get("community") or {}
+                ed_r = sres.get("editors") or {}
                 print(
                     f"[tokenspring][sniffer] "
                     f"fast_ok={fast_r.get('okSources', '-')}/{fast_r.get('totalSources', '-')} "
                     f"304={fast_r.get('hits304', 0)} fast_hits={fast_r.get('newEventsCount', 0)} | "
                     f"comm_ok={comm_r.get('okSources', '-')}/{comm_r.get('totalSources', '-')} "
-                    f"comm_hits={comm_r.get('newEventsCount', 0)}",
+                    f"comm_hits={comm_r.get('newEventsCount', 0)} | "
+                    f"ed_ok={ed_r.get('okSources', '-')}/{ed_r.get('totalSources', '-')} "
+                    f"ed_hits={ed_r.get('newEventsCount', 0)}",
                     flush=True,
                 )
         except Exception:
