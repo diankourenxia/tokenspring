@@ -45,11 +45,11 @@ import sniffer_engine
 
 _FAVICON_SVG = (
     b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">'
-    b'<rect width="32" height="32" rx="9" fill="#0d4a36"/>'
-    b'<circle cx="16" cy="21" r="8.5" stroke="#5eead4" stroke-opacity="0.35" stroke-width="1.6"/>'
-    b'<circle cx="16" cy="21" r="5" stroke="#6ee7b7" stroke-opacity="0.65" stroke-width="1.7"/>'
-    b'<path d="M16 6.5c2.6 3.7 4.6 6.7 4.6 9.2a4.6 4.6 0 1 1-9.2 0c0-2.5 2-5.5 4.6-9.2z" fill="#ecfdf5"/>'
-    b'<circle cx="16" cy="16.2" r="1.7" fill="#0d4a36"/>'
+    b'<rect width="32" height="32" rx="9" fill="#0c0c10"/>'
+    b'<circle cx="16" cy="21" r="8.5" stroke="#ffd978" stroke-opacity="0.35" stroke-width="1.6"/>'
+    b'<circle cx="16" cy="21" r="5" stroke="#ffd978" stroke-opacity="0.72" stroke-width="1.7"/>'
+    b'<path d="M16 6.5c2.6 3.7 4.6 6.7 4.6 9.2a4.6 4.6 0 1 1-9.2 0c0-2.5 2-5.5 4.6-9.2z" fill="#ffd978"/>'
+    b'<circle cx="16" cy="16.2" r="1.7" fill="#0c0c10"/>'
     b'</svg>'
 )
 
