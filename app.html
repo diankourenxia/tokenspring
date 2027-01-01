@@ -545,17 +545,286 @@
       color: var(--ink-2);
       margin-bottom: 10px;
     }
+    /* WodeApp Synchronized 3.8s Hero Focal Sweep: Token Glint -> + Spark -> Calls Glint + Rail Comet */
+    @keyframes ts-tok-glint {
+      0%, 5% {
+        background-position: 100% 50%, 0% 50%;
+        filter: drop-shadow(0 0 18px rgba(255, 217, 120, 0.28));
+      }
+      22% {
+        filter: drop-shadow(0 0 30px rgba(255, 232, 152, 0.70));
+      }
+      42%, 100% {
+        background-position: 0% 50%, 0% 50%;
+        filter: drop-shadow(0 0 18px rgba(255, 217, 120, 0.28));
+      }
+    }
+    @keyframes ts-call-glint {
+      0%, 44% {
+        background-position: 100% 50%, 0% 50%;
+        filter: drop-shadow(0 6px 20px rgba(147, 197, 253, 0.16));
+      }
+      65% {
+        filter: drop-shadow(0 0 28px rgba(255, 226, 138, 0.56));
+      }
+      88%, 100% {
+        background-position: 0% 50%, 0% 50%;
+        filter: drop-shadow(0 6px 20px rgba(147, 197, 253, 0.16));
+      }
+    }
+    @keyframes ts-tok-glint-light {
+      0%, 5% { background-position: 100% 50%, 0% 50%; filter: drop-shadow(0 2px 6px rgba(180, 122, 16, 0.14)); }
+      22% { filter: drop-shadow(0 2px 14px rgba(212, 146, 22, 0.44)); }
+      42%, 100% { background-position: 0% 50%, 0% 50%; filter: drop-shadow(0 2px 6px rgba(180, 122, 16, 0.14)); }
+    }
+    @keyframes ts-call-glint-light {
+      0%, 44% { background-position: 100% 50%, 0% 50%; filter: drop-shadow(0 2px 5px rgba(28, 25, 20, 0.06)); }
+      65% { filter: drop-shadow(0 3px 14px rgba(196, 134, 20, 0.34)); }
+      88%, 100% { background-position: 0% 50%, 0% 50%; filter: drop-shadow(0 2px 5px rgba(28, 25, 20, 0.06)); }
+    }
+    @keyframes ts-coupler-flare {
+      0%, 31%, 62%, 100% {
+        transform: skewX(-7.5deg) scale(1);
+        border-color: rgba(255, 217, 120, 0.52);
+        box-shadow: 0 0 16px rgba(255, 217, 120, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      }
+      44% {
+        transform: skewX(-7.5deg) scale(1.13);
+        border-color: rgba(255, 244, 198, 0.96);
+        box-shadow: 0 0 26px rgba(255, 224, 130, 0.82), 0 0 8px rgba(255, 255, 255, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      }
+    }
+    @keyframes ts-coupler-flare-light {
+      0%, 31%, 62%, 100% {
+        transform: skewX(-7.5deg) scale(1);
+        border-color: rgba(168, 112, 12, 0.44);
+        box-shadow: 0 3px 10px rgba(154, 102, 8, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      }
+      44% {
+        transform: skewX(-7.5deg) scale(1.13);
+        border-color: rgba(206, 142, 18, 0.92);
+        box-shadow: 0 4px 18px rgba(212, 146, 22, 0.46), 0 0 0 3px rgba(236, 182, 62, 0.22), inset 0 1px 0 #ffffff;
+      }
+    }
+    @keyframes ts-coupler-sheen {
+      0%, 32% { transform: translateX(-160%) skewX(-22deg); opacity: 0; }
+      41% { opacity: 1; }
+      54%, 100% { transform: translateX(180%) skewX(-22deg); opacity: 0; }
+    }
+    @keyframes ts-spark-twinkle {
+      0%, 33%, 62%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+      44% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+      52% { opacity: 0.75; transform: scale(0.85) rotate(72deg); }
+    }
+    @keyframes ts-title-halo {
+      0%, 100% { opacity: 0.18; transform: translateX(-8%) scale(0.96); }
+      48% { opacity: 0.38; transform: translateX(6%) scale(1.04); }
+    }
+    @keyframes ts-bond-travel {
+      0%, 4% { transform: translateX(-120%); opacity: 0; }
+      14% { opacity: 1; }
+      78% { opacity: 1; }
+      90%, 100% { transform: translateX(350%); opacity: 0; }
+    }
+    @keyframes ts-dot-gold-pulse {
+      0%, 28%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(255, 217, 120, 0.20), 0 0 10px rgba(255, 217, 120, 0.55); }
+      12% { transform: scale(1.26); box-shadow: 0 0 0 6px rgba(255, 217, 120, 0.30), 0 0 18px rgba(255, 230, 145, 0.95); }
+    }
+    @keyframes ts-dot-sky-pulse {
+      0%, 66%, 96%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.20), 0 0 10px rgba(147, 197, 253, 0.55); }
+      80% { transform: scale(1.28); box-shadow: 0 0 0 6px rgba(147, 197, 253, 0.30), 0 0 18px rgba(147, 197, 253, 0.95); }
+    }
+
     .mast-title {
+      position: relative;
+      margin: 0;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: 100%;
+    }
+    .mast-lockup {
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      line-height: 1.06;
+    }
+    .mast-lockup::before {
+      content: '';
+      position: absolute;
+      inset: -14px -18px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse 62% 72% at 46% 52%, rgba(255, 217, 120, 0.22) 0%, rgba(147, 197, 253, 0.08) 48%, transparent 74%);
+      pointer-events: none;
+      z-index: -1;
+      animation: ts-title-halo 3.8s ease-in-out infinite;
+    }
+    [data-theme="light"] .mast-lockup::before {
+      background: radial-gradient(ellipse 58% 68% at 46% 52%, rgba(232, 174, 52, 0.22) 0%, rgba(43, 84, 134, 0.08) 52%, transparent 78%);
+    }
+    .mast-word-tok {
+      position: relative;
+      display: inline-block;
       font-size: clamp(28px, 3.1vw, 40px);
       font-weight: 800;
-      letter-spacing: -0.025em;
-      line-height: 1.14;
-      color: var(--ink);
-    }
-    [data-theme="dark"] .mast-title {
-      background: linear-gradient(100deg, #fffdf7 0%, #ffd978 52%, #e5af43 100%);
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      padding: 0 3px 0 1px;
+      transform: skewX(-6deg) translateY(1px);
+      background-image:
+        linear-gradient(108deg, transparent 39%, rgba(255, 248, 220, 0.52) 45%, #ffffff 50%, rgba(255, 232, 152, 0.56) 55%, transparent 61%),
+        linear-gradient(108deg, #fff4d2 0%, #ffd978 28%, #d99b26 58%, #ffe8a3 100%);
+      background-size: 300% 100%, 100% 100%;
+      background-position: 100% 50%, 0% 50%;
+      background-repeat: no-repeat;
       -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 217, 120, 0.28));
+      animation: ts-tok-glint 3.8s cubic-bezier(0.38, 0, 0.24, 1) infinite;
+    }
+    [data-theme="light"] .mast-word-tok {
+      background-image:
+        linear-gradient(108deg, transparent 39%, rgba(248, 206, 98, 0.72) 45%, #fffdf2 50%, rgba(244, 194, 78, 0.72) 55%, transparent 61%),
+        linear-gradient(108deg, #6b4203 0%, #a96e0b 34%, #ca8b1a 66%, #7b4c04 100%);
+      animation: ts-tok-glint-light 3.8s cubic-bezier(0.38, 0, 0.24, 1) infinite;
+    }
+    .mast-coupler {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .mast-coupler-pin {
+      width: 8px;
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(255, 217, 120, 0.22), rgba(255, 217, 120, 0.85));
+    }
+    .mast-coupler-pin:last-child {
+      background: linear-gradient(90deg, rgba(255, 217, 120, 0.85), rgba(147, 197, 253, 0.30));
+    }
+    .mast-coupler-core {
+      position: relative;
+      overflow: hidden;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 217, 120, 0.52);
+      background: linear-gradient(145deg, rgba(255, 217, 120, 0.24), rgba(255, 217, 120, 0.08));
+      color: #ffe9a8;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transform: skewX(-7.5deg);
+      animation: ts-coupler-flare 3.8s ease-in-out infinite;
+    }
+    [data-theme="light"] .mast-coupler-core {
+      background: linear-gradient(145deg, rgba(255, 248, 228, 0.96), rgba(246, 232, 196, 0.86));
+      color: #9a6306;
+      animation: ts-coupler-flare-light 3.8s ease-in-out infinite;
+    }
+    .mast-coupler-core::after {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+      width: 60%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+      pointer-events: none;
+      animation: ts-coupler-sheen 3.8s ease-in-out infinite;
+    }
+    .mast-coupler-spark {
+      position: absolute;
+      top: -6px;
+      right: 3px;
+      width: 11px;
+      height: 11px;
+      pointer-events: none;
+      background: #fffdf2;
+      clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+      filter: drop-shadow(0 0 6px rgba(255, 232, 150, 0.95));
+      animation: ts-spark-twinkle 3.8s ease-in-out infinite;
+    }
+    [data-theme="light"] .mast-coupler-spark {
+      background: #d99616;
+      filter: drop-shadow(0 0 5px rgba(217, 150, 22, 0.75));
+    }
+    .mast-word-call {
+      position: relative;
+      display: inline-block;
+      font-size: clamp(28px, 3.1vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      padding-right: 3px;
+      background-image:
+        linear-gradient(108deg, transparent 39%, rgba(255, 240, 185, 0.45) 45%, #ffffff 50%, rgba(147, 197, 253, 0.58) 55%, transparent 61%),
+        linear-gradient(108deg, #fffdf7 0%, #f7efe0 48%, #f4ce74 100%);
+      background-size: 300% 100%, 100% 100%;
+      background-position: 100% 50%, 0% 50%;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 20px rgba(255, 217, 120, 0.16));
+      animation: ts-call-glint 3.8s cubic-bezier(0.38, 0, 0.24, 1) infinite;
+    }
+    [data-theme="light"] .mast-word-call {
+      background-image:
+        linear-gradient(108deg, transparent 39%, rgba(218, 154, 34, 0.85) 45%, #fff4c4 50%, rgba(202, 138, 24, 0.85) 55%, transparent 61%),
+        linear-gradient(108deg, #171614 0%, #262018 58%, #734b0b 100%);
+      animation: ts-call-glint-light 3.8s cubic-bezier(0.38, 0, 0.24, 1) infinite;
+    }
+    .mast-bond {
+      margin-top: 11px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .mast-bond-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .mast-bond-dot.is-start {
+      background: var(--brand);
+      animation: ts-dot-gold-pulse 3.8s ease-in-out infinite;
+    }
+    .mast-bond-dot.is-end {
+      background: var(--sky);
+      animation: ts-dot-sky-pulse 3.8s ease-in-out infinite;
+    }
+    .mast-bond-rail {
+      position: relative;
+      flex: 1;
+      height: 2px;
+      overflow: hidden;
+      background: linear-gradient(90deg, rgba(255, 217, 120, 0.82) 0%, rgba(255, 217, 120, 0.55) 50%, rgba(147, 197, 253, 0.78) 100%);
+    }
+    [data-theme="light"] .mast-bond-rail {
+      background: linear-gradient(90deg, rgba(154, 102, 8, 0.75) 0%, rgba(180, 122, 16, 0.45) 50%, rgba(43, 84, 134, 0.65) 100%);
+    }
+    .mast-bond-pulse {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 34%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 232, 152, 0.9) 40%, #ffffff 78%, #93c5fd 100%);
+      animation: ts-bond-travel 3.8s cubic-bezier(0.38, 0, 0.24, 1) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mast-word-tok, .mast-word-call, .mast-coupler-core, .mast-coupler-core::after,
+      .mast-coupler-spark, .mast-lockup::before, .mast-bond-pulse, .mast-bond-dot {
+        animation: none !important;
+      }
     }
     .mast-metrics {
       display: flex;
@@ -2712,7 +2981,23 @@
             <span class="sonar-dot live" id="mastDot"></span>
             <span id="mastKickerText">本地免费大模型聚流池运行中</span>
           </div>
-          <h1 class="mast-title num" id="mastTitle">总免费额度加载中…</h1>
+          <h1 class="mast-title num" id="mastTitle">
+            <span class="mast-lockup">
+              <span class="mast-word-tok" id="mastTokWord">加载中…</span>
+              <span class="mast-coupler" id="mastCoupler" aria-hidden="true">
+                <span class="mast-coupler-pin"></span>
+                <span class="mast-coupler-core">+</span>
+                <span class="mast-coupler-pin"></span>
+                <span class="mast-coupler-spark"></span>
+              </span>
+              <span class="mast-word-call" id="mastCallWord">—</span>
+            </span>
+            <span class="mast-bond" id="mastBond" aria-hidden="true">
+              <span class="mast-bond-dot is-start"></span>
+              <span class="mast-bond-rail"><span class="mast-bond-pulse"></span></span>
+              <span class="mast-bond-dot is-end"></span>
+            </span>
+          </h1>
 
           <div class="mast-metrics">
             <div class="kpi-item">
@@ -3809,11 +4094,29 @@
           ? `按 Token 池（${tokLive.length} 家）：余 ${tokRemStr} / 总 ≈ ${formatTokensZh(tokPoolDaily)} Tok\n按次免费池（${callLive.length} 家）：余 ${callRemFmt} / ${callPoolDaily.toLocaleString("en-US")} 次/日（参考 ≈ ${formatTokensZh(callPoolEstTok)} Tok）`
           : "点击贴 Key 开通免费算力池";
       }
-      $("mastTitle").textContent = live.length > 0
-        ? (tokPoolRem > 0 && callPoolRem > 0
-          ? `${tokShortStr} Tok + ${callRemFmt} 次/日`
-          : (tokPoolRem > 0 ? `${tokRemStr}` : `${callRemFmt} 次/日`))
-        : "贴一个免费 API Key，10 秒开启零成本算力池";
+      if ($("mastTokWord") && $("mastCallWord")) {
+        if (!live.length) {
+          $("mastTokWord").textContent = "贴免费 Key";
+          $("mastCallWord").textContent = "10秒开池";
+          if ($("mastCoupler")) $("mastCoupler").style.display = "inline-flex";
+          if ($("mastBond")) $("mastBond").style.display = "flex";
+        } else if (tokPoolRem > 0 && callPoolRem > 0) {
+          $("mastTokWord").textContent = `${tokShortStr} Tok`;
+          $("mastCallWord").textContent = `${callRemFmt} 次/日`;
+          if ($("mastCoupler")) $("mastCoupler").style.display = "inline-flex";
+          if ($("mastBond")) $("mastBond").style.display = "flex";
+        } else if (tokPoolRem > 0) {
+          $("mastTokWord").textContent = tokRemStr;
+          $("mastCallWord").textContent = "";
+          if ($("mastCoupler")) $("mastCoupler").style.display = "none";
+          if ($("mastBond")) $("mastBond").style.display = "flex";
+        } else {
+          $("mastTokWord").textContent = `${callRemFmt} 次/日`;
+          $("mastCallWord").textContent = "";
+          if ($("mastCoupler")) $("mastCoupler").style.display = "none";
+          if ($("mastBond")) $("mastBond").style.display = "flex";
+        }
+      }
       $("mastKickerText").textContent = state.refreshingAll
         ? "正在向各厂商实时查询余额并探活…"
         : (live.length > 0 ? `${live.length} 家免费通道在线（${tokLive.length} 家按 Token · ${callLive.length} 家按次）· 遇 429 自动秒切` : "等待授权首家免费通道");

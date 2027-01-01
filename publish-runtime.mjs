@@ -175,8 +175,10 @@ function buildSsrFragments(meta) {
   const sc = meta.scenarioCounts || {};
   const timeStr = String(meta.generatedAt || "").replace("T", " ").slice(0, 19);
   const tokLbl = sum.tokenPoolRemainingLabel || "0 Tok";
+  const heroTok = tokLbl.replace(/^≈\s*/, "");
   const callDailyFmt = Number(sum.callPoolDaily || 0).toLocaleString("en-US");
-  const totalQuotaLbl = `${tokLbl} + ${callDailyFmt} 次/日`;
+  const heroCall = `${callDailyFmt} 次/日`;
+  const totalQuotaLbl = `${tokLbl} + ${heroCall}`;
   const kpiHtml =
     `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token 免费池（按量）</div><div class="ts-kpi-val">${tokLbl}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按 Token 计额平台</div></div>` +
     `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${sum.callPoolEstRemainingTokensLabel || "—"}</div></div>` +
@@ -192,7 +194,7 @@ function buildSsrFragments(meta) {
   const scHtml = scenarios
     .map(([id, name]) => `<button class="ts-sc${id === "" ? " active" : ""}" type="button" data-sc="${id}"><span class="ts-sc-dot"></span><span>${name}</span><span class="ts-sc-cnt">${sc[id] || 0}</span></button>`)
     .join("");
-  return { timeStr, totalQuotaLbl, kpiHtml, scHtml };
+  return { timeStr, totalQuotaLbl, heroTok, heroCall, kpiHtml, scHtml };
 }
 
 async function mainApi(apiKey, path, method = "GET", body = undefined) {
@@ -233,7 +235,7 @@ async function run() {
   const rawCss = readFileSync(resolve(webDir, "styles.css"), "utf8");
   const rawJs = readFileSync(resolve(webDir, "app.js"), "utf8");
   const { compactJson, meta } = buildCompactCatalogBundle();
-  const { timeStr, totalQuotaLbl, kpiHtml, scHtml } = buildSsrFragments(meta);
+  const { timeStr, totalQuotaLbl, heroTok, heroCall, kpiHtml, scHtml } = buildSsrFragments(meta);
 
   checkRuntimeStandards(rawHtml, "runtime-web/index.html");
   checkRuntimeStandards(rawCss, "runtime-web/styles.css");
@@ -246,6 +248,8 @@ async function run() {
   const bundledHtml = rawHtml
     .replace('<link rel="stylesheet" href="./styles.css" />', `<style>${minCss}</style>`)
     .replace("__INITIAL_TOTAL_QUOTA__", totalQuotaLbl)
+    .replace("__INITIAL_HERO_TOK__", heroTok)
+    .replace("__INITIAL_HERO_CALL__", heroCall)
     .replace("__INITIAL_TIME__", timeStr)
     .replace("__INITIAL_KPI_HTML__", kpiHtml)
     .replace("__INITIAL_SCENARIOS_HTML__", scHtml)

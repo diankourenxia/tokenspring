@@ -260,8 +260,11 @@ function renderCatalog(isInitial = false) {
 
   $("tsSnapshotTime").textContent = (cat.generatedAt || "").replace("T", " ").slice(0, 19);
   const tokLbl = sum.tokenPoolRemainingLabel || "0 Tok";
+  const tokClean = tokLbl.replace(/^≈\s*/, "");
   const callDailyFmt = Number(sum.callPoolDaily || 0).toLocaleString("en-US");
   if ($("tsTopQuota")) $("tsTopQuota").textContent = `总免费：${tokLbl} + ${callDailyFmt} 次/日`;
+  if ($("tsHeroTok")) $("tsHeroTok").textContent = tokClean;
+  if ($("tsHeroCall")) $("tsHeroCall").textContent = `${callDailyFmt} 次/日`;
 
   if (!isInitial || !$("tsKpiGrid").children.length) {
     $("tsKpiGrid").innerHTML = `
