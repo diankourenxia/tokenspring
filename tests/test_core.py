@@ -20,7 +20,9 @@ if str(ROOT) not in sys.path:
 
 os.environ["TOKENSPRING_DISABLE_OS_ALERTS"] = "1"
 
+import agent_quotas
 import alerts
+import analytics_engine
 import anthropic_adapter
 import balance_checker
 import cdp_claim_engine
@@ -1959,6 +1961,170 @@ class TokenSpringCoreTests(unittest.TestCase):
                 self.assertEqual(ev["estTokensLabel"], "≈ 750万 Tok")
         finally:
             pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH = orig_data, orig_pool, orig_settings
+            pool_store.clear_caches()
+
+    def test_agent_quotas_dedup_sniffer_enroll_and_analytics_export(self) -> None:
+        orig_data, orig_pool, orig_settings, orig_logs, orig_custom = (
+            pool_store.DATA_DIR,
+            pool_store.POOL_PATH,
+            pool_store.SETTINGS_PATH,
+            pool_store.LOGS_PATH,
+            pool_store.CUSTOM_PROVIDERS_DIR,
+        )
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                td_p = Path(td)
+                pool_store.DATA_DIR = td_p / "data"
+                pool_store.POOL_PATH = pool_store.DATA_DIR / "pool.json"
+                pool_store.SETTINGS_PATH = pool_store.DATA_DIR / "settings.json"
+                pool_store.LOGS_PATH = pool_store.DATA_DIR / "request-logs.jsonl"
+                pool_store.CUSTOM_PROVIDERS_DIR = td_p / "custom.d"
+                pool_store.DATA_DIR.mkdir(parents=True, exist_ok=True)
+                pool_store.CUSTOM_PROVIDERS_DIR.mkdir(parents=True, exist_ok=True)
+                pool_store._atomic_write(pool_store.POOL_PATH, {"schemaVersion": 1, "accounts": []})
+                pool_store.clear_caches()
+
+                # 1) Put opencode-zen LIVE in API pool -> agent_opencode must be deduplicated (counted=False)
+                pool_store.upsert_account({
+                    "providerId": "opencode-zen",
+                    "apiKey": "no-key",
+                    "defaultModel": "big-pickle",
+                    "models": ["big-pickle"],
+                    "lastStatus": "healthy",
+                    "inPool": True,
+                })
+                fake_installed = {
+                    "agent_antigravity": True,
+                    "agent_qoder": True,
+                    "agent_opencode": True,
+                    "agent_cursor": False,
+                }
+                with mock.patch.object(agent_quotas, "_scan_installed_map", return_value=fake_installed):
+                    ag = agent_quotas.list_agent_quotas()
+                    by_id = {x["id"]: x for x in ag["items"]}
+                    self.assertTrue(by_id["agent_opencode"]["dedupInApiPool"])
+                    self.assertFalse(by_id["agent_opencode"]["counted"])
+                    self.assertTrue(by_id["agent_antigravity"]["counted"])
+                    self.assertTrue(by_id["agent_qoder"]["counted"])
+                    # 3,000,000 + 2,000,000 = 5,000,000 (excluding deduplicated opencode)
+                    self.assertEqual(ag["summary"]["agentPoolTokens"], 5_000_000)
+
+                    # Custom upsert + sniffer editor enrollment + delete
+                    ag2 = agent_quotas.upsert_agent_quota({"name": "My Local Agent", "estTokens": 1_200_000, "quotaNote": "test"})
+                    self.assertEqual(ag2["summary"]["agentPoolTokens"], 6_200_000)
+                    ag3 = agent_quotas.enroll_from_sniffer_event({
+                        "providerName": "Kilo IDE",
+                        "title": "Kilo Free 100万 token",
+                        "summary": "Official free 100万 token grant",
+                        "estTokens": 1_000_000,
+                        "dedupKey": "editor:kilo:free1",
+                    })
+                    self.assertEqual(ag3["summary"]["agentPoolTokens"], 7_200_000)
+                    custom_id = next(x["id"] for x in ag3["items"] if x["name"] == "My Local Agent")
+                    ag4 = agent_quotas.delete_agent_quota(custom_id)
+                    self.assertEqual(ag4["summary"]["agentPoolTokens"], 6_000_000)
+
+                    # Combined summary merges API + Agent tokens cleanly
+                    ps = pool_store.compute_pool_summary()
+                    self.assertEqual(ps["agentPoolTokens"], 6_000_000)
+                    self.assertGreaterEqual(ps["combinedTokenRemaining"], 6_000_000)
+
+                # 2) Analytics aggregation + download tracking + sanitized CSV/JSON/MD exports
+                today_str = pool_store.iso_now()
+                pool_store.LOGS_PATH.write_text(
+                    "\n".join([
+                        json.dumps({
+                            "ts": today_str,
+                            "ok": True,
+                            "status": 200,
+                            "providerId": "groq",
+                            "actualModel": "llama-3.3-70b-versatile",
+                            "requestedModel": "auto:free",
+                            "promptTokens": 400,
+                            "completionTokens": 600,
+                            "totalTokens": 1000,
+                            "latencyMs": 320,
+                            "failoverCount": 1,
+                            "source": "gateway",
+                            "client": "Cursor",
+                        }),
+                        json.dumps({
+                            "ts": today_str,
+                            "ok": False,
+                            "status": 429,
+                            "providerId": "groq",
+                            "actualModel": "llama-3.3-70b-versatile",
+                            "requestedModel": "auto:free",
+                            "totalTokens": 0,
+                            "latencyMs": 150,
+                            "source": "gateway",
+                            "client": "Claude Code",
+                        }),
+                    ]) + "\n",
+                    encoding="utf-8",
+                )
+                with mock.patch.object(analytics_engine, "fetch_github_release_downloads", return_value={"ok": True, "totalDownloads": 10, "latestTag": "v1.3.0", "assets": [], "fetchedAt": today_str}):
+                    ov = analytics_engine.compute_call_analytics(days=7, include_github=True)
+                    self.assertEqual(ov["summary"]["totalCalls"], 2)
+                    self.assertEqual(ov["summary"]["okCalls"], 1)
+                    self.assertEqual(ov["summary"]["totalTokens"], 1000)
+                    self.assertEqual(ov["summary"]["failoverRescues"], 1)
+                    self.assertEqual(ov["downloads"]["githubReleaseDownloads"], 10)
+                    self.assertTrue(any(c["client"] == "Cursor" for c in ov["byClient"]))
+
+                    csv_b, csv_ct, csv_fn = analytics_engine.export_call_stats(fmt="csv", days=7)
+                    self.assertTrue(csv_b.startswith(b"\xef\xbb\xbf"))
+                    self.assertIn("text/csv", csv_ct)
+                    self.assertTrue(csv_fn.endswith(".csv"))
+                    self.assertIn("llama-3.3-70b-versatile", csv_b.decode("utf-8"))
+
+                    json_b, _, json_fn = analytics_engine.export_call_stats(fmt="json", days=7)
+                    self.assertTrue(json_fn.endswith(".json"))
+                    self.assertEqual(json.loads(json_b.decode("utf-8"))["summary"]["totalCalls"], 2)
+
+                    md_b, _, md_fn = analytics_engine.export_call_stats(fmt="md", days=7)
+                    self.assertTrue(md_fn.endswith(".md"))
+                    self.assertIn("平台调用排行", md_b.decode("utf-8"))
+                    dl_after = analytics_engine.get_download_stats(fetch_github=False)
+                    self.assertEqual(dl_after["localExportDownloads"], 3)
+
+                # 3) Sniffer community keyless auto-enroll guardrails & success path
+                self.assertEqual(
+                    sniffer_engine._try_auto_enroll_keyless_lead(
+                        provider_name="Local Evil",
+                        base_url="http://127.0.0.1:8080/v1",
+                        official_url="http://127.0.0.1",
+                        summary="test",
+                    ),
+                    "",
+                )
+                with (
+                    mock.patch.object(
+                        sniffer_engine,
+                        "_fetch_conditional",
+                        return_value={"ok": True, "status": 200, "body": json.dumps({"data": [{"id": "deepseek-v4.1-flash-free"}]})},
+                    ),
+                    mock.patch.object(discovery_engine, "_probe_single_model", return_value=(True, 200, 380, "OK")),
+                ):
+                    pid = sniffer_engine._try_auto_enroll_keyless_lead(
+                        provider_name="AutoSniff Cloud",
+                        base_url="https://free-api.autosniff.example/v1",
+                        official_url="https://autosniff.example/",
+                        summary="Keyless free API",
+                        models=["deepseek-v4.1-flash-free"],
+                        cn_direct=False,
+                    )
+                    self.assertEqual(pid, "autosniff-cloud")
+                    self.assertTrue((pool_store.CUSTOM_PROVIDERS_DIR / f"sniff-{pid}.json").is_file())
+                    accs = {a["providerId"]: a for a in pool_store.load_pool_raw()["accounts"]}
+                    self.assertIn(pid, accs)
+                    self.assertEqual(accs[pid]["apiKey"], "no-key")
+                    pool_store.PROVIDER_PRESETS[:] = [x for x in pool_store.PROVIDER_PRESETS if x["providerId"] != pid]
+                    pool_store.PRESET_BY_ID.pop(pid, None)
+        finally:
+            pool_store.DATA_DIR, pool_store.POOL_PATH, pool_store.SETTINGS_PATH, pool_store.LOGS_PATH, pool_store.CUSTOM_PROVIDERS_DIR = (
+                orig_data, orig_pool, orig_settings, orig_logs, orig_custom
+            )
             pool_store.clear_caches()
 
 

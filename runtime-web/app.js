@@ -157,6 +157,8 @@ function inflateCompactCatalog(raw) {
     unclaimedPresets: (raw.u || []).map(([name, cnDirect, regionLabel, portalUrl, quotaNote]) => ({ name, cnDirect: Boolean(cnDirect), regionLabel, portalUrl, quotaNote })),
     retiredProviders: (raw.r || []).map(([providerId, name, reason]) => ({ providerId, name, reason })),
     mcpTools: (raw.mt || []).map(([name, description]) => ({ name, description })),
+    agentSummary: raw.ag ? { enabledCount: raw.ag[0], agentPoolTokens: raw.ag[1], agentPoolTokensLabel: raw.ag[2] } : { enabledCount: 0, agentPoolTokens: 0, agentPoolTokensLabel: "0 Tok" },
+    statsSummary: raw.st ? { allTimeCalls: raw.st[0], allTimeTokensLabel: raw.st[1], allTimeSavedCny: raw.st[2], totalDownloads: raw.st[3], githubReleaseDownloads: raw.st[4], latestReleaseTag: raw.st[5], releaseAssets: raw.st[6] || [] } : null,
     endpoints: (raw.ep || []).map(([label, value]) => ({ label, value })),
   };
 }
@@ -259,8 +261,12 @@ function renderCatalog(isInitial = false) {
   const sum = cat.summary || {};
 
   $("tsSnapshotTime").textContent = (cat.generatedAt || "").replace("T", " ").slice(0, 19);
-  const tokLbl = sum.tokenPoolRemainingLabel || "0 Tok";
-  const tokClean = tokLbl.replace(/^≈\s*/, "");
+  const ag = cat.agentSummary || {};
+  const st = cat.statsSummary || {};
+  const combTok = Number(sum.tokenPoolRemaining || 0) + Number(ag.agentPoolTokens || 0);
+  const fmtTok = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(2).replace(/\.?0+$/, "")}亿` : (n >= 1e5 ? `${Math.round(n / 1e4).toLocaleString("en-US")}万` : `${Math.round(n / 1e3)}K`));
+  const tokClean = combTok > 0 ? `${fmtTok(combTok)} Tok` : (sum.tokenPoolRemainingLabel || "0 Tok").replace(/^≈\s*/, "");
+  const tokLbl = combTok > 0 ? `≈ ${tokClean}` : (sum.tokenPoolRemainingLabel || "0 Tok");
   const callDailyFmt = Number(sum.callPoolDaily || 0).toLocaleString("en-US");
   if ($("tsTopQuota")) $("tsTopQuota").textContent = `总免费：${tokLbl} + ${callDailyFmt} 次/日`;
   if ($("tsHeroTok")) $("tsHeroTok").textContent = tokClean;
@@ -268,10 +274,10 @@ function renderCatalog(isInitial = false) {
 
   if (!isInitial || !$("tsKpiGrid").children.length) {
     $("tsKpiGrid").innerHTML = `
-      <div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token 免费池（按量）</div><div class="ts-kpi-val">${esc(tokLbl)}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按 Token 计额平台</div></div>
+      <div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token + Agent 免费池</div><div class="ts-kpi-val">${esc(tokLbl)}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按量 API + ${ag.enabledCount || 0} 个本机 Agent（${esc(ag.agentPoolTokensLabel || "0 Tok")}）</div></div>
       <div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${esc(sum.callPoolEstRemainingTokensLabel || "—")}</div></div>
       <div class="ts-kpi"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 旗舰 ${sum.sTierModelCount || 0} · A 主力 ${sum.aTierModelCount || 0} · ${sum.platformCount || 0} 家平台</div></div>
-      <div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>
+      <div class="ts-kpi"><div class="ts-kpi-lbl">实测调用 / 发布下载</div><div class="ts-kpi-val">${Number(st.allTimeCalls || 0).toLocaleString("en-US")} 次</div><div class="ts-kpi-sub">累计 ${esc(st.allTimeTokensLabel || "0")} Tok（省 ¥${st.allTimeSavedCny || 0}）· 下载 ${st.totalDownloads || 0} 次</div></div>
     `;
   }
 
@@ -390,6 +396,13 @@ function renderBelowFold() {
   const uncl = cat.unclaimedPresets || [];
   $("tsUnclaimedCount").textContent = `${uncl.length} 家`;
   $("tsUnclaimedList").innerHTML = uncl.slice(0, 10).map((u) => `<div class="ts-extra-row"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span><strong>${esc(u.name)}</strong> <span class="ts-tag ${u.cnDirect ? "ts-tag-cn" : "ts-tag-sky"}">${esc(u.regionLabel)}</span></span>${u.portalUrl ? `<a href="${esc(u.portalUrl)}" target="_blank" rel="noopener" style="font-size:12px;">领 Key</a>` : ""}</div><div class="ts-extra-sub">${esc(u.quotaNote || "")}</div></div>`).join("");
+
+  const dlBar = $("tsLiveTelemetryBar");
+  const st = cat.statsSummary;
+  if (dlBar && st) {
+    const assetHtml = (st.releaseAssets || []).slice(0, 4).map(([name, cnt, url]) => `<a class="ts-act" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} (${cnt})</a>`).join("");
+    dlBar.innerHTML = `<span><strong>${Number(st.allTimeCalls || 0).toLocaleString("en-US")}</strong> 累计免费调用</span><span><strong>${esc(st.allTimeTokensLabel || "0")}</strong> 免费 Token</span><span><strong>¥${st.allTimeSavedCny || 0}</strong> 估算已省</span><span><strong>${st.totalDownloads || 0}</strong> 发布与报表下载${st.latestReleaseTag ? ` (${esc(st.latestReleaseTag)})` : ""}</span>${assetHtml}`;
+  }
 }
 
 function bindEvents() {

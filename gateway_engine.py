@@ -1131,6 +1131,7 @@ def route_chat_completion(
     account_ids: list[str] | None = None,
     source_tag: str = "gateway",
     priority: str | None = None,
+    client_name: str = "",
 ) -> tuple[int, dict[str, Any]]:
     """Execute an OpenAI-compatible chat completion with priority scheduling, RPM protection, and multi-key failover."""
     settings = pool_store.load_settings()
@@ -1167,6 +1168,7 @@ def route_chat_completion(
             source_tag=source_tag,
             priority_name=prio_name,
             queue_wait_ms=slot.wait_ms,
+            client_name=client_name,
         )
 
 
@@ -1214,6 +1216,7 @@ def _route_chat_completion_admitted(
     source_tag: str,
     priority_name: str,
     queue_wait_ms: int,
+    client_name: str = "",
 ) -> tuple[int, dict[str, Any]]:
 
     extra_params = _extract_extra_chat_params(payload)
@@ -1317,6 +1320,7 @@ def _route_chat_completion_admitted(
                     "id": f"req_{uuid.uuid4().hex[:10]}",
                     "ts": pool_store.iso_now(),
                     "source": source_tag,
+                    "client": client_name,
                     "requestedModel": requested_model,
                     "routedAccountId": acc["id"],
                     "routedAlias": acc["alias"],
@@ -1411,6 +1415,7 @@ def _route_chat_completion_admitted(
             "id": f"req_{uuid.uuid4().hex[:10]}",
             "ts": pool_store.iso_now(),
             "source": source_tag,
+            "client": client_name,
             "requestedModel": requested_model,
             "routedAccountId": trail[-1]["accountId"] if trail else "",
             "routedAlias": trail[-1]["alias"] if trail else "",
@@ -1475,6 +1480,7 @@ def route_chat_completion_stream(
     account_ids: list[str] | None = None,
     source_tag: str = "gateway",
     priority: str | None = None,
+    client_name: str = "",
 ) -> tuple[bool, int, dict[str, Any]]:
     """True SSE streaming proxy with priority admission, per-channel concurrency/RPM control, and pre-first-byte failover."""
     settings = pool_store.load_settings()
@@ -1513,6 +1519,7 @@ def route_chat_completion_stream(
             source_tag=source_tag,
             priority_name=prio_name,
             queue_wait_ms=slot.wait_ms,
+            client_name=client_name,
         )
 
 
@@ -1528,6 +1535,7 @@ def _route_chat_completion_stream_admitted(
     source_tag: str,
     priority_name: str,
     queue_wait_ms: int,
+    client_name: str = "",
 ) -> tuple[bool, int, dict[str, Any]]:
 
     extra_params = _extract_extra_chat_params(payload)
@@ -1691,6 +1699,7 @@ def _route_chat_completion_stream_admitted(
                         "id": f"req_{uuid.uuid4().hex[:10]}",
                         "ts": pool_store.iso_now(),
                         "source": f"{source_tag}:stream",
+                        "client": client_name,
                         "requestedModel": requested_model,
                         "routedAccountId": acc["id"],
                         "routedAlias": acc["alias"],

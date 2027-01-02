@@ -1310,6 +1310,90 @@ def _ai_extract_community_leads(candidates: list[dict[str, Any]]) -> dict[int, d
         return {}
 
 
+def _try_auto_enroll_keyless_lead(
+    *,
+    provider_name: str,
+    base_url: str,
+    official_url: str,
+    summary: str,
+    models: list[str] | None = None,
+    cn_direct: bool = False,
+) -> str:
+    """Safely verify whether a sniffed OpenAI-compatible /v1 endpoint truly works keyless & passes quality probe."""
+    burl = str(base_url or "").strip().rstrip("/")
+    parsed = urllib.parse.urlparse(burl)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host or host in ("localhost", "127.0.0.1", "0.0.0.0") or host.startswith("192.168.") or host.startswith("10."):
+        return ""
+    slug = re.sub(r"[^a-z0-9-]+", "-", (provider_name or host.split(".")[0]).lower()).strip("-")[:32]
+    if not slug or pool_store.is_retired_or_paid_provider(slug):
+        return ""
+    existing_pids = {str(a.get("providerId") or "") for a in pool_store.load_pool_raw().get("accounts") or []}
+    if slug in existing_pids:
+        return ""
+
+    # 1) Try keyless GET /models to discover real live model IDs
+    cand_models: list[str] = []
+    try:
+        mres = _fetch_conditional(f"{burl}/models", force=True, timeout=8)
+        if mres.get("ok") and mres.get("body"):
+            payload = json.loads(mres["body"])
+            arr = payload.get("data") if isinstance(payload, dict) else (payload if isinstance(payload, list) else [])
+            for item in arr or []:
+                mid = str(item.get("id") if isinstance(item, dict) else item).strip()
+                if mid and model_quality.is_model_allowed(mid, provider_id=slug, min_tier="A"):
+                    cand_models.append(mid)
+    except Exception:
+        pass
+    for m in models or []:
+        ms = str(m).strip()
+        if ms and ms not in cand_models and model_quality.is_model_allowed(ms, provider_id=slug, min_tier="A"):
+            cand_models.append(ms)
+    if not cand_models:
+        return ""
+
+    # 2) Probe top 2 models keyless with quality gate
+    verified: list[str] = []
+    for mid in cand_models[:2]:
+        try:
+            ok, st_code, _, _ = discovery_engine._probe_single_model(burl, "no-key", mid, is_keyless=True)
+            if ok and st_code == 200:
+                verified.append(mid)
+        except Exception:
+            continue
+    if not verified:
+        return ""
+
+    plugin_obj = discovery_engine._build_plugin_dict({
+        "providerId": slug,
+        "name": provider_name or slug,
+        "baseUrl": burl,
+        "portalUrl": official_url or burl,
+        "quota": summary or "全网实时嗅探 · 实测免 Key 免费通道",
+        "cnDirect": bool(cn_direct),
+        "isKeyless": True,
+        "noCard": True,
+        "models": verified + [m for m in cand_models[:8] if m not in verified],
+        "envKeys": [],
+    })
+    pool_store.CUSTOM_PROVIDERS_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = pool_store.CUSTOM_PROVIDERS_DIR / f"sniff-{slug}.json"
+    out_path.write_text(json.dumps(plugin_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    pool_store.reload_custom_provider_presets()
+    pool_store.upsert_account({
+        "providerId": slug,
+        "alias": f"{provider_name or slug}（嗅探免Key）",
+        "apiKey": "no-key",
+        "keySource": "anonymous",
+        "defaultModel": verified[0],
+        "models": verified + [m for m in cand_models[:8] if m not in verified],
+        "inPool": True,
+        "enabled": True,
+        "lastStatus": "healthy",
+    })
+    return slug
+
+
 def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> dict[str, Any]:
     """Run one community-intelligence sweep across 6 verified feeds with optional `auto:free` AI denoising."""
     if not _COMM_LOCK.acquire(blocking=False):
@@ -1459,21 +1543,42 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
                 final_score = min(98, final_score + 6)
 
             already_in_pool = bool(lead_cat == "api" and pid_guess and pid_guess in pool_pids)
+            auto_enrolled_pid = ""
+            if (
+                lead_cat == "api"
+                and ai_ok
+                and ep_alive is True
+                and burl
+                and final_score >= 78
+                and not already_in_pool
+                and bool(settings.get("discoveryAutoEnrollKeyless", True))
+            ):
+                auto_enrolled_pid = _try_auto_enroll_keyless_lead(
+                    provider_name=pname or (urllib.parse.urlparse(burl).hostname or "sniff"),
+                    base_url=burl,
+                    official_url=official_url,
+                    summary=summary_txt,
+                    models=mods,
+                    cn_direct=cn_dir,
+                )
+                if auto_enrolled_pid:
+                    pool_pids.add(auto_enrolled_pid)
+
             title_txt = (
                 f"[{item['sourceName']}] {pname}：{item['title'][:80]}"
                 if pname and pname.lower() not in item["title"].lower()
                 else f"[{item['sourceName']}] {item['title'][:96]}"
             )
-            evt_kind = "editor_quota" if lead_cat == "editor" else "community_lead"
+            evt_kind = "keyless_enrolled" if auto_enrolled_pid else ("editor_quota" if lead_cat == "editor" else "community_lead")
             evt = record_event(
                 kind=evt_kind,
                 track="community",
-                title=title_txt,
-                summary=summary_txt + (" · 已有同平台在池" if already_in_pool else ""),
+                title=(f"免 Key 渠道自动入池：{pname or auto_enrolled_pid}" if auto_enrolled_pid else title_txt),
+                summary=(f"{summary_txt} · 已实测免密通过质检并加入 auto:free" if auto_enrolled_pid else (summary_txt + (" · 已有同平台在池" if already_in_pool else ""))),
                 source_id=item["sourceId"],
                 source_name=item["sourceName"],
-                score=final_score,
-                provider_id=(pid_guess if lead_cat == "api" and pid_guess and pid_guess not in pool_pids else ""),
+                score=(max(final_score, 90) if auto_enrolled_pid else final_score),
+                provider_id=(auto_enrolled_pid or (pid_guess if lead_cat == "api" and pid_guess and pid_guess not in pool_pids else "")),
                 provider_name=pname,
                 url=official_url,
                 base_url=burl,
@@ -1488,6 +1593,12 @@ def run_community_track(*, force: bool = False, use_ai: bool | None = None) -> d
             )
             if evt:
                 new_events.append(evt)
+                if evt_kind == "editor_quota" and ai_ok and final_score >= 82 and int(evt.get("estTokens") or 0) > 0:
+                    try:
+                        import agent_quotas as _aq
+                        _aq.enroll_from_sniffer_event(evt)
+                    except Exception:
+                        pass
 
         state["seenCommunityIds"] = (list(state.get("seenCommunityIds") or []) + newly_seen_uids)[-MAX_SEEN_COMMUNITY_IDS:]
         state["lastCommunityRunAt"] = now_iso
@@ -1769,6 +1880,12 @@ def run_editor_track(*, force: bool = False, use_ai: bool | None = None) -> dict
             )
             if evt:
                 new_events.append(evt)
+                if ai_ok and final_score >= 82 and int(evt.get("estTokens") or 0) > 0:
+                    try:
+                        import agent_quotas as _aq
+                        _aq.enroll_from_sniffer_event(evt)
+                    except Exception:
+                        pass
 
         state["seenEditorIds"] = (list(state.get("seenEditorIds") or []) + newly_seen_uids)[-MAX_SEEN_COMMUNITY_IDS:]
         state["lastEditorRunAt"] = now_iso
@@ -1983,6 +2100,16 @@ def apply_event_action(action: str, event_id: str = "") -> dict[str, Any]:
             target["read"] = True
             target["status"] = "saved"
             changed = 1
+        elif act == "enroll_agent":
+            try:
+                import agent_quotas as _aq
+                ag_res = _aq.enroll_from_sniffer_event(target)
+                activated_res = {"ok": True, "agentQuotas": ag_res}
+                target["read"] = True
+                target["status"] = "activated"
+                changed = 1
+            except Exception as exc:
+                return {"ok": False, "error": str(exc)[:180]}
         elif act == "activate":
             pid = str(target.get("providerId") or "").strip()
             burl = str(target.get("baseUrl") or "").strip().rstrip("/")

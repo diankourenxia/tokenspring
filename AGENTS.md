@@ -29,6 +29,9 @@
 | `scripts/tokenspring_cli.py` | 全局 CLI 主程序（通过 `bash scripts/install_cli.sh` 安装至 `~/.local/bin/tokenspring`，支持 `status`/`ask`/`batch`/`review`/`models`/`llms`） |
 | `radar_bridge.py` | 可选免费羊毛雷达桥接（缺省优雅降级）、后台定时自动扫描与一键生成 `providers/custom.d/radar-*.json` |
 | `discovery_engine.py` / `scripts/free_model_hunter.py` | 持续免费模型与免 Key 渠道自动发掘引擎（汇聚 90+ 实测免费源、已接入渠道新模型安全探活入池、免 Key 渠道自动入池、国内/海外高值机会榜、`GET /api/discovery/status`、`POST /api/discovery/run`、每日定时任务 `com.tokenspring.free-model-hunter`） |
+| `sniffer_engine.py` | 三轨实时免费 Token 嗅探引擎（快轨官方接口 + AI 编辑器/IDE 官网轨 + 社区轨，ETag 304 零耗巡检、SSE 实时推送、免 Key 渠道质检自动入池、高置信编辑器免费额度自动并入 Agent 池） |
+| `agent_quotas.py` | 本机 AI Agent / IDE / CLI 免费额度只读探测与管理（Antigravity / Qoder / Cursor / OpenCode / Copilot 等，与 API 池自动去重防重复计量，并入顶部总额） |
+| `analytics_engine.py` | 调用与下载统计及脱敏导出引擎（`today / 7d / 30d / all` 调用与 Token 聚合、GitHub Releases + 本机导出下载计数、UTF-8 BOM CSV / JSON / Markdown 一键导出） |
 | `providers/custom.d/` | **热插拔扩展目录**：放入 `*.json` 即可接入新供应商/新渠道，无需改核心代码 |
 | `recipes/providers.json` | 登录与领 Key 配方唯一事实源；修改后运行 `python3 scripts/sync_recipes.py` 一键同步到扩展与 Skill |
 | `app.html` / `index.html` | 独立 Web 控制台（额度卡片、同页领 Key、批量跑数、AI 一键接入、充值与预算护栏） |

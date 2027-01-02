@@ -2891,6 +2891,304 @@
       .mc-extra-grid { grid-template-columns: 1fr; }
     }
 
+    /* Agent & Editor Free Quota Drawer + Call/Download Analytics View */
+    .kpi-item.kpi-clickable {
+      cursor: pointer;
+      padding: 4px 10px 6px;
+      margin: -4px -10px -6px;
+      border-radius: 12px;
+      transition: background 0.16s ease, border-color 0.16s ease;
+      border: 1px solid transparent;
+    }
+    .kpi-item.kpi-clickable:hover {
+      background: rgba(255, 217, 120, 0.06);
+      border-color: rgba(255, 217, 120, 0.22);
+    }
+    html[data-theme="light"] .kpi-item.kpi-clickable:hover {
+      background: rgba(154, 102, 8, 0.06);
+      border-color: rgba(154, 102, 8, 0.22);
+    }
+    .agent-fold {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 12px 16px;
+    }
+    .agent-fold > summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      list-style: none;
+    }
+    .agent-fold > summary::-webkit-details-marker { display: none; }
+    .agent-fold-body {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+    }
+    .agent-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .agent-card.is-counted {
+      border-color: rgba(255, 217, 120, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 217, 120, 0.14);
+    }
+    html[data-theme="light"] .agent-card.is-counted {
+      border-color: rgba(154, 102, 8, 0.34);
+    }
+    .agent-card.is-muted { opacity: 0.68; }
+    .agent-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .agent-card-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .agent-card-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--brand);
+      letter-spacing: -0.02em;
+    }
+    .agent-card-note {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .agent-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+    .agent-add-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: var(--surface-subtle);
+    }
+    .agent-add-bar input {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+    }
+
+    /* TAB: 统计下载 (Call & Download Analytics) */
+    .stats-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stats-pills {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .stats-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .stats-pill:hover { color: var(--ink); border-color: var(--brand); }
+    .stats-pill.active {
+      background: rgba(255, 217, 120, 0.14);
+      color: var(--brand);
+      border-color: rgba(255, 217, 120, 0.48);
+    }
+    html[data-theme="light"] .stats-pill.active {
+      background: rgba(154, 102, 8, 0.12);
+      border-color: rgba(154, 102, 8, 0.44);
+    }
+    .stats-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stats-kpi {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .stats-kpi-lbl { font-size: 12px; color: var(--ink-3); font-weight: 550; }
+    .stats-kpi-num { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); line-height: 1.15; }
+    .stats-kpi-num.gold { color: var(--brand); }
+    .stats-kpi-num.sky { color: var(--sky); }
+    .stats-kpi-sub { font-size: 12px; color: var(--ink-2); }
+    .stats-chart-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .stats-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 170px;
+      padding-top: 18px;
+      overflow-x: auto;
+    }
+    .stats-bar-col {
+      flex: 1 1 28px;
+      min-width: 24px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .stats-bar-val {
+      font-size: 10.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .stats-bar-track {
+      width: 100%;
+      max-width: 34px;
+      flex: 1;
+      border-radius: 8px 8px 4px 4px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    html[data-theme="light"] .stats-bar-track {
+      background: rgba(23, 22, 20, 0.06);
+    }
+    .stats-bar-fill {
+      width: 100%;
+      min-height: 3px;
+      border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, #fff1c2 0%, #ffd978 48%, #c9922a 100%);
+      transition: height 0.3s ease;
+    }
+    .stats-bar-fill.is-sky {
+      background: linear-gradient(180deg, #dbeafe 0%, #93c5fd 52%, #3b82f6 100%);
+    }
+    .stats-bar-lbl { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+    .stats-grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+    .stats-panel {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stats-rank-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 0;
+      border-top: 1px solid var(--border-soft);
+    }
+    .stats-rank-row:first-child { border-top: none; padding-top: 0; }
+    .stats-rank-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .stats-rank-name {
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 62%;
+    }
+    .stats-rank-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    html[data-theme="light"] .stats-rank-track {
+      background: rgba(23, 22, 20, 0.07);
+    }
+    .stats-rank-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ffd978, #e5af43);
+    }
+    .stats-dl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-2);
+      font-size: 12.5px;
+    }
+    @media (max-width: 1020px) {
+      .stats-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .stats-kpi-grid { grid-template-columns: 1fr; }
+    }
+
     /* Full Accessibility: Respect Reduced Motion */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -2946,7 +3244,10 @@
         <button class="seg-btn" role="tab" aria-selected="false" data-tab="ai" data-idx="3">
           <span>给 AI 用</span>
         </button>
-        <button class="seg-btn" role="tab" aria-selected="false" data-tab="guide" data-idx="4">
+        <button class="seg-btn" role="tab" aria-selected="false" data-tab="stats" data-idx="4">
+          <span>统计下载</span>
+        </button>
+        <button class="seg-btn" role="tab" aria-selected="false" data-tab="guide" data-idx="5">
           <span>使用教程</span>
         </button>
       </div>
@@ -3001,9 +3302,14 @@
 
           <div class="mast-metrics">
             <div class="kpi-item">
-              <span class="kpi-label">Token 免费池（按量扣）</span>
-              <span class="kpi-value num" id="kpiEstTokens" style="color:var(--brand);" title="仅统计按 Token 计费的官方免费池">—</span>
+              <span class="kpi-label">API Token 池（按量）</span>
+              <span class="kpi-value num" id="kpiEstTokens" style="color:var(--brand);" title="仅统计按 Token 计费的官方免费 API 池">—</span>
               <span class="kpi-sub-hint" id="kpiEstTokensBasis">0 家按量 · 今日已用 0 Tok</span>
+            </div>
+            <div class="kpi-item kpi-clickable" id="kpiAgentWrap" role="button" tabindex="0" title="已自动计入本机 AI Agent / 编辑器官方免费额度，点击展开管理">
+              <span class="kpi-label">Agent / 编辑器免费池 ▾</span>
+              <span class="kpi-value num" id="kpiAgentTokens" style="color:var(--brand);">—</span>
+              <span class="kpi-sub-hint" id="kpiAgentSub">检测本机 Agent 免费额…</span>
             </div>
             <div class="kpi-item">
               <span class="kpi-label">按次免费池（RPD / 限速）</span>
@@ -3210,6 +3516,28 @@
           <div class="cards-grid" id="unavailableGrid" style="margin-top:12px;"></div>
         </details>
       </div>
+
+      <!-- Collapsible Local AI Agent / Editor Free Quotas -->
+      <details class="agent-fold" id="agentQuotasFold">
+        <summary>
+          <span id="agentFoldSummary">本机 Agent / 编辑器免费额度（已并入顶部总额，自动防重复计量） ▾</span>
+          <span class="badge badge-brand num" id="agentFoldBadge">0 Tok</span>
+        </summary>
+        <div class="agent-fold-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:var(--ink-2);">只读探测本机已装 IDE / CLI 官方免费层，并与 API 池去重；嗅探到新编辑器限免也可一键并入。</span>
+            <button type="button" class="btn btn-xs btn-brand-soft" id="btnRefreshAgents">重新探测本机 Agent</button>
+          </div>
+          <div class="agent-grid" id="agentQuotasGrid"></div>
+          <div class="agent-add-bar">
+            <span style="font-size:12px;color:var(--ink-2);font-weight:600;">手动补充 Agent / IDE：</span>
+            <input id="inpAgentName" type="text" placeholder="名称（如 Trae / Kiro）" style="width:155px;" />
+            <input id="inpAgentTokensWan" type="number" min="1" step="10" placeholder="免费额度（万 Tok）" style="width:135px;" />
+            <input id="inpAgentNote" type="text" placeholder="额度说明（可选）" style="flex:1;min-width:150px;" />
+            <button type="button" class="btn btn-xs btn-cta" id="btnAddCustomAgent">+ 计入总额</button>
+          </div>
+        </div>
+      </details>
 
       <!-- Section B: Real-Time Free Token Sniffer (API + AI Editors) -->
       <div class="sniffer-panel" id="snifferLivePanel">
@@ -3555,6 +3883,81 @@
     </section>
 
     <!-- ================================================================
+         TAB 5: 统计下载（调用量 / 省钱趋势 / 平台与模型排行 / 发布与报表下载）
+         ================================================================ -->
+    <section id="view-stats" class="view-pane">
+      <div class="page-intro">
+        <div>
+          <h2>调用与下载统计中心</h2>
+          <p>真实记录每一笔免费 API 调用、Token 消耗与估算省钱额，联动 GitHub Releases 下载与本机报表导出（全程零 Key 泄露）。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <a class="btn btn-sm btn-cta" id="btnExportCsv" href="/api/stats/export?format=csv&days=7" download>导出 CSV</a>
+          <a class="btn btn-sm btn-brand-soft" id="btnExportJson" href="/api/stats/export?format=json&days=7" download>导出 JSON</a>
+          <a class="btn btn-sm btn-brand-soft" id="btnExportMd" href="/api/stats/export?format=md&days=7" download>导出 Markdown</a>
+          <button type="button" class="btn btn-sm" id="btnStatsSavingsSvg">战报卡片</button>
+        </div>
+      </div>
+
+      <div class="stats-toolbar">
+        <div class="stats-pills" id="statsDaysPills">
+          <button type="button" class="stats-pill" data-stats-days="1">今日</button>
+          <button type="button" class="stats-pill active" data-stats-days="7">近 7 天</button>
+          <button type="button" class="stats-pill" data-stats-days="30">近 30 天</button>
+          <button type="button" class="stats-pill" data-stats-days="0">全部历史</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:12px;color:var(--ink-3);" id="statsUpdatedHint">加载统计中…</span>
+          <button type="button" class="btn btn-xs btn-brand-soft" id="btnReloadStats">刷新统计</button>
+        </div>
+      </div>
+
+      <div class="stats-kpi-grid" id="statsKpiGrid">
+        <div class="stats-kpi"><span class="stats-kpi-lbl">窗口调用次数</span><span class="stats-kpi-num num">—</span><span class="stats-kpi-sub">加载中…</span></div>
+        <div class="stats-kpi"><span class="stats-kpi-lbl">免费消耗 Token</span><span class="stats-kpi-num gold num">—</span><span class="stats-kpi-sub">加载中…</span></div>
+        <div class="stats-kpi"><span class="stats-kpi-lbl">估算省下 API 费</span><span class="stats-kpi-num gold num">—</span><span class="stats-kpi-sub">加载中…</span></div>
+        <div class="stats-kpi"><span class="stats-kpi-lbl">发布 & 报表下载</span><span class="stats-kpi-num sky num">—</span><span class="stats-kpi-sub">加载中…</span></div>
+      </div>
+
+      <div class="stats-chart-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:14px;">每日调用与 Token 走势</strong>
+            <span style="font-size:12px;color:var(--ink-3);margin-left:8px;" id="statsChartHint">鼠标悬停查看单日明细</span>
+          </div>
+          <div class="stats-pills" id="statsMetricPills">
+            <button type="button" class="stats-pill active" data-stats-metric="calls">按调用次数</button>
+            <button type="button" class="stats-pill" data-stats-metric="tokens">按 Token 量</button>
+          </div>
+        </div>
+        <div class="stats-bars" id="statsDailyBars"></div>
+      </div>
+
+      <div class="stats-grid-2">
+        <div class="stats-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:14px;">调用分布排行</strong>
+            <div class="stats-pills" id="statsRankPills">
+              <button type="button" class="stats-pill active" data-stats-rank="provider">按平台</button>
+              <button type="button" class="stats-pill" data-stats-rank="model">按模型</button>
+              <button type="button" class="stats-pill" data-stats-rank="client">按调用端</button>
+              <button type="button" class="stats-pill" data-stats-rank="route">按路由</button>
+            </div>
+          </div>
+          <div id="statsRankList"></div>
+        </div>
+
+        <div class="stats-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:14px;">下载与分发统计</strong>
+            <span class="badge badge-brand num" id="statsDlTotalBadge">0 次</span>
+          </div>
+          <div id="statsDownloadsBody" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
          TAB 4: 使用教程 & 场景快捷跳转中心（零门槛 3 分钟上手）
          ================================================================ -->
     <section id="view-guide" class="view-pane">
@@ -3724,7 +4127,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const TAB_ORDER = ["home", "models", "batch", "ai", "guide"];
+    const TAB_ORDER = ["home", "models", "batch", "ai", "stats", "guide"];
 
     const SCENARIOS = {
       title: {
@@ -3803,6 +4206,11 @@
       mcRegion: "all",
       mcTier: "SA",
       mcHealthyOnly: false,
+      statsData: null,
+      statsDays: 7,
+      statsMetric: "calls",
+      statsRankTab: "provider",
+      statsLoading: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -4018,6 +4426,7 @@
         requestAnimationFrame(() => syncAllPills(true));
       }
       if (tab === "batch") renderBatchPage();
+      if (tab === "stats") loadStatsPage(false);
       if (tab === "guide") renderGuidePage();
     }
 
@@ -4067,46 +4476,55 @@
       const callLive = live.filter((a) => a.quotaMode !== "tokens");
       const tokPoolRem = tokLive.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
       const tokPoolDaily = tokLive.reduce((s, a) => s + Number(a.estDailyTokens || 0), 0);
+      const agData = d.agentQuotas || {};
+      const agSum = agData.summary || {};
+      const agTokRem = Number(agSum.agentPoolTokens || 0);
+      const agEnabledCnt = Number(agSum.enabledCount || 0);
+      const agInstalledCnt = Number(agSum.installedCount || 0);
+      const combinedTokRem = tokPoolRem + agTokRem;
       const callPoolRem = callLive.reduce((s, a) => s + Number(a.remainingToday || 0), 0);
       const callPoolDaily = callLive.reduce((s, a) => s + Number(a.dailyLimit || 0), 0);
       const callPoolEstTok = callLive.reduce((s, a) => s + Number(a.estRemainingTokens || 0), 0);
       const tokRemStr = tokPoolRem > 0 ? `≈ ${formatTokensZh(tokPoolRem)} Tok` : "0 Tok";
-      const tokShortStr = tokPoolRem > 0 ? formatTokensZh(tokPoolRem) : "0";
+      const agRemStr = agTokRem > 0 ? `≈ ${formatTokensZh(agTokRem)} Tok` : "0 Tok";
+      const combRemStr = combinedTokRem > 0 ? `≈ ${formatTokensZh(combinedTokRem)} Tok` : "0 Tok";
+      const combShortStr = combinedTokRem > 0 ? formatTokensZh(combinedTokRem) : "0";
       const callRemFmt = callPoolRem.toLocaleString("en-US");
+      const hasAnyPool = live.length > 0 || agEnabledCnt > 0;
 
       $("navLiveBadge").textContent = String(live.length);
       if ($("topQuotaText")) {
-        if (!live.length) {
+        if (!hasAnyPool) {
           $("topQuotaText").textContent = "未接入免费通道";
-        } else if (tokPoolRem > 0 && callPoolRem > 0) {
-          $("topQuotaText").textContent = `Token ${tokShortStr} · ${callRemFmt} 次`;
-        } else if (tokPoolRem > 0) {
-          $("topQuotaText").textContent = `Token 池 ${tokRemStr}`;
+        } else if (combinedTokRem > 0 && callPoolRem > 0) {
+          $("topQuotaText").textContent = `Token ${combShortStr} · ${callRemFmt} 次`;
+        } else if (combinedTokRem > 0) {
+          $("topQuotaText").textContent = `总免费 ${combRemStr}`;
         } else {
           $("topQuotaText").textContent = `按次池 ${callRemFmt} 次/日`;
         }
       }
       if ($("topQuotaDot")) {
-        $("topQuotaDot").className = "sonar-dot " + (live.length > 0 ? "live" : "warn");
+        $("topQuotaDot").className = "sonar-dot " + (hasAnyPool ? "live" : "warn");
       }
       if ($("topQuotaPill")) {
-        $("topQuotaPill").title = live.length > 0
-          ? `按 Token 池（${tokLive.length} 家）：余 ${tokRemStr} / 总 ≈ ${formatTokensZh(tokPoolDaily)} Tok\n按次免费池（${callLive.length} 家）：余 ${callRemFmt} / ${callPoolDaily.toLocaleString("en-US")} 次/日（参考 ≈ ${formatTokensZh(callPoolEstTok)} Tok）`
+        $("topQuotaPill").title = hasAnyPool
+          ? `API 按 Token 池（${tokLive.length} 家）：余 ${tokRemStr} / 总 ≈ ${formatTokensZh(tokPoolDaily)} Tok\n本机 Agent / 编辑器免费池（${agEnabledCnt} 个）：${agRemStr}\n按次免费池（${callLive.length} 家）：余 ${callRemFmt} / ${callPoolDaily.toLocaleString("en-US")} 次/日（参考 ≈ ${formatTokensZh(callPoolEstTok)} Tok）`
           : "点击贴 Key 开通免费算力池";
       }
       if ($("mastTokWord") && $("mastCallWord")) {
-        if (!live.length) {
+        if (!hasAnyPool) {
           $("mastTokWord").textContent = "贴免费 Key";
           $("mastCallWord").textContent = "10秒开池";
           if ($("mastCoupler")) $("mastCoupler").style.display = "inline-flex";
           if ($("mastBond")) $("mastBond").style.display = "flex";
-        } else if (tokPoolRem > 0 && callPoolRem > 0) {
-          $("mastTokWord").textContent = `${tokShortStr} Tok`;
+        } else if (combinedTokRem > 0 && callPoolRem > 0) {
+          $("mastTokWord").textContent = `${combShortStr} Tok`;
           $("mastCallWord").textContent = `${callRemFmt} 次/日`;
           if ($("mastCoupler")) $("mastCoupler").style.display = "inline-flex";
           if ($("mastBond")) $("mastBond").style.display = "flex";
-        } else if (tokPoolRem > 0) {
-          $("mastTokWord").textContent = tokRemStr;
+        } else if (combinedTokRem > 0) {
+          $("mastTokWord").textContent = combRemStr;
           $("mastCallWord").textContent = "";
           if ($("mastCoupler")) $("mastCoupler").style.display = "none";
           if ($("mastBond")) $("mastBond").style.display = "flex";
@@ -4119,8 +4537,10 @@
       }
       $("mastKickerText").textContent = state.refreshingAll
         ? "正在向各厂商实时查询余额并探活…"
-        : (live.length > 0 ? `${live.length} 家免费通道在线（${tokLive.length} 家按 Token · ${callLive.length} 家按次）· 遇 429 自动秒切` : "等待授权首家免费通道");
-      $("mastDot").className = "sonar-dot " + (live.length > 0 ? "live" : "warn");
+        : (hasAnyPool
+          ? `${live.length} 家 API 通道${agEnabledCnt > 0 ? ` + ${agEnabledCnt} 个本机 Agent` : ""}在线 · 遇 429 自动秒切`
+          : "等待授权首家免费通道");
+      $("mastDot").className = "sonar-dot " + (hasAnyPool ? "live" : "warn");
 
       if ($("odoLiveCount")) $("odoLiveCount").textContent = String(callLive.length);
       setOdometer($("odoFreeCap"), callPoolRem);
@@ -4128,10 +4548,18 @@
       const tokLabel = sum.tokensToday ? `${formatTokensZh(sum.tokensToday)} Tok` : "0 Tok";
       if ($("kpiEstTokens")) {
         $("kpiEstTokens").textContent = tokRemStr;
-        $("kpiEstTokens").title = `${tokLive.length} 家按 Token 计额通道 · 总额 ≈ ${formatTokensZh(tokPoolDaily)} Tok · 剩余 ${tokRemStr}`;
+        $("kpiEstTokens").title = `${tokLive.length} 家按 Token 计额 API 通道 · 总额 ≈ ${formatTokensZh(tokPoolDaily)} Tok · 剩余 ${tokRemStr}`;
       }
       if ($("kpiEstTokensBasis")) {
         $("kpiEstTokensBasis").textContent = `${tokLive.length} 家按量 · 今日总耗 ${tokLabel} · 0 元`;
+      }
+      if ($("kpiAgentTokens")) {
+        $("kpiAgentTokens").textContent = agRemStr;
+      }
+      if ($("kpiAgentSub")) {
+        $("kpiAgentSub").textContent = agEnabledCnt > 0
+          ? `${agEnabledCnt} 个已计入总额（探测 ${agInstalledCnt} 个）`
+          : `探测 ${agInstalledCnt} 个 · 点此勾选计入`;
       }
       if ($("kpiUsageSub")) {
         $("kpiUsageSub").textContent = callPoolEstTok > 0
@@ -4146,12 +4574,14 @@
       $("liveAccountsGrid").classList.toggle("is-refreshing", state.refreshingAll);
 
       renderHome(live, unavail, triggerCascade);
+      renderAgentQuotasPanel();
       renderModelsCatalog();
       renderBillingDrawer();
       syncCdpConnectBtn();
       requestAnimationFrame(() => syncAllPills(false));
       if (state.tab === "batch") renderBatchPage();
       if (state.tab === "ai") renderAiPage();
+      if (state.tab === "stats") renderStatsPage();
       if (state.tab === "guide") renderGuidePage();
     }
 
@@ -5389,6 +5819,91 @@ Model   : ${model}
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
       }
+      if ($("kpiAgentWrap")) {
+        const openAgentFold = () => {
+          const f = $("agentQuotasFold");
+          if (f) {
+            f.open = true;
+            f.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        };
+        $("kpiAgentWrap").addEventListener("click", openAgentFold);
+        $("kpiAgentWrap").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openAgentFold(); } });
+      }
+      if ($("btnRefreshAgents")) {
+        $("btnRefreshAgents").addEventListener("click", async () => {
+          try {
+            const res = await api("/api/agents/quotas?refresh=1");
+            if (state.data) state.data.agentQuotas = res;
+            renderAll(false);
+            toast(`已探测本机 Agent：${(res.summary || {}).enabledCount || 0} 个计入总额`);
+          } catch (e) { toast("探测失败：" + e.message, true); }
+        });
+      }
+      if ($("btnAddCustomAgent")) {
+        $("btnAddCustomAgent").addEventListener("click", async () => {
+          const name = ($("inpAgentName")?.value || "").trim();
+          const wan = Number($("inpAgentTokensWan")?.value || 0);
+          const note = ($("inpAgentNote")?.value || "").trim();
+          if (!name) return toast("请先输入 Agent / 编辑器名称", true);
+          const estTokens = wan > 0 ? Math.round(wan * 10000) : 500000;
+          try {
+            const res = await api("/api/agents/quotas/upsert", "POST", {
+              name,
+              estTokens,
+              quotaNote: note || `自定义计入 ${formatTokensZh(estTokens)} Tok`,
+              enabled: true,
+            });
+            if (state.data && res.agentQuotas) state.data.agentQuotas = res.agentQuotas;
+            if (state.data && res.summary) state.data.summary = res.summary;
+            if ($("inpAgentName")) $("inpAgentName").value = "";
+            if ($("inpAgentTokensWan")) $("inpAgentTokensWan").value = "";
+            if ($("inpAgentNote")) $("inpAgentNote").value = "";
+            renderAll(false);
+            toast(`✓ 已将 ${name}（≈ ${formatTokensZh(estTokens)} Tok）计入免费总额`);
+          } catch (e) { toast("添加失败：" + e.message, true); }
+        });
+      }
+      if ($("statsDaysPills")) {
+        $("statsDaysPills").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-stats-days]") : null;
+          if (!b) return;
+          state.statsDays = Number(b.dataset.statsDays || 7);
+          $("statsDaysPills").querySelectorAll(".stats-pill").forEach((el) => el.classList.toggle("active", el === b));
+          loadStatsPage(true);
+        });
+      }
+      if ($("statsMetricPills")) {
+        $("statsMetricPills").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-stats-metric]") : null;
+          if (!b) return;
+          state.statsMetric = b.dataset.statsMetric || "calls";
+          $("statsMetricPills").querySelectorAll(".stats-pill").forEach((el) => el.classList.toggle("active", el === b));
+          renderStatsPage();
+        });
+      }
+      if ($("statsRankPills")) {
+        $("statsRankPills").addEventListener("click", (e) => {
+          const b = e.target?.closest ? e.target.closest("[data-stats-rank]") : null;
+          if (!b) return;
+          state.statsRankTab = b.dataset.statsRank || "provider";
+          $("statsRankPills").querySelectorAll(".stats-pill").forEach((el) => el.classList.toggle("active", el === b));
+          renderStatsPage();
+        });
+      }
+      if ($("btnReloadStats")) {
+        $("btnReloadStats").addEventListener("click", () => loadStatsPage(true));
+      }
+      if ($("btnStatsSavingsSvg")) {
+        $("btnStatsSavingsSvg").addEventListener("click", () => $("btnOpenSavingsCard")?.click());
+      }
+      ["btnExportCsv", "btnExportJson", "btnExportMd"].forEach((id) => {
+        const el = $(id);
+        if (!el) return;
+        el.addEventListener("click", () => {
+          setTimeout(() => { if (state.tab === "stats") loadStatsPage(true); }, 900);
+        });
+      });
       if ($("btnMastOpenGuide")) {
         $("btnMastOpenGuide").addEventListener("click", () => {
           switchTab("guide");
@@ -7102,6 +7617,7 @@ Model   : ${model}
       grid.innerHTML = filtered.slice(0, 6).map((e) => {
         const km = KIND_META[e.kind] || { label: "线索", cls: "badge-soft" };
         const canAct = Boolean((e.providerId || e.baseUrl) && e.kind !== "editor_quota" && e.status !== "activated" && e.kind !== "model_enrolled" && e.kind !== "keyless_enrolled");
+        const canEnrollAgent = Boolean(e.kind === "editor_quota" && e.status !== "activated");
         const tsShort = e.ts ? String(e.ts).slice(5, 16).replace("T", " ") : "";
         const modsTxt = (e.models || []).slice(0, 3).join(" / ");
         const cleanSummary = String(e.summary || "")
@@ -7126,9 +7642,10 @@ Model   : ${model}
             ${modsTxt ? `<div style="font-size:11.5px;color:var(--ink-3);font-family:var(--mono);">${esc(modsTxt)}</div>` : ""}
             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">${extraTags} <span style="font-size:11px;color:var(--ink-3);margin-left:auto;">${esc(e.sourceName || "")} · ${esc(tsShort)}</span></div>
             <div class="card-foot">
-              <span style="font-size:11px;color:var(--ink-3);">${e.status === "activated" ? "✓ 已激活" : (e.track === "fast" ? "快轨" : (e.track === "editor" ? "编辑器官网" : "社区"))}</span>
+              <span style="font-size:11px;color:var(--ink-3);">${e.status === "activated" ? "✓ 已并入" : (e.track === "fast" ? "快轨" : (e.track === "editor" ? "编辑器官网" : "社区"))}</span>
               <div style="display:flex;gap:6px;">
                 ${e.url ? `<a class="btn btn-xs" href="${esc(e.url)}" target="_blank" rel="noopener">直达 ↗</a>` : ""}
+                ${canEnrollAgent ? `<button type="button" class="btn btn-xs btn-brand-soft" data-snf-act="enroll_agent" data-snf-id="${esc(e.id)}">计入 Agent 额度</button>` : ""}
                 ${canAct ? `<button type="button" class="btn btn-xs btn-brand-soft" data-snf-act="activate" data-snf-id="${esc(e.id)}">激活预设</button>` : ""}
                 <button type="button" class="btn btn-xs btn-ghost" data-snf-act="dismiss" data-snf-id="${esc(e.id)}">忽略</button>
               </div>
@@ -7150,6 +7667,14 @@ Model   : ${model}
             if (act === "activate") {
               toast(`✓ 已激活预设 ${(res.activated || {}).providerId || ""}，可直接粘 Key 授权！`);
               loadAll(true);
+            } else if (act === "enroll_agent") {
+              if (state.data && res.activated?.agentQuotas) {
+                state.data.agentQuotas = res.activated.agentQuotas;
+                renderAll(false);
+              } else {
+                loadAll(true);
+              }
+              toast("✓ 已计入本机 Agent 免费额度并同步顶部总额！");
             }
           } catch (err) {
             toast(err.message, true);
@@ -7157,6 +7682,264 @@ Model   : ${model}
           }
         });
       });
+    }
+
+    // ── Local Agent / Editor Free Quotas Panel ──────────────────────────────
+    function renderAgentQuotasPanel() {
+      const grid = $("agentQuotasGrid");
+      const ag = state.data?.agentQuotas;
+      if (!grid || !ag) return;
+      const sum = ag.summary || {};
+      const items = ag.items || [];
+      if ($("agentFoldSummary")) {
+        $("agentFoldSummary").textContent = `本机 Agent / 编辑器免费额度（已计入 ${sum.enabledCount || 0} 个 · 本机探测 ${sum.installedCount || 0} 个，已自动与 API 池去重） ▾`;
+      }
+      if ($("agentFoldBadge")) {
+        $("agentFoldBadge").textContent = sum.agentPoolTokensLabel || "0 Tok";
+      }
+
+      grid.innerHTML = items.map((it) => {
+        const badges = [
+          it.installed ? `<span class="badge badge-brand">本机已装</span>` : `<span class="badge badge-soft">未检测到</span>`,
+          it.dedupInApiPool ? `<span class="badge badge-warn" title="该渠道已在 API 池健康在线，自动去重避免重复计算">API池已计(去重)</span>` : "",
+          it.source === "sniffer" ? `<span class="badge badge-brand">嗅探并入</span>` : "",
+        ].filter(Boolean).join(" ");
+        const cls = it.counted ? "is-counted" : "is-muted";
+        return `
+          <div class="agent-card ${cls}">
+            <div class="agent-card-head">
+              <div>
+                <div class="agent-card-title">${esc(it.name)}</div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${badges}</div>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;">
+                <input type="checkbox" data-ag-toggle="${esc(it.id)}" ${it.enabled ? "checked" : ""} ${it.dedupInApiPool ? "disabled" : ""} />
+                <span>${it.dedupInApiPool ? "已去重" : (it.enabled ? "已计入" : "忽略")}</span>
+              </label>
+            </div>
+            <div class="agent-card-val num">${esc(it.estTokensLabel || "0 Tok")}</div>
+            <div class="agent-card-note">${esc(it.quotaNote || "官方免费额度")}</div>
+            <div class="agent-card-foot">
+              <span style="font-size:11px;color:var(--ink-3);">${it.period === "daily" ? "按日刷新" : (it.period === "grant" ? "限免/赠额" : "按月刷新")}${it.monthlyCalls ? ` · ~${Number(it.monthlyCalls).toLocaleString("en-US")}次/月` : ""}</span>
+              <div style="display:flex;gap:6px;">
+                ${it.portalUrl ? `<a class="btn btn-xs" href="${esc(it.portalUrl)}" target="_blank" rel="noopener">官网 ↗</a>` : ""}
+                ${it.source !== "builtin" ? `<button type="button" class="btn btn-xs btn-ghost" data-ag-del="${esc(it.id)}">移除</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-ag-toggle]").forEach((cb) => {
+        cb.addEventListener("change", async () => {
+          const aid = cb.dataset.agToggle;
+          cb.disabled = true;
+          try {
+            const res = await api("/api/agents/quotas/upsert", "POST", { id: aid, enabled: cb.checked });
+            if (state.data && res.agentQuotas) state.data.agentQuotas = res.agentQuotas;
+            if (state.data && res.summary) state.data.summary = res.summary;
+            renderAll(false);
+          } catch (e) {
+            toast(e.message, true);
+            cb.checked = !cb.checked;
+            cb.disabled = false;
+          }
+        });
+      });
+      grid.querySelectorAll("[data-ag-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            const res = await api("/api/agents/quotas/delete", "POST", { id: btn.dataset.agDel });
+            if (state.data && res.agentQuotas) state.data.agentQuotas = res.agentQuotas;
+            if (state.data && res.summary) state.data.summary = res.summary;
+            renderAll(false);
+            toast("已移除该自定义 Agent 额度");
+          } catch (e) {
+            toast(e.message, true);
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    // ── Call & Download Analytics Page (#view-stats) ────────────────────────
+    async function loadStatsPage(force = false) {
+      if (state.statsLoading) return;
+      if (!force && state.statsData && state.statsData.days === state.statsDays) {
+        renderStatsPage();
+        return;
+      }
+      state.statsLoading = true;
+      if ($("statsUpdatedHint")) $("statsUpdatedHint").textContent = "正在聚合调用与下载数据…";
+      try {
+        const dParam = state.statsDays === 0 ? "all" : String(state.statsDays);
+        state.statsData = await api(`/api/stats/overview?days=${encodeURIComponent(dParam)}&github=1`);
+        renderStatsPage();
+      } catch (e) {
+        toast("加载统计数据失败：" + e.message, true);
+      } finally {
+        state.statsLoading = false;
+      }
+    }
+
+    function renderStatsPage() {
+      const data = state.statsData;
+      if (!data) return;
+      const s = data.summary || {};
+      const dl = data.downloads || {};
+      const dParam = state.statsDays === 0 ? "all" : String(state.statsDays);
+      if ($("btnExportCsv")) $("btnExportCsv").href = `/api/stats/export?format=csv&days=${dParam}`;
+      if ($("btnExportJson")) $("btnExportJson").href = `/api/stats/export?format=json&days=${dParam}`;
+      if ($("btnExportMd")) $("btnExportMd").href = `/api/stats/export?format=md&days=${dParam}`;
+      if ($("statsUpdatedHint")) {
+        $("statsUpdatedHint").textContent = `历史累计 ${Number(s.allTimeCalls || 0).toLocaleString("en-US")} 次调用 · ${s.allTimeTokensLabel || "0"} Tok · 省 ¥${Number(s.allTimeSavedCny || 0).toFixed(2)}`;
+      }
+
+      if ($("statsKpiGrid")) {
+        $("statsKpiGrid").innerHTML = `
+          <div class="stats-kpi">
+            <span class="stats-kpi-lbl">窗口调用次数</span>
+            <span class="stats-kpi-num num">${Number(s.totalCalls || 0).toLocaleString("en-US")}</span>
+            <span class="stats-kpi-sub">成功率 ${s.successRate || 0}% · 均延迟 ${s.avgLatencyMs || 0}ms（P95 ${s.p95LatencyMs || 0}ms）</span>
+          </div>
+          <div class="stats-kpi">
+            <span class="stats-kpi-lbl">免费消耗 Token</span>
+            <span class="stats-kpi-num gold num">${esc(s.totalTokensLabel || "0")}</span>
+            <span class="stats-kpi-sub">输入 ${formatTokensZh(s.promptTokens || 0)} · 输出 ${formatTokensZh(s.completionTokens || 0)}</span>
+          </div>
+          <div class="stats-kpi">
+            <span class="stats-kpi-lbl">估算省下 API 费</span>
+            <span class="stats-kpi-num gold num">¥${Number(s.estSavedCny || 0).toFixed(2)}</span>
+            <span class="stats-kpi-sub">≈ $${Number(s.estSavedUsd || 0).toFixed(2)} · 自动容灾切号 ${Number(s.failoverRescues || 0).toLocaleString("en-US")} 次</span>
+          </div>
+          <div class="stats-kpi">
+            <span class="stats-kpi-lbl">发布 & 报表下载</span>
+            <span class="stats-kpi-num sky num">${Number(dl.totalDownloads || 0).toLocaleString("en-US")} 次</span>
+            <span class="stats-kpi-sub">GitHub ${Number(dl.githubReleaseDownloads || 0)} 次 · 本机导出 ${Number(dl.localExportDownloads || 0)} 次</span>
+          </div>
+        `;
+      }
+
+      // Daily bar chart
+      const barsEl = $("statsDailyBars");
+      const trend = data.dailyTrend || [];
+      if (barsEl) {
+        const useTok = state.statsMetric === "tokens";
+        const vals = trend.map((x) => useTok ? Number(x.tokens || 0) : Number(x.calls || 0));
+        const maxV = Math.max(1, ...vals);
+        barsEl.innerHTML = trend.map((x) => {
+          const v = useTok ? Number(x.tokens || 0) : Number(x.calls || 0);
+          const pct = Math.max(v > 0 ? 6 : 2, Math.round((v / maxV) * 100));
+          const shortV = v > 0 ? (useTok ? formatTokensZh(v) : (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v))) : "";
+          const tip = `${x.day}\n调用：${Number(x.calls || 0).toLocaleString("en-US")} 次（成功 ${Number(x.okCalls || 0).toLocaleString("en-US")}）\nToken：${formatTokensZh(x.tokens || 0)}\n估算省：¥${Number(x.savedCny || 0).toFixed(2)}`;
+          return `
+            <div class="stats-bar-col" title="${esc(tip)}">
+              <span class="stats-bar-val num">${esc(shortV)}</span>
+              <div class="stats-bar-track">
+                <div class="stats-bar-fill ${useTok ? "is-sky" : ""}" style="height:${pct}%;"></div>
+              </div>
+              <span class="stats-bar-lbl num">${esc(x.label || x.day)}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Breakdown ranks
+      const rankEl = $("statsRankList");
+      if (rankEl) {
+        const mode = state.statsRankTab || "provider";
+        let rows = [];
+        if (mode === "provider") {
+          rows = (data.byProvider || []).slice(0, 10).map((p) => ({
+            name: p.name,
+            calls: p.calls,
+            meta: `${p.calls.toLocaleString("en-US")} 次 · ${p.tokensLabel} · ${p.successRate}% · ${p.avgLatencyMs}ms`,
+          }));
+        } else if (mode === "model") {
+          rows = (data.byModel || []).slice(0, 10).map((m) => ({
+            name: `[${m.tier}] ${m.model}`,
+            calls: m.calls,
+            meta: `${m.calls.toLocaleString("en-US")} 次 · ${m.tokensLabel} · ${m.avgLatencyMs}ms`,
+          }));
+        } else if (mode === "client") {
+          rows = (data.byClient || []).slice(0, 10).map((c) => ({
+            name: c.client,
+            calls: c.calls,
+            meta: `${c.calls.toLocaleString("en-US")} 次 · ${formatTokensZh(c.tokens)} Tok`,
+          }));
+        } else {
+          rows = (data.byRoute || []).slice(0, 10).map((r) => ({
+            name: r.route,
+            calls: r.calls,
+            meta: `${r.calls.toLocaleString("en-US")} 次 · ${formatTokensZh(r.tokens)} Tok`,
+          }));
+        }
+        const maxC = Math.max(1, ...rows.map((x) => x.calls || 0));
+        rankEl.innerHTML = rows.length
+          ? rows.map((r) => `
+              <div class="stats-rank-row">
+                <div class="stats-rank-top">
+                  <span class="stats-rank-name" title="${esc(r.name)}">${esc(r.name)}</span>
+                  <span class="num" style="font-size:11.5px;color:var(--ink-2);white-space:nowrap;">${esc(r.meta)}</span>
+                </div>
+                <div class="stats-rank-track"><div class="stats-rank-fill" style="width:${Math.max(4, Math.round((r.calls / maxC) * 100))}%;"></div></div>
+              </div>
+            `).join("")
+          : `<div class="empty-box" style="padding:18px;">该时间窗口暂无调用记录</div>`;
+      }
+
+      // Downloads section
+      if ($("statsDlTotalBadge")) {
+        $("statsDlTotalBadge").textContent = `${Number(dl.totalDownloads || 0).toLocaleString("en-US")} 次总计`;
+      }
+      const dlBody = $("statsDownloadsBody");
+      if (dlBody) {
+        const assets = dl.releaseAssets || [];
+        const byItem = dl.byItem || {};
+        const itemEntries = Object.entries(byItem).sort((a, b) => Number(b[1]) - Number(a[1]));
+        const ITEM_LABELS = {
+          "stats-csv": "CSV 调用明细报表",
+          "stats-json": "JSON 统计快照",
+          "stats-md": "Markdown 统计简报",
+          "savings-svg": "省钱战报高清 SVG",
+        };
+        const ghRows = assets.length
+          ? assets.slice(0, 6).map((a) => `
+              <div class="stats-dl-row">
+                <div style="min-width:0;">
+                  <div style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(a.name)}">${esc(a.name)}</div>
+                  <div style="font-size:11px;color:var(--ink-3);">${esc(a.tag || "")}${a.sizeBytes ? ` · ${(a.sizeBytes / 1048576).toFixed(1)} MB` : ""}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                  <span class="badge badge-brand num">${Number(a.downloads || 0)} 次</span>
+                  ${a.url ? `<a class="btn btn-xs" href="${esc(a.url)}" target="_blank" rel="noopener" data-track-dl="${esc(a.name)}">下载 ↗</a>` : ""}
+                </div>
+              </div>
+            `).join("")
+          : `<div class="empty-box" style="padding:12px;">暂未获取到 GitHub Release 资源（离线时自动降级）</div>`;
+
+        const localRows = itemEntries.length
+          ? itemEntries.map(([k, v]) => `
+              <div class="stats-dl-row">
+                <span style="color:var(--ink-2);">${esc(ITEM_LABELS[k] || k)}</span>
+                <span class="badge badge-soft num">${Number(v)} 次导出</span>
+              </div>
+            `).join("")
+          : `<div style="font-size:12px;color:var(--ink-3);padding:6px 2px;">点击上方「导出 CSV / JSON / Markdown」即可记录本机导出统计。</div>`;
+
+        dlBody.innerHTML = `
+          <div style="font-size:12px;color:var(--ink-3);font-weight:600;">GitHub Releases 分发${dl.latestReleaseTag ? `（最新 ${esc(dl.latestReleaseTag)}）` : ""}</div>
+          ${ghRows}
+          <div style="font-size:12px;color:var(--ink-3);font-weight:600;margin-top:6px;">本机报表与战报下载计数</div>
+          ${localRows}
+        `;
+        dlBody.querySelectorAll("[data-track-dl]").forEach((a) => {
+          a.addEventListener("click", () => {
+            api("/api/stats/download", "POST", { item: a.dataset.trackDl, channel: "release", platform: "web" }).catch(() => {});
+          });
+        });
+      }
     }
 
     init();

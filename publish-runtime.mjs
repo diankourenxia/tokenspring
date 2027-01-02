@@ -88,9 +88,13 @@ function buildCompactCatalogBundle() {
   const py = `
 import json, sys
 sys.path.insert(0, ${JSON.stringify(root)})
-import pool_store, mcp_server
+import agent_quotas, analytics_engine, pool_store, mcp_server
 
 raw = pool_store.build_free_model_catalog(include_markdown=False)
+ag_sum = agent_quotas.get_agent_pool_summary()
+an_7d = analytics_engine.compute_call_analytics(days=7, include_github=True)
+an_sum = an_7d.get("summary") or {}
+dl_sum = an_7d.get("downloads") or {}
 tag_codes = ["coding", "reasoning", "fast", "vision", "giant", "longctx"]
 
 def pack_model(m):
@@ -136,6 +140,16 @@ compact = {
     "u": [[u["name"], 1 if u.get("cnDirect") else 0, u["regionLabel"], u.get("portalUrl") or "", u.get("quotaNote") or ""] for u in (raw.get("unclaimedPresets") or [])[:10]],
     "r": [[r["providerId"], r["name"], r["reason"]] for r in (raw.get("retiredProviders") or [])],
     "mt": [[t["name"], t["description"]] for t in mcp_server.TOOLS],
+    "ag": [int(ag_sum.get("enabledCount") or 0), int(ag_sum.get("agentPoolTokens") or 0), str(ag_sum.get("agentPoolTokensLabel") or "0 Tok")],
+    "st": [
+        int(an_sum.get("allTimeCalls") or 0),
+        str(an_sum.get("allTimeTokensLabel") or "0"),
+        float(an_sum.get("allTimeSavedCny") or 0),
+        int(dl_sum.get("totalDownloads") or 0),
+        int(dl_sum.get("githubReleaseDownloads") or 0),
+        str(dl_sum.get("latestReleaseTag") or ""),
+        [[a["name"], int(a["downloads"]), a["url"]] for a in (dl_sum.get("releaseAssets") or [])[:6]],
+    ],
     "ep": [
         ["GitHub 开源仓库", mcp_server.GIT_REPO_URL],
         ["OpenAI 兼容网关", "http://127.0.0.1:8789/v1"],
@@ -145,6 +159,9 @@ compact = {
         ["MCP 工具清单", "GET http://127.0.0.1:8789/api/mcp/tools"],
         ["MCP Stdio 启动命令", "python3 mcp_server.py"],
         ["省钱战报卡片 (JSON/SVG)", "GET http://127.0.0.1:8789/api/stats/savings-card?format=svg"],
+        ["调用与下载统计中心 API", "GET http://127.0.0.1:8789/api/stats/overview?days=7"],
+        ["统计报表一键下载 (CSV/JSON/MD)", "GET http://127.0.0.1:8789/api/stats/export?format=csv&days=7"],
+        ["本机 Agent 免费额度台账", "GET http://127.0.0.1:8789/api/agents/quotas"],
         ["免费模型图鉴 API", "GET http://127.0.0.1:8789/api/models/catalog?format=md"],
         ["实时免费 Token 嗅探流 (SSE)", "GET http://127.0.0.1:8789/api/sniffer/stream"],
         ["模型质量分级审计", "GET http://127.0.0.1:8789/api/quality/audit"],
@@ -156,6 +173,9 @@ compact = {
 meta = {
     "generatedAt": raw.get("generatedAt"),
     "summary": raw.get("summary"),
+    "agentSummary": ag_sum,
+    "analyticsSummary": an_sum,
+    "downloadSummary": dl_sum,
     "familyCount": len(raw.get("families") or []),
     "scenarioCounts": scenario_counts,
 }
@@ -172,18 +192,25 @@ print(json.dumps({"compact": compact, "meta": meta}, ensure_ascii=False, separat
 
 function buildSsrFragments(meta) {
   const sum = meta.summary || {};
+  const ag = meta.agentSummary || {};
+  const an = meta.analyticsSummary || {};
+  const dl = meta.downloadSummary || {};
   const sc = meta.scenarioCounts || {};
   const timeStr = String(meta.generatedAt || "").replace("T", " ").slice(0, 19);
-  const tokLbl = sum.tokenPoolRemainingLabel || "0 Tok";
-  const heroTok = tokLbl.replace(/^≈\s*/, "");
+  const apiTok = Number(sum.tokenPoolRemaining || 0);
+  const agTok = Number(ag.agentPoolTokens || 0);
+  const combTok = apiTok + agTok;
+  const fmtTok = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(2).replace(/\.?0+$/, "")}亿` : (n >= 1e5 ? `${Math.round(n / 1e4).toLocaleString("en-US")}万` : `${Math.round(n / 1e3)}K`));
+  const heroTok = combTok > 0 ? `${fmtTok(combTok)} Tok` : (sum.tokenPoolRemainingLabel || "0 Tok").replace(/^≈\s*/, "");
+  const tokLbl = combTok > 0 ? `≈ ${heroTok}` : (sum.tokenPoolRemainingLabel || "0 Tok");
   const callDailyFmt = Number(sum.callPoolDaily || 0).toLocaleString("en-US");
   const heroCall = `${callDailyFmt} 次/日`;
   const totalQuotaLbl = `${tokLbl} + ${heroCall}`;
   const kpiHtml =
-    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token 免费池（按量）</div><div class="ts-kpi-val">${tokLbl}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按 Token 计额平台</div></div>` +
+    `<div class="ts-kpi k-gold"><div class="ts-kpi-lbl">Token + Agent 免费池</div><div class="ts-kpi-val">${tokLbl}</div><div class="ts-kpi-sub">${sum.tokenPoolCount || 0} 家按量 API + ${ag.enabledCount || 0} 个本机 Agent（${ag.agentPoolTokensLabel || "0 Tok"}）</div></div>` +
     `<div class="ts-kpi k-cobalt"><div class="ts-kpi-lbl">按次免费池（RPD）</div><div class="ts-kpi-val">${callDailyFmt} 次/日</div><div class="ts-kpi-sub">${sum.callPoolCount || 0} 家按次 · 参考 ${sum.callPoolEstRemainingTokensLabel || "—"}</div></div>` +
     `<div class="ts-kpi"><div class="ts-kpi-lbl">S / A 级免费模型</div><div class="ts-kpi-val">${sum.activeModelCount || 0} 个</div><div class="ts-kpi-sub">S 旗舰 ${sum.sTierModelCount || 0} · A 主力 ${sum.aTierModelCount || 0} · ${sum.platformCount || 0} 家平台</div></div>` +
-    `<div class="ts-kpi k-rose"><div class="ts-kpi-lbl">已自动过滤避坑</div><div class="ts-kpi-val">${(sum.filteredModelCount || 0) + (sum.retiredPlatformCount || 0)} 项</div><div class="ts-kpi-sub">${sum.filteredModelCount || 0} 弱模型 · ${sum.retiredPlatformCount || 0} 付费/限次平台</div></div>`;
+    `<div class="ts-kpi"><div class="ts-kpi-lbl">实测调用 / 发布下载</div><div class="ts-kpi-val">${Number(an.allTimeCalls || 0).toLocaleString("en-US")} 次</div><div class="ts-kpi-sub">累计 ${an.allTimeTokensLabel || "0"} Tok（省 ¥${an.allTimeSavedCny || 0}）· 下载 ${dl.totalDownloads || 0} 次</div></div>`;
   const scenarios = [
     ["", "全部用途"],
     ["coding", "写代码 / Agent"],

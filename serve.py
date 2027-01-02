@@ -28,7 +28,9 @@ PROJECT_DIR = Path(__file__).resolve().parent
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
 
+import agent_quotas
 import alerts
+import analytics_engine
 import anthropic_adapter
 import balance_checker
 import cdp_claim_engine
@@ -380,6 +382,8 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                     "alerts": alerts.list_alerts(limit=20),
                     "discovery": discovery_engine.get_discovery_status(),
                     "sniffer": sniffer_engine.get_sniffer_summary(),
+                    "agentQuotas": agent_quotas.list_agent_quotas(),
+                    "analyticsBrief": analytics_engine.compute_call_analytics(days=7, include_github=False)["summary"],
                     "modelCatalog": pool_store.build_free_model_catalog(include_markdown=False),
                 }
             )
@@ -424,11 +428,38 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
             dl = ((qs.get("download") or ["0"])[0]).strip().lower() in ("1", "true", "yes")
             stats = pool_store.compute_savings_card()
             if fmt == "svg":
+                if dl:
+                    analytics_engine.record_download("savings-svg", channel="export", platform="web")
                 svg = pool_store.render_savings_card_svg(stats).encode("utf-8")
                 fname = f"tokenspring-savings-{stats.get('day', 'report')}.svg" if dl else None
                 self._send_bytes(svg, "image/svg+xml; charset=utf-8", filename=fname)
             else:
                 self._send_json(stats)
+            return
+
+        if p == "/api/stats/overview":
+            raw_days = ((qs.get("days") or ["7"])[0]).strip().lower()
+            days_arg = 0 if raw_days == "all" else (int(raw_days) if raw_days.isdigit() else 7)
+            inc_gh = ((qs.get("github") or ["1"])[0]).strip() not in ("0", "false", "no")
+            self._send_json(analytics_engine.compute_call_analytics(days=days_arg, include_github=inc_gh))
+            return
+
+        if p == "/api/stats/downloads":
+            force_gh = ((qs.get("refresh") or ["0"])[0]).strip() in ("1", "true", "yes")
+            self._send_json({"ok": True, "downloads": analytics_engine.get_download_stats(fetch_github=True, force_github=force_gh)})
+            return
+
+        if p == "/api/stats/export":
+            fmt = ((qs.get("format") or ["csv"])[0]).strip().lower()
+            raw_days = ((qs.get("days") or ["7"])[0]).strip().lower()
+            days_arg = 0 if raw_days == "all" else (int(raw_days) if raw_days.isdigit() else 7)
+            data_bytes, ctype, fname = analytics_engine.export_call_stats(fmt=fmt, days=days_arg)
+            self._send_bytes(data_bytes, ctype, filename=fname)
+            return
+
+        if p == "/api/agents/quotas":
+            force_det = ((qs.get("refresh") or ["0"])[0]).strip() in ("1", "true", "yes")
+            self._send_json(agent_quotas.list_agent_quotas(force_detect=force_det))
             return
 
         if p == "/api/review/daily":
@@ -670,6 +701,7 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 def _chunk(data: bytes) -> None:
                     self._write_http_chunk(data)
 
+                req_client = analytics_engine.normalize_client_name(self.headers)
                 try:
                     ok, st, info = gateway_engine.route_chat_completion_stream(
                         body,
@@ -677,6 +709,7 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                         _chunk,
                         source_tag="gateway",
                         priority=req_priority,
+                        client_name=req_client,
                     )
                     if started["flag"]:
                         self._end_http_chunked()
@@ -687,7 +720,8 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 except (BrokenPipeError, ConnectionResetError):
                     return
             else:
-                st, resp = gateway_engine.route_chat_completion(body, source_tag="gateway", priority=req_priority)
+                req_client = analytics_engine.normalize_client_name(self.headers)
+                st, resp = gateway_engine.route_chat_completion(body, source_tag="gateway", priority=req_priority, client_name=req_client)
                 eh: dict[str, str] | None = None
                 if st == 200 and isinstance(resp.get("x_tokenspring"), dict):
                     meta = resp["x_tokenspring"]
@@ -835,18 +869,6 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
         if p == "/api/alerts/ack":
             ids = body.get("ids") or ([body.get("id")] if body.get("id") else None)
             self._send_json(alerts.acknowledge_alerts(ids), status=200)
-            return
-
-        if p == "/api/stats/savings-card":
-            fmt = ((qs.get("format") or ["json"])[0]).strip().lower()
-            dl = ((qs.get("download") or ["0"])[0]).strip().lower() in ("1", "true", "yes")
-            stats = pool_store.compute_savings_card()
-            if fmt == "svg":
-                svg = pool_store.render_savings_card_svg(stats).encode("utf-8")
-                fname = f"tokenspring-savings-{stats.get('day', 'report')}.svg" if dl else None
-                self._send_bytes(svg, "image/svg+xml; charset=utf-8", filename=fname)
-            else:
-                self._send_json(stats)
             return
 
         if p == "/api/review/daily":
@@ -1085,6 +1107,34 @@ class TokenSpringHandler(BaseHTTPRequestHandler):
                 self._send_json(res, status=200 if res.get("ok") else 400)
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)[:220]}, status=400)
+            return
+
+        if p == "/api/agents/quotas/upsert":
+            try:
+                res = agent_quotas.upsert_agent_quota(body)
+                self._send_json({"ok": True, "agentQuotas": res, "summary": pool_store.compute_pool_summary()})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:200]}, status=400)
+            return
+
+        if p == "/api/agents/quotas/delete":
+            try:
+                res = agent_quotas.delete_agent_quota(str(body.get("id") or ""))
+                self._send_json({"ok": True, "agentQuotas": res, "summary": pool_store.compute_pool_summary()})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:200]}, status=400)
+            return
+
+        if p == "/api/stats/download":
+            try:
+                dl = analytics_engine.record_download(
+                    str(body.get("item") or "release-asset"),
+                    channel=str(body.get("channel") or "web"),
+                    platform=str(body.get("platform") or "web"),
+                )
+                self._send_json({"ok": True, "downloads": dl})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)[:200]}, status=400)
             return
 
         if p == "/api/sniffer/run":

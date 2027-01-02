@@ -2084,6 +2084,18 @@ def compute_pool_summary() -> dict[str, Any]:
     est_remaining_tokens = sum(int(a.get("estRemainingTokens") or 0) for a in live_free)
     avg_tpc = _compute_avg_tokens_per_call(accs)
     providers_covered = len({a["providerId"] for a in accs if a["enabled"]})
+    agent_cnt = 0
+    agent_toks = 0
+    agent_monthly_calls = 0
+    try:
+        import agent_quotas as _aq
+        ag_sum = _aq.get_agent_pool_summary()
+        agent_cnt = int(ag_sum.get("enabledCount") or 0)
+        agent_toks = int(ag_sum.get("agentPoolTokens") or 0)
+        agent_monthly_calls = int(ag_sum.get("agentMonthlyCalls") or 0)
+    except Exception:
+        pass
+    combined_tok_rem = tok_pool_rem + agent_toks
     return {
         "totalAccounts": total,
         "enabledAccounts": enabled,
@@ -2103,6 +2115,13 @@ def compute_pool_summary() -> dict[str, Any]:
         "tokenPoolRemaining": tok_pool_rem,
         "tokenPoolDailyLabel": f"≈ {format_tokens_zh(tok_pool_daily)} Tok" if tok_pool_daily > 0 else "0 Tok",
         "tokenPoolRemainingLabel": f"≈ {format_tokens_zh(tok_pool_rem)} Tok" if tok_pool_rem > 0 else "0 Tok",
+        "agentPoolCount": agent_cnt,
+        "agentPoolTokens": agent_toks,
+        "agentPoolTokensLabel": f"≈ {format_tokens_zh(agent_toks)} Tok" if agent_toks > 0 else "0 Tok",
+        "agentMonthlyCalls": agent_monthly_calls,
+        "combinedTokenRemaining": combined_tok_rem,
+        "combinedTokenRemainingLabel": f"≈ {format_tokens_zh(combined_tok_rem)} Tok" if combined_tok_rem > 0 else "0 Tok",
+        "combinedTokenShortLabel": format_tokens_zh(combined_tok_rem) if combined_tok_rem > 0 else "0",
         "callPoolCount": len(call_live),
         "callPoolDaily": call_pool_daily,
         "callPoolRemaining": call_pool_rem,
